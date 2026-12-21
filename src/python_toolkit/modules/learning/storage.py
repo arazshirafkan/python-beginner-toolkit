@@ -172,11 +172,14 @@ class ProgressStore:
             )
         return self.load_progress()
 
-    def get_settings(self) -> dict[str, Any]:
+    def _get_stored_settings(self) -> dict[str, Any]:
         with self._session() as connection:
             rows = connection.execute("SELECT key, value_json FROM settings").fetchall()
+        return {row["key"]: json.loads(row["value_json"]) for row in rows}
+
+    def get_settings(self) -> dict[str, Any]:
         settings = DEFAULT_SETTINGS.copy()
-        settings.update({row["key"]: json.loads(row["value_json"]) for row in rows})
+        settings.update(self._get_stored_settings())
         return settings
 
     def set_setting(self, key: str, value: Any) -> None:
@@ -230,7 +233,7 @@ class ProgressStore:
                 }
                 for row in attempt_rows
             ],
-            "settings": self.get_settings(),
+            "settings": self._get_stored_settings(),
         }
         encoded = json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
         if len(encoded.encode("utf-8")) > MAX_EXPORT_BYTES:
