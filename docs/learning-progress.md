@@ -23,6 +23,7 @@ lesson content do not create a database. Quiz attempts are saved automatically.
 
 ```bash
 python -m python_toolkit learn progress
+python -m python_toolkit learn next
 python -m python_toolkit learn quiz basics --answers '{"basics-1":"b","basics-2":"#"}'
 python -m python_toolkit learn --database ./data/progress.sqlite3 progress
 ```
@@ -33,7 +34,8 @@ attempt score records for future reporting.
 
 ## Preferences
 
-Preferences are JSON values stored by key:
+Preferences are JSON values stored by key. Defaults are `language=en` and
+`show_hints=true`; stored values override those defaults:
 
 ```bash
 python -m python_toolkit learn settings set language '"fa"'
