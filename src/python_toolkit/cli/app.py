@@ -232,9 +232,13 @@ def _build_parser() -> argparse.ArgumentParser:
     learn_sub.add_parser("list", help="List the learning curriculum.")
     lesson_parser = learn_sub.add_parser("lesson", help="Read a lesson and its exercises.")
     lesson_parser.add_argument("lesson_id")
-    quiz_parser = learn_sub.add_parser("quiz", help="Check answers without executing submitted code.")
+    quiz_parser = learn_sub.add_parser(
+        "quiz", help="Check answers without executing submitted code."
+    )
     quiz_parser.add_argument("lesson_id")
-    quiz_parser.add_argument("--answers", required=True, help="JSON object mapping exercise IDs to answers.")
+    quiz_parser.add_argument(
+        "--answers", required=True, help="JSON object mapping exercise IDs to answers."
+    )
 
     subparsers.add_parser("tools", help="List all registered tools.")
     return parser
