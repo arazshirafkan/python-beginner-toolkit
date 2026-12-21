@@ -118,7 +118,8 @@ def _windows_memory() -> MemoryInfo | None:
         total = int(status.ullTotalPhys)
         available = int(status.ullAvailPhys)
         swap_total = max(0, int(status.ullTotalPageFile) - total)
-        swap_free = max(0, int(status.ullAvailPageFile) - available)
+        # Windows exposes commit-limit availability, not a direct free-pagefile metric.
+        swap_free = None
         used = max(0, total - available)
         return MemoryInfo(
             total, available, used, (used / total * 100) if total else 0.0,
@@ -134,6 +135,8 @@ def _sysconf_memory() -> MemoryInfo | None:
         total_pages = int(os.sysconf("SC_PHYS_PAGES"))
         available_pages = int(os.sysconf("SC_AVPHYS_PAGES"))
     except (AttributeError, OSError, ValueError):
+        return None
+    if page_size <= 0 or total_pages <= 0 or available_pages < 0:
         return None
     total = page_size * total_pages
     available = min(total, page_size * available_pages)
