@@ -4,15 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "python-beginner-toolkit"
-version = "0.2.0"
+dynamic = ["version"]
 description = "A cross-platform collection of beginner-friendly Python tools."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { file = "LICENSE" }
 authors = [{ name = "Python Beginner Toolkit contributors" }]
-keywords = ["python", "cli", "learning", "toolkit"]
+keywords = ["python", "cli", "learning", "toolkit", "education", "text", "files"]
 classifiers = [
-  "Development Status :: 3 - Alpha",
+  "Development Status :: 5 - Production/Stable",
   "Environment :: Console",
   "Intended Audience :: Education",
   "License :: OSI Approved :: MIT License",
@@ -26,11 +26,21 @@ classifiers = [
   "Topic :: Utilities",
 ]
 
+[project.urls]
+Homepage = "https://github.com/arazshirafkan/python-beginner-toolkit"
+Repository = "https://github.com/arazshirafkan/python-beginner-toolkit"
+Documentation = "https://github.com/arazshirafkan/python-beginner-toolkit/tree/main/docs"
+Changelog = "https://github.com/arazshirafkan/python-beginner-toolkit/blob/main/CHANGELOG.md"
+Issues = "https://github.com/arazshirafkan/python-beginner-toolkit/issues"
+
 [project.scripts]
 python-toolkit = "python_toolkit.cli.app:main"
 
 [project.optional-dependencies]
 dev = ["mypy>=1.13", "pytest>=8.3", "ruff>=0.8"]
+
+[tool.setuptools.dynamic]
+version = { attr = "python_toolkit.__version__" }
 
 [tool.setuptools]
 package-dir = {"" = "src"}
