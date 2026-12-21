@@ -14,14 +14,19 @@ This roadmap is the delivery baseline after the Phase 0 repository assessment. W
 
 ## Phase 1 — Foundation and modular core
 
-- Establish `src/python_toolkit` package.
-- Move current features into domain functions and CLI adapters without losing behavior.
-- Add package entry point and `pyproject.toml`.
-- Add pytest, Ruff, and an initial type-checking configuration.
-- Add unit tests for all preserved features and CLI integration tests.
-- Add GitHub Actions CI.
-- Add basic contributor and development instructions.
-- Acceptance: install in an isolated environment, invoke the CLI, pass tests and lint on the declared Python baseline.
+**Status: Complete.** Implemented and merged through PR #2 and PR #3.
+
+- [x] Establish the `src/python_toolkit` package.
+- [x] Move the existing features into domain functions and CLI adapters without losing the interactive menu.
+- [x] Add the package entry point, console script, and `pyproject.toml`.
+- [x] Add pytest, Ruff, and strict mypy configuration.
+- [x] Add unit tests and CLI integration tests (36 test cases).
+- [x] Add GitHub Actions CI for Python 3.11–3.14 on Ubuntu, Windows, and macOS.
+- [x] Add contributor and development setup instructions.
+- [x] Verify editable installation, direct CLI commands, lint, type checking, and tests on Ubuntu and Windows across Python 3.11–3.14.
+- [ ] macOS matrix jobs: configured, but GitHub Actions had not scheduled the macOS runners at Phase 1 closeout; verify when those queued jobs start.
+
+The implementation acceptance criteria are met on Ubuntu and Windows. macOS execution remains an external runner-availability verification, not a known application failure.
 
 ## Phase 2 — Math Toolkit
 
