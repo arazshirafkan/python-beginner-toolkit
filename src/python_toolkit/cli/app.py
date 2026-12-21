@@ -4,6 +4,7 @@ import argparse
 import json
 from dataclasses import asdict
 from pprint import pprint
+from pathlib import Path
 from collections.abc import Callable, Sequence
 
 from python_toolkit.core.config import DEFAULT_CONFIG
@@ -40,7 +41,13 @@ from python_toolkit.modules.math_tools.ratios import simplify_ratio, split_total
 from python_toolkit.modules.text_tools.csv_tools import inspect_csv, select_csv_columns
 from python_toolkit.modules.text_tools.json_tools import format_json, validate_json
 from python_toolkit.modules.system_tools.system import collect_system_report
-from python_toolkit.modules.learning.learning import assess_answers, get_lesson, list_lessons
+from python_toolkit.modules.learning.learning import (
+    assess_answers,
+    available_lessons,
+    get_lesson,
+    list_lessons,
+)
+from python_toolkit.modules.learning.storage import ProgressStore, default_database_path
 from python_toolkit.modules.file_tools.files import (
     execute_file_operation,
     find_duplicates,
@@ -228,8 +235,25 @@ def _build_parser() -> argparse.ArgumentParser:
     system.add_argument("--json", action="store_true", help="Print machine-readable JSON.")
 
     learn = subparsers.add_parser("learn", help="Explore structured Python lessons and quizzes.")
+    learn.add_argument("--database", type=Path, default=default_database_path(),
+                       help="Local SQLite database path for progress and settings.")
     learn_sub = learn.add_subparsers(dest="learn_action", required=True)
     learn_sub.add_parser("list", help="List the learning curriculum.")
+    learn_sub.add_parser("progress", help="Show saved learning progress.")
+    learn_sub.add_parser("next", help="Find the next lesson based on saved progress.")
+    export_parser = learn_sub.add_parser("export", help="Export progress and settings to JSON.")
+    export_parser.add_argument("destination")
+    export_parser.add_argument("--overwrite", action="store_true")
+    import_parser = learn_sub.add_parser("import", help="Import progress and settings from JSON.")
+    import_parser.add_argument("source")
+    import_parser.add_argument("--replace", action="store_true",
+                               help="Replace saved progress and settings instead of merging.")
+    settings_parser = learn_sub.add_parser("settings", help="Read or update local preferences.")
+    settings_sub = settings_parser.add_subparsers(dest="settings_action", required=True)
+    settings_sub.add_parser("list", help="List saved preferences.")
+    setting_set = settings_sub.add_parser("set", help="Set a JSON-compatible preference.")
+    setting_set.add_argument("key")
+    setting_set.add_argument("value", help="JSON value such as \"dark\" or false.")
     lesson_parser = learn_sub.add_parser("lesson", help="Read a lesson and its exercises.")
     lesson_parser.add_argument("lesson_id")
     quiz_parser = learn_sub.add_parser(
@@ -240,7 +264,10 @@ def _build_parser() -> argparse.ArgumentParser:
         "--answers", required=True, help="JSON object mapping exercise IDs to answers."
     )
 
-    subparsers.add_parser("tools", help="List all registered tools.")
+    tools_parser = subparsers.add_parser("tools", help="Search or list registered tools.")
+    tools_parser.add_argument(
+        "--search", help="Filter tools by keyword in their key, name, or description."
+    )
     return parser
 
 
@@ -510,6 +537,60 @@ def main(argv: Sequence[str] | None = None) -> int:
                     print(f"{lesson.id}: {lesson.title} [{lesson.level}]")
                     print(f"  {lesson.summary}")
                 return 0
+            if args.learn_action == "progress":
+                progress = ProgressStore(args.database).load_progress()
+                if not progress.lessons:
+                    print("No saved learning progress yet.")
+                for progress_item in progress.lessons:
+                    completed = "yes" if progress_item.completed else "no"
+                    print(f"{progress_item.lesson_id}: "
+                          f"attempts={progress_item.attempts}, "
+                          f"best={progress_item.best_score_percent:.1f}%, "
+                          f"completed={completed}")
+                return 0
+            if args.learn_action == "next":
+                progress = ProgressStore(args.database).load_progress()
+                completed_ids = {
+                    item.lesson_id for item in progress.lessons if item.completed
+                }
+                next_lesson = next(
+                    (
+                        candidate
+                        for candidate in available_lessons(progress)
+                        if candidate.id not in completed_ids
+                    ),
+                    None,
+                )
+                if next_lesson is None:
+                    print("All available lessons are completed.")
+                else:
+                    print(f"Next lesson: {next_lesson.id} - {next_lesson.title}")
+                    print(f"Read it with: python -m python_toolkit learn lesson {next_lesson.id}")
+                return 0
+            if args.learn_action == "export":
+                destination = ProgressStore(args.database).export_json(
+                    args.destination, overwrite=args.overwrite
+                )
+                print(f"Exported progress to {destination}")
+                return 0
+            if args.learn_action == "import":
+                progress = ProgressStore(args.database).import_json(
+                    args.source, replace=args.replace
+                )
+                print(f"Imported progress for {len(progress.lessons)} lesson(s).")
+                return 0
+            if args.learn_action == "settings":
+                store = ProgressStore(args.database)
+                if args.settings_action == "list":
+                    print(json.dumps(store.get_settings(), ensure_ascii=False, indent=2))
+                else:
+                    try:
+                        value = json.loads(args.value)
+                    except json.JSONDecodeError as error:
+                        raise ValidationError("Setting value must be valid JSON.") from error
+                    store.set_setting(args.key, value)
+                    print(f"Saved setting: {args.key}")
+                return 0
             lesson = get_lesson(args.lesson_id)
             if args.learn_action == "lesson":
                 print(f"{lesson.title} ({lesson.level})")
@@ -528,12 +609,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             except json.JSONDecodeError as error:
                 raise ValidationError("Answers must be a valid JSON object.") from error
             assessment = assess_answers(lesson.id, answers)
+            progress = ProgressStore(args.database).record_assessment(assessment)
             print(f"Score: {assessment.score_percent:.1f}%")
             print(f"Correct: {assessment.correct_count}/{assessment.total_count}")
             for assessment_item in assessment.items:
                 status = "correct" if assessment_item.is_correct else "incorrect"
                 print(f"- {assessment_item.exercise_id}: {status}")
             print("Lesson completed." if assessment.passed else "Review the lesson and try again.")
+            saved = next(item for item in progress.lessons if item.lesson_id == lesson.id)
+            print(f"Saved progress: {saved.attempts} attempt(s), "
+                  f"best {saved.best_score_percent:.1f}%.")
             return 0
         elif args.command == "temperature":
             result = celsius_to_fahrenheit(args.celsius)
@@ -542,7 +627,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         elif args.command == "random":
             result = random_integer(args.start, args.end)
         elif args.command == "tools":
-            for tool in TOOL_REGISTRY.list_tools():
+            tools = TOOL_REGISTRY.list_tools()
+            if args.search:
+                query = args.search.casefold()
+                tools = tuple(
+                    tool
+                    for tool in tools
+                    if query in tool.key.casefold()
+                    or query in tool.name.casefold()
+                    or query in tool.description.casefold()
+                )
+            if not tools:
+                print("No matching tools found.")
+                return 0
+            for tool in tools:
                 print(f"{tool.key}: {tool.name} - {tool.description}")
             return 0
         else:
