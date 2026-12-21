@@ -532,10 +532,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                 progress = ProgressStore(args.database).load_progress()
                 if not progress.lessons:
                     print("No saved learning progress yet.")
-                for item in progress.lessons:
-                    completed = "yes" if item.completed else "no"
-                    print(f"{item.lesson_id}: attempts={item.attempts}, "
-                          f"best={item.best_score_percent:.1f}%, completed={completed}")
+                for progress_item in progress.lessons:
+                    completed = "yes" if progress_item.completed else "no"
+                    print(f"{progress_item.lesson_id}: "
+                          f"attempts={progress_item.attempts}, "
+                          f"best={progress_item.best_score_percent:.1f}%, "
+                          f"completed={completed}")
                 return 0
             if args.learn_action == "export":
                 destination = ProgressStore(args.database).export_json(
