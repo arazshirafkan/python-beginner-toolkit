@@ -6,6 +6,7 @@ import pytest
 
 from python_toolkit.core.errors import ValidationError
 from python_toolkit.modules.file_tools.files import (
+    FileOperationPreview,
     execute_file_operation,
     find_duplicates,
     find_files,
@@ -109,3 +110,25 @@ def test_move_rejects_directory_source(tmp_path: Path) -> None:
     source_dir.mkdir()
     with pytest.raises(ValidationError):
         preview_move(source_dir, tmp_path)
+
+
+
+def test_execution_refuses_destination_created_after_preview(tmp_path: Path) -> None:
+    source = tmp_path / "source.txt"
+    source.write_text("original", encoding="utf-8")
+    preview = preview_rename(source, "target.txt")
+    destination = tmp_path / "target.txt"
+    destination.write_text("keep me", encoding="utf-8")
+    with pytest.raises(ValidationError, match="destination now exists"):
+        execute_file_operation(preview, confirm=True)
+    assert source.read_text(encoding="utf-8") == "original"
+    assert destination.read_text(encoding="utf-8") == "keep me"
+
+
+def test_execution_rejects_unknown_operation(tmp_path: Path) -> None:
+    source = tmp_path / "source.txt"
+    source.write_text("data", encoding="utf-8")
+    preview = FileOperationPreview("delete", str(source), str(tmp_path / "target.txt"))
+    with pytest.raises(ValidationError, match="Unsupported"):
+        execute_file_operation(preview, confirm=True)
+    assert source.exists()
