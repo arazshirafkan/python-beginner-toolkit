@@ -85,7 +85,7 @@ Currency conversion remains an optional future online adapter; it is not require
 
 ## Phase 5 — File Toolkit
 
-**Status: Implementation complete; CI verification pending.**
+**Status: Complete and merged.** PR #10 was squash-merged into `main`.
 
 - [x] File and directory inspection with shallow/recursive size reports.
 - [x] SHA-256 duplicate detection with streaming reads and size pre-filtering.
@@ -95,8 +95,9 @@ Currency conversion remains an optional future online adapter; it is not require
 - [x] Do not follow symbolic links during scans; reject symlink mutation targets.
 - [x] Unit and CLI integration tests use temporary directories.
 - [x] User documentation and README examples.
-- [ ] Ubuntu/Windows/macOS CI, Ruff, mypy, and complete test suite verification.
-- [ ] Review and merge the phase PR after all required CI jobs pass.
+- [x] Ruff, strict mypy, and the complete test suite passed on Ubuntu and Windows for Python 3.11–3.14 (all 8 required matrix jobs).
+- [x] PR #10 squash-merged into `main`.
+- [ ] macOS Intel Python 3.11 smoke job remains queued on GitHub-hosted runner capacity; verify when a runner is assigned.
 
 Implementation note: confirmed moves use exclusive hard-link creation followed by source removal. Cross-filesystem moves are rejected safely; no implicit copy fallback is attempted.
 
