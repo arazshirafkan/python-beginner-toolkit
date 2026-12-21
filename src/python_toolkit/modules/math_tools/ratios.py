@@ -28,4 +28,6 @@ def split_total(first: float, second: float, total: float) -> tuple[float, float
         raise ValidationError("The sum of ratio parts is outside the supported numeric range.")
     if combined == 0:
         raise ValidationError("Ratio parts cannot both be zero.")
-    return (\n        _result(amount * left / combined),\n        _result(amount * right / combined),\n    )
+    first_share = _result(amount * left / combined)
+    second_share = _result(amount * right / combined)
+    return first_share, second_share
