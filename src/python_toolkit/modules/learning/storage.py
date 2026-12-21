@@ -24,8 +24,23 @@ from python_toolkit.modules.learning.learning import (
 EXPORT_VERSION = 2
 MAX_EXPORT_BYTES = 1_000_000
 MAX_SETTING_BYTES = 16_384
+MAX_SETTINGS = 100
 _LESSON_IDS = {lesson.id for lesson in LESSONS}
 DEFAULT_SETTINGS: dict[str, Any] = {"language": "en", "show_hints": True}
+
+
+def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Reject duplicate keys instead of silently accepting the last value."""
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate JSON key '{key}'.")
+        result[key] = value
+    return result
+
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-standard JSON constant '{value}' is not allowed.")
 
 
 def default_database_path() -> Path:
@@ -193,6 +208,14 @@ class ProgressStore:
         if len(encoded.encode("utf-8")) > MAX_SETTING_BYTES:
             raise ValidationError("Setting value exceeds the 16 KiB limit.")
         with self._session() as connection:
+            setting_count = int(connection.execute(
+                "SELECT COUNT(*) FROM settings"
+            ).fetchone()[0])
+            exists = connection.execute(
+                "SELECT 1 FROM settings WHERE key = ?", (key,)
+            ).fetchone() is not None
+            if not exists and setting_count >= MAX_SETTINGS:
+                raise ValidationError("At most 100 local settings can be stored.")
             connection.execute(
                 "INSERT INTO settings(key, value_json) VALUES (?, ?) "
                 "ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json",
@@ -301,7 +324,11 @@ class ProgressStore:
                 raw_payload = source_file.read(MAX_EXPORT_BYTES + 1)
             if len(raw_payload.encode("utf-8")) > MAX_EXPORT_BYTES:
                 raise ValidationError("Import file exceeds the 1 MB limit.")
-            payload = json.loads(raw_payload)
+            payload = json.loads(
+                raw_payload,
+                object_pairs_hook=_unique_json_object,
+                parse_constant=_reject_json_constant,
+            )
         except (OSError, UnicodeError, ValueError, RecursionError) as error:
             raise ValidationError("Import file must contain valid UTF-8 JSON.") from error
         progress_rows, attempt_rows, settings = _validate_export(payload)
@@ -413,7 +440,7 @@ def _validate_export(
         raise ValidationError("Export progress must be a bounded list.")
     if not isinstance(attempt_data, list) or len(attempt_data) > 10_000:
         raise ValidationError("Export attempts must be a bounded list of at most 10,000 entries.")
-    if not isinstance(settings, dict) or len(settings) > 100:
+    if not isinstance(settings, dict) or len(settings) > MAX_SETTINGS:
         raise ValidationError("Export settings must be an object with at most 100 entries.")
 
     validated_progress: list[dict[str, Any]] = []
