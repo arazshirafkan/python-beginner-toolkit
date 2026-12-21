@@ -36,7 +36,7 @@ def test_version_command(capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as result:
         main(["--version"])
     assert result.value.code == 0
-    assert "python-toolkit 0.2.0" in capsys.readouterr().out
+    assert "python-toolkit 1.0.0" in capsys.readouterr().out
 
 
 def test_interactive_exit(
