@@ -85,10 +85,20 @@ Currency conversion remains an optional future online adapter; it is not require
 
 ## Phase 5 — File Toolkit
 
-- File and directory inspection, size reports, duplicate detection, and hashing.
-- Search and filtering by name, extension, and size.
-- Optional organization operations with preview and confirmation.
-- Acceptance: tests run only in temporary directories; destructive actions cannot run silently.
+**Status: Implementation complete; CI verification pending.**
+
+- [x] File and directory inspection with shallow/recursive size reports.
+- [x] SHA-256 duplicate detection with streaming reads and size pre-filtering.
+- [x] Search and filtering by filename pattern, extension, and inclusive size bounds.
+- [x] Preview-first rename and move commands for regular files.
+- [x] Require explicit `--confirm` before mutation; reject existing destinations and never expose a delete command.
+- [x] Do not follow symbolic links during scans; reject symlink mutation targets.
+- [x] Unit and CLI integration tests use temporary directories.
+- [x] User documentation and README examples.
+- [ ] Ubuntu/Windows/macOS CI, Ruff, mypy, and complete test suite verification.
+- [ ] Review and merge the phase PR after all required CI jobs pass.
+
+Implementation note: confirmed moves use exclusive hard-link creation followed by source removal. Cross-filesystem moves are rejected safely; no implicit copy fallback is attempted.
 
 ## Phase 6 — System Toolkit
 
