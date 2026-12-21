@@ -141,7 +141,7 @@ def test_geometry_2d() -> None:
     assert rectangle_perimeter(4, 5) == 18
     assert circle_area(1) == pytest.approx(math.pi)
     assert circle_circumference(1) == pytest.approx(2 * math.pi)
-    assert triangle_area(4, 3) == 6
+    assert triangle_area(4, 3) == 6\n    assert triangle_perimeter(3, 4, 5) == 12
 
 
 def test_geometry_3d() -> None:
@@ -157,7 +157,7 @@ def test_geometry_rejects_negative_dimensions() -> None:
     with pytest.raises(ValidationError):
         square_area(-1)
     with pytest.raises(ValidationError):
-        cuboid_volume(1, -2, 3)
+        cuboid_volume(1, -2, 3)\n    with pytest.raises(ValidationError):\n        triangle_perimeter(1, 2, 3)
 
 
 def test_geometry_rejects_overflowing_measurement() -> None:
