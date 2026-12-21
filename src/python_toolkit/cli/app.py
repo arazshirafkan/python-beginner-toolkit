@@ -34,6 +34,15 @@ from python_toolkit.modules.math_tools.percentages import (
     percentage_of,
 )
 from python_toolkit.modules.math_tools.ratios import simplify_ratio, split_total
+from python_toolkit.modules.text_tools.csv_tools import inspect_csv, select_csv_columns
+from python_toolkit.modules.text_tools.json_tools import format_json, validate_json
+from python_toolkit.modules.text_tools.text import (
+    compare_text,
+    find_occurrences,
+    normalize_text,
+    replace_text,
+    text_statistics,
+)
 from python_toolkit.modules.math_tools.statistics import (
     mean,
     median,
@@ -113,6 +122,48 @@ def _build_parser() -> argparse.ArgumentParser:
     conversion.add_argument("target_unit")
     unit_list = subparsers.add_parser("units", help="List supported conversion units.")
     unit_list.add_argument("category", nargs="?")
+
+    text_parser = subparsers.add_parser("text", help="Text statistics and transformations.")
+    text_sub = text_parser.add_subparsers(dest="text_action", required=True)
+    text_stats = text_sub.add_parser("stats", help="Show text statistics.")
+    text_stats.add_argument("text")
+    text_normalize = text_sub.add_parser("normalize", help="Normalize Unicode text.")
+    text_normalize.add_argument("text")
+    text_normalize.add_argument("--form", choices=("NFC", "NFD", "NFKC", "NFKD"), default="NFC")
+    text_normalize.add_argument("--casefold", action="store_true")
+    text_normalize.add_argument("--collapse-whitespace", action="store_true")
+    text_search = text_sub.add_parser("search", help="Find literal text occurrences.")
+    text_search.add_argument("text")
+    text_search.add_argument("needle")
+    text_search.add_argument("--ignore-case", action="store_true")
+    text_replace = text_sub.add_parser("replace", help="Replace literal text.")
+    text_replace.add_argument("text")
+    text_replace.add_argument("old")
+    text_replace.add_argument("new")
+    text_replace.add_argument("--ignore-case", action="store_true")
+    text_replace.add_argument("--count", type=int, default=-1)
+    text_diff = text_sub.add_parser("diff", help="Compare two text values.")
+    text_diff.add_argument("first")
+    text_diff.add_argument("second")
+
+    json_parser = subparsers.add_parser("json", help="Validate and format JSON.")
+    json_sub = json_parser.add_subparsers(dest="json_action", required=True)
+    json_validate = json_sub.add_parser("validate", help="Validate strict JSON.")
+    json_validate.add_argument("text")
+    json_format = json_sub.add_parser("format", help="Pretty-print JSON.")
+    json_format.add_argument("text")
+    json_format.add_argument("--indent", type=int, default=2)
+    json_format.add_argument("--sort-keys", action="store_true")
+
+    csv_parser = subparsers.add_parser("csv", help="Inspect and transform CSV text.")
+    csv_sub = csv_parser.add_subparsers(dest="csv_action", required=True)
+    csv_inspect = csv_sub.add_parser("inspect", help="Inspect CSV dimensions.")
+    csv_inspect.add_argument("text")
+    csv_inspect.add_argument("--delimiter", default=",")
+    csv_select = csv_sub.add_parser("select", help="Select and reorder CSV columns.")
+    csv_select.add_argument("text")
+    csv_select.add_argument("columns", nargs="+")
+    csv_select.add_argument("--delimiter", default=",")
 
     temperature = subparsers.add_parser("temperature", help="Convert Celsius to Fahrenheit.")
     temperature.add_argument("celsius", type=float)
@@ -263,6 +314,56 @@ def main(argv: Sequence[str] | None = None) -> int:
             for unit in definitions:
                 print(f"{unit.category}: {unit.symbol} - {unit.name}")
             return 0
+        elif args.command == "text":
+            if args.text_action == "stats":
+                result = text_statistics(args.text)
+                print(
+                    f"Characters: {result.character_count}\n"
+                    f"Non-whitespace characters: {result.characters_without_whitespace}\n"
+                    f"Words: {result.word_count}\n"
+                    f"Lines: {result.line_count}\n"
+                    f"Unique words: {result.unique_word_count}"
+                )
+                return 0
+            if args.text_action == "normalize":
+                result = normalize_text(
+                    args.text,
+                    unicode_form=args.form,
+                    casefold=args.casefold,
+                    collapse_whitespace=args.collapse_whitespace,
+                )
+            elif args.text_action == "search":
+                result = find_occurrences(
+                    args.text, args.needle, case_sensitive=not args.ignore_case
+                )
+            elif args.text_action == "replace":
+                result = replace_text(
+                    args.text,
+                    args.old,
+                    args.new,
+                    case_sensitive=not args.ignore_case,
+                    count=args.count,
+                )
+            else:
+                result = compare_text(args.first, args.second)
+        elif args.command == "json":
+            if args.json_action == "validate":
+                validate_json(args.text)
+                print("Valid JSON")
+                return 0
+            result = format_json(args.text, indent=args.indent, sort_keys=args.sort_keys)
+        elif args.command == "csv":
+            if args.csv_action == "inspect":
+                summary = inspect_csv(args.text, delimiter=args.delimiter)
+                print(
+                    f"Rows: {summary.row_count}\n"
+                    f"Columns: {summary.column_count}\n"
+                    f"Headers: {', '.join(summary.headers)}"
+                )
+                return 0
+            result = select_csv_columns(
+                args.text, args.columns, delimiter=args.delimiter
+            )
         elif args.command == "temperature":
             result = celsius_to_fahrenheit(args.celsius)
         elif args.command == "age":
@@ -275,7 +376,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0
         else:
             return 0
-        print(result)
+        if isinstance(result, str) and result.endswith("\n"):
+            print(result, end="")
+        else:
+            print(result)
     except ToolkitError as error:
         parser.exit(2, f"Error: {error}\n")
     return 0

@@ -68,10 +68,17 @@ Currency conversion remains an optional future online adapter; it is not require
 
 ## Phase 4 — Text Toolkit
 
-- Text statistics, normalization, search, replacement, and comparison.
-- JSON validation/formatting and CSV inspection/transformation.
-- Unicode-aware behavior and tests for multilingual text.
-- Acceptance: pure transformation functions and safe handling of large or malformed inputs.
+**Status: Implementation complete; awaiting CI verification and merge.**
+
+- [x] Unicode-aware text statistics, normalization, literal search, replacement, and unified diff comparison.
+- [x] Correct original-string offsets for case-fold expansions such as German sharp s.
+- [x] Strict JSON parsing, validation, and deterministic formatting; reject duplicate keys and non-standard constants.
+- [x] CSV inspection and safe column selection/reordering with correct quoting.
+- [x] Explicit input and row limits for bounded processing; malformed data maps to ValidationError.
+- [x] CLI commands for text, JSON, and CSV operations.
+- [x] Unit and CLI integration tests, including Persian text and Unicode edge cases.
+- [x] Documentation and examples.
+- [ ] Verify CI matrix and merge the pull request.
 
 ## Phase 5 — File Toolkit
 
