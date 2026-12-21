@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import difflib
 import re
 import unicodedata
+from typing import Literal
 
 from python_toolkit.core.errors import ValidationError
 
@@ -42,7 +43,7 @@ def _casefold_with_offsets(value: str) -> tuple[str, tuple[int, ...]]:
 def normalize_text(
     text: str,
     *,
-    unicode_form: str = "NFC",
+    unicode_form: Literal["NFC", "NFD", "NFKC", "NFKD"] = "NFC",
     casefold: bool = False,
     collapse_whitespace: bool = False,
 ) -> str:
