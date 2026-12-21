@@ -33,7 +33,7 @@ def test_linux_meminfo_parser_converts_kilobytes(tmp_path) -> None:
         "MemTotal: 1000 kB\nMemAvailable: 250 kB\nSwapTotal: 500 kB\nSwapFree: 125 kB\n",
         encoding="ascii",
     )
-    with patch.object(system, "Path", side_effect=lambda value: meminfo if value == "/proc/meminfo" else system.Path(value)):
+    with patch.object(system, "Path", return_value=meminfo):
         result = system._linux_memory()
     assert result is not None
     assert result.total_bytes == 1_024_000

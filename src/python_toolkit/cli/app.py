@@ -219,7 +219,11 @@ def _build_parser() -> argparse.ArgumentParser:
             command.add_argument("--confirm", action="store_true")
 
     system = subparsers.add_parser("system", help="Show read-only system diagnostics.")
-    system.add_argument("--section", choices=("all", "os", "cpu", "memory", "disk", "network"), default="all")
+    system.add_argument(
+        "--section",
+        choices=("all", "os", "cpu", "memory", "disk", "network"),
+        default="all",
+    )
     system.add_argument("--json", action="store_true", help="Print machine-readable JSON.")
 
     subparsers.add_parser("tools", help="List all registered tools.")
