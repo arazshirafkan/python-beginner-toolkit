@@ -29,8 +29,8 @@ python -m python_toolkit learn --database ./data/progress.sqlite3 progress
 ```
 
 Each quiz attempt updates the attempt count, best score, and completion state. A completed
-lesson stays completed if a later attempt scores lower. The database also retains individual
-attempt score records for future reporting.
+lesson stays completed if a later attempt scores lower. The database retains individual
+attempt records, including a stable identifier, score, answer counts, result, and timestamp.
 
 ## Preferences
 
@@ -47,8 +47,11 @@ Keys are limited to 80 characters and each encoded value to 16 KiB.
 
 ## Backup and restore
 
-Export creates a versioned UTF-8 JSON backup using a temporary file and atomic replacement.
-Existing destinations are protected unless `--overwrite` is supplied.
+Export creates a versioned UTF-8 JSON backup (format version 2) containing aggregate progress,
+individual quiz attempts, and preferences. It writes through a same-directory temporary file
+and an atomic filesystem operation. Existing destinations are protected even if another
+process creates the destination during export, unless `--overwrite` is supplied. Backups are
+limited to 1 MiB and 10,000 attempts so every generated backup can be imported.
 
 ```bash
 python -m python_toolkit learn export ./learning-backup.json
@@ -58,9 +61,11 @@ python -m python_toolkit learn import ./learning-backup.json --replace
 ```
 
 Import validates the complete document before opening a write transaction. The default mode
-merges records without lowering attempt counts, best scores, or completion state. Settings
-from the backup update matching keys. `--replace` explicitly clears existing aggregate
-progress and preferences before importing. Import files must be regular non-symlink files
+merges records without lowering attempt counts, best scores, or completion state. Attempt
+records use stable IDs, so importing the same backup repeatedly does not duplicate history.
+Settings from the backup update matching keys. `--replace` explicitly clears existing
+aggregate progress, attempt history, and preferences before importing. Import files must be
+regular non-symlink files
 and no larger than 1 MiB. Unknown schema versions, lessons, duplicate lesson entries,
 invalid ranges, non-finite JSON numbers, and oversized settings are rejected.
 
@@ -69,8 +74,11 @@ invalid ranges, non-finite JSON numbers, and oversized settings are rejected.
 SQLite's `PRAGMA user_version` tracks the schema version. Version 1 creates:
 
 - `learning_progress`: one aggregate row per lesson.
-- `learning_attempts`: append-only quiz attempt records.
+- `learning_attempts`: append-only quiz attempt records with stable unique IDs.
 - `settings`: JSON-encoded local preferences.
+
+The portable JSON backup has its own version number, independent of the SQLite schema version.
+Version 2 includes all attempt records; older or unknown backup versions are rejected.
 
 Future schema changes must add a sequential migration and tests for both a fresh database and
 an existing prior-version database. Databases with a newer unsupported schema are rejected
