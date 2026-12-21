@@ -220,3 +220,15 @@ def test_export_overwrite_keeps_existing_file_without_flag(tmp_path) -> None:
         store.export_json(target)
     assert target.read_text(encoding="utf-8") == "original"
 
+
+
+def test_backup_does_not_export_or_override_effective_defaults(tmp_path) -> None:
+    source = ProgressStore(tmp_path / "source.db")
+    backup = tmp_path / "defaults.json"
+    source.export_json(backup)
+    assert json.loads(backup.read_text(encoding="utf-8"))["settings"] == {}
+
+    destination = ProgressStore(tmp_path / "destination.db")
+    destination.set_setting("language", "fa")
+    destination.import_json(backup)
+    assert destination.get_settings() == {"language": "fa", "show_hints": True}
