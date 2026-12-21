@@ -109,3 +109,47 @@ def test_convert_command_rejects_incompatible_units() -> None:
     with pytest.raises(SystemExit) as result:
         main(["convert", "1", "km", "kg"])
     assert result.value.code == 2
+
+
+def test_text_stats_command(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["text", "stats", "hello world"]) == 0
+    output = capsys.readouterr().out
+    assert "Words: 2" in output
+    assert "Unique words: 2" in output
+
+
+def test_text_normalize_command(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["text", "normalize", "  Hello   WORLD ", "--casefold", "--collapse-whitespace"]) == 0
+    assert capsys.readouterr().out.strip() == "hello world"
+
+
+def test_text_search_command(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["text", "search", "Banana", "ana"]) == 0
+    assert capsys.readouterr().out.strip() == "(1, 3)"
+
+
+def test_text_replace_command(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["text", "replace", "one one", "one", "two", "--count", "1"]) == 0
+    assert capsys.readouterr().out.strip() == "two one"
+
+
+def test_json_validate_command(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["json", "validate", '{"ok": true}']) == 0
+    assert capsys.readouterr().out.strip() == "Valid JSON"
+
+
+def test_json_format_command(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["json", "format", '{"a":1}']) == 0
+    assert '"a": 1' in capsys.readouterr().out
+
+
+def test_csv_inspect_command(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["csv", "inspect", "name,age\\nAli,22"]) == 0
+    output = capsys.readouterr().out
+    assert "Rows: 1" in output
+    assert "Columns: 2" in output
+
+
+def test_csv_select_command(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["csv", "select", "name,age\\nAli,22", "age"]) == 0
+    assert capsys.readouterr().out == "age\\n22\\n"
