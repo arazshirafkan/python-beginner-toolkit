@@ -53,6 +53,7 @@ python -m python_toolkit learn list
 python -m python_toolkit learn lesson basics
 python -m python_toolkit learn quiz basics --answers '{"basics-1":"b","basics-2":"#"}'
 python -m python_toolkit learn progress
+python -m python_toolkit learn next
 python -m python_toolkit learn settings set language '"fa"'
 python -m python_toolkit learn export ./learning-backup.json
 python -m python_toolkit learn import ./learning-backup.json
