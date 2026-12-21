@@ -3,17 +3,27 @@
 import argparse
 from collections.abc import Callable, Sequence
 
+from python_toolkit.core.config import DEFAULT_CONFIG
 from python_toolkit.core.errors import ToolkitError
+from python_toolkit.core.registry import create_default_registry
 from python_toolkit.modules.conversion.temperature import celsius_to_fahrenheit
 from python_toolkit.modules.general_tools.age import estimate_age
 from python_toolkit.modules.general_tools.random_number import random_integer
 from python_toolkit.modules.math_tools.calculator import calculate
 
 
+TOOL_REGISTRY = create_default_registry()
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="python-toolkit",
-        description="Beginner-friendly Python tools.",
+        prog=DEFAULT_CONFIG.command_name,
+        description=DEFAULT_CONFIG.description,
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"%(prog)s {DEFAULT_CONFIG.version}",
     )
     subparsers = parser.add_subparsers(dest="command")
 
@@ -33,6 +43,8 @@ def _build_parser() -> argparse.ArgumentParser:
     random_parser = subparsers.add_parser("random", help="Generate a random integer.")
     random_parser.add_argument("start", type=int)
     random_parser.add_argument("end", type=int)
+
+    subparsers.add_parser("tools", help="List all registered tools.")
     return parser
 
 
@@ -61,34 +73,40 @@ def _interactive_random() -> None:
 
 def _run_interactive() -> int:
     actions: dict[str, Callable[[], None]] = {
-        "1": _interactive_calculator,
-        "2": _interactive_temperature,
-        "3": _interactive_age,
-        "4": _interactive_random,
+        "calc": _interactive_calculator,
+        "temperature": _interactive_temperature,
+        "age": _interactive_age,
+        "random": _interactive_random,
     }
+    tools = TOOL_REGISTRY.list_tools()
     while True:
-        print("\nPython Beginner Toolkit")
-        print(
-            "1. Calculator\n2. Celsius to Fahrenheit\n3. Calculate age"
-            "\n4. Random number\n5. Exit"
-        )
+        print(f"\n{DEFAULT_CONFIG.name}")
+        for index, tool in enumerate(tools, start=1):
+            print(f"{index}. {tool.name}")
+        exit_option = len(tools) + 1
+        print(f"{exit_option}. Exit")
         try:
-            choice = input("Choose an option (1-5): ").strip()
+            choice = input(f"Choose an option (1-{exit_option}): ").strip()
         except (EOFError, KeyboardInterrupt):
             print("\nGoodbye!")
             return 0
 
-        if choice == "5":
+        if choice == str(exit_option):
             print("Goodbye!")
             return 0
 
-        action = actions.get(choice)
-        if action is None:
-            print("Invalid choice. Please choose a number from 1 to 5.")
+        try:
+            selected_index = int(choice) - 1
+        except ValueError:
+            print(f"Invalid choice. Please choose a number from 1 to {exit_option}.")
+            continue
+        if not 0 <= selected_index < len(tools):
+            print(f"Invalid choice. Please choose a number from 1 to {exit_option}.")
             continue
 
+        tool = tools[selected_index]
         try:
-            action()
+            actions[tool.key]()
         except ToolkitError as error:
             print(f"Error: {error}")
         except (ValueError, OverflowError):
@@ -111,6 +129,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(estimate_age(args.birth_year))
         elif args.command == "random":
             print(random_integer(args.start, args.end))
+        elif args.command == "tools":
+            for tool in TOOL_REGISTRY.list_tools():
+                print(f"{tool.key}: {tool.name} - {tool.description}")
     except ToolkitError as error:
         parser.exit(2, f"Error: {error}\n")
     return 0

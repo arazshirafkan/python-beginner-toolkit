@@ -14,13 +14,15 @@ This roadmap is the delivery baseline after the Phase 0 repository assessment. W
 
 ## Phase 1 — Foundation and modular core
 
-**Status: Complete.** Implemented and merged through PR #2 and PR #3.
+**Status: Complete.** Implemented and merged through PR #2, PR #3, and PR #4.
 
-- [x] Establish the `src/python_toolkit` package.
-- [x] Move the existing features into domain functions and CLI adapters without losing the interactive menu.
-- [x] Add the package entry point, console script, and `pyproject.toml`.
+- [x] Establish the src/python_toolkit package.
+- [x] Separate the existing features into domain functions and CLI adapters while preserving the interactive menu and legacy launcher.
+- [x] Add the package entry point, console script, and pyproject.toml.
+- [x] Add application configuration and an explicit built-in tool registry.
+- [x] Add direct CLI commands, tool discovery, and version output.
 - [x] Add pytest, Ruff, and strict mypy configuration.
-- [x] Add unit tests and CLI integration tests (36 test cases).
+- [x] Add unit tests and CLI integration tests.
 - [x] Add GitHub Actions CI for Python 3.11–3.14 on Ubuntu, Windows, and macOS.
 - [x] Add contributor and development setup instructions.
 - [x] Verify editable installation, direct CLI commands, lint, type checking, and tests on Ubuntu and Windows across Python 3.11–3.14.

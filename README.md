@@ -8,6 +8,7 @@ A cross-platform, terminal-first collection of beginner-friendly Python tools. T
 - Celsius-to-Fahrenheit conversion
 - Age estimate from a birth year
 - Random integer generation within an inclusive range
+- Explicit in-process tool registry and application configuration
 - Interactive menu and direct CLI commands
 
 ## Requirements
@@ -35,6 +36,8 @@ python -m python_toolkit calc 12 + 8
 python -m python_toolkit temperature 25
 python -m python_toolkit age 2000
 python -m python_toolkit random 1 10
+python -m python_toolkit tools
+python -m python_toolkit --version
 ~~~
 
 After installation, the python-toolkit command is available. The original python main.py launch command remains supported from a source checkout.
