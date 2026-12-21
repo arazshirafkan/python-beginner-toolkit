@@ -144,12 +144,12 @@ def test_json_format_command(capsys: pytest.CaptureFixture[str]) -> None:
 
 
 def test_csv_inspect_command(capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(["csv", "inspect", "name,age\\nAli,22"]) == 0
+    assert main(["csv", "inspect", "name,age\nAli,22"]) == 0
     output = capsys.readouterr().out
     assert "Rows: 1" in output
     assert "Columns: 2" in output
 
 
 def test_csv_select_command(capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(["csv", "select", "name,age\\nAli,22", "age"]) == 0
-    assert capsys.readouterr().out == "age\\n22\\n"
+    assert main(["csv", "select", "name,age\nAli,22", "age"]) == 0
+    assert capsys.readouterr().out == "age\n22\n"
