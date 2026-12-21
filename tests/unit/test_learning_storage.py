@@ -161,3 +161,34 @@ def test_import_rejects_symlink_source(tmp_path) -> None:
     store = ProgressStore(tmp_path / "progress.db")
     with pytest.raises(ValidationError, match="symbolic link"):
         store.import_json(link)
+
+
+def test_import_rejects_boolean_schema_version(tmp_path) -> None:
+    store = ProgressStore(tmp_path / "progress.db")
+    source = tmp_path / "boolean-version.json"
+    source.write_text(
+        json.dumps({"schema_version": True, "progress": [], "settings": {}}),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValidationError, match="schema version"):
+        store.import_json(source)
+
+
+def test_import_enforces_size_limit_while_reading(tmp_path) -> None:
+    from python_toolkit.modules.learning.storage import MAX_EXPORT_BYTES
+
+    store = ProgressStore(tmp_path / "progress.db")
+    source = tmp_path / "oversized.json"
+    source.write_text(" " * (MAX_EXPORT_BYTES + 1), encoding="utf-8")
+    with pytest.raises(ValidationError, match="1 MB"):
+        store.import_json(source)
+
+
+def test_export_overwrite_keeps_existing_file_without_flag(tmp_path) -> None:
+    store = ProgressStore(tmp_path / "progress.db")
+    target = tmp_path / "backup.json"
+    target.write_text("original", encoding="utf-8")
+    with pytest.raises(ValidationError, match="already exists"):
+        store.export_json(target)
+    assert target.read_text(encoding="utf-8") == "original"
+
