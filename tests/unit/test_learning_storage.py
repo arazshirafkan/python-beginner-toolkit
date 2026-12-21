@@ -131,7 +131,26 @@ def test_import_merge_and_explicit_replace(tmp_path) -> None:
                     {"lesson_id": "variables", "attempts": 2,
                      "best_score_percent": 50, "completed": False}
                 ],
-                "attempts": [],
+                "attempts": [
+                    {
+                        "attempt_uid": "11111111111111111111111111111111",
+                        "lesson_id": "variables",
+                        "score_percent": 50,
+                        "correct_count": 1,
+                        "total_count": 2,
+                        "passed": False,
+                        "created_at": "2026-12-21 10:00:00",
+                    },
+                    {
+                        "attempt_uid": "22222222222222222222222222222222",
+                        "lesson_id": "variables",
+                        "score_percent": 50,
+                        "correct_count": 1,
+                        "total_count": 2,
+                        "passed": False,
+                        "created_at": "2026-12-21 10:01:00",
+                    },
+                ],
                 "settings": {"new": 2},
             }
         ),
