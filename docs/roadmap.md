@@ -32,11 +32,18 @@ The implementation acceptance criteria are met on Ubuntu and Windows. macOS exec
 
 ## Phase 2 — Math Toolkit
 
-- Four-operation calculator as pure operations.
-- Powers, roots, percentages, ratios, and common statistics.
-- Geometry area, perimeter, surface area, and volume.
-- Explicit numeric-domain validation and clear precision policy.
-- Acceptance: documented formulas and comprehensive boundary tests.
+**Status: Implementation complete; awaiting CI verification and merge.**
+
+- [x] Preserve the four-operation calculator as pure operations.
+- [x] Add powers and real nth roots, including odd roots of negative values.
+- [x] Add percentage-of, percentage change, and percentage increase/decrease.
+- [x] Add integer ratio simplification and proportional total splitting.
+- [x] Add mean, median, multimode, population/sample variance, and standard deviation.
+- [x] Add 2D area/perimeter and 3D surface-area/volume functions for common shapes.
+- [x] Add finite-number, domain, and boundary validation.
+- [x] Document formulas, domain rules, floating-point precision policy, and CLI usage.
+- [x] Add unit and CLI integration coverage for new capabilities.
+- [ ] Verify all CI matrix jobs and merge the pull request.
 
 ## Phase 3 — Conversion Toolkit
 
