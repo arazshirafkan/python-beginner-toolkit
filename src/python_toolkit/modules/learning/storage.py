@@ -16,6 +16,7 @@ from typing import Any
 from python_toolkit.core.errors import ValidationError
 from python_toolkit.modules.learning.learning import (
     LESSONS,
+    AssessmentResult,
     LearningProgress,
     LessonProgress,
 )
@@ -119,7 +120,7 @@ class ProgressStore:
             )
         )
 
-    def record_assessment(self, result: Any) -> LearningProgress:
+    def record_assessment(self, result: AssessmentResult) -> LearningProgress:
         if result.lesson_id not in _LESSON_IDS:
             raise ValidationError("Assessment references an unknown lesson.")
         if (
