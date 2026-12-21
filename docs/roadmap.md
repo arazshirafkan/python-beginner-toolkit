@@ -68,7 +68,7 @@ Currency conversion remains an optional future online adapter; it is not require
 
 ## Phase 4 — Text Toolkit
 
-**Status: Implementation complete; awaiting CI verification and merge.**
+**Status: Complete and merged.** PR #9 was squash-merged into `main`.
 
 - [x] Unicode-aware text statistics, normalization, literal search, replacement, and unified diff comparison.
 - [x] Correct original-string offsets for case-fold expansions such as German sharp s.
@@ -78,7 +78,10 @@ Currency conversion remains an optional future online adapter; it is not require
 - [x] CLI commands for text, JSON, and CSV operations.
 - [x] Unit and CLI integration tests, including Persian text and Unicode edge cases.
 - [x] Documentation and examples.
-- [ ] Verify CI matrix and merge the pull request.
+- [x] CI passed on Ubuntu and Windows for Python 3.11, 3.12, 3.13, and 3.14.
+- [ ] macOS Intel Python 3.11 verification remains queued on GitHub-hosted runner capacity.
+
+**Test result:** 160 tests passed on all 8 Ubuntu/Windows matrix jobs. Ruff and mypy passed.
 
 ## Phase 5 — File Toolkit
 
