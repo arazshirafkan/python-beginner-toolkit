@@ -42,7 +42,9 @@ def test_settings_round_trip_and_validation(tmp_path) -> None:
     store = ProgressStore(tmp_path / "progress.db")
     store.set_setting("theme", "dark")
     store.set_setting("lesson_reminders", False)
-    assert store.get_settings() == {"theme": "dark", "lesson_reminders": False}
+    assert store.get_settings() == {
+        "language": "en", "show_hints": True, "theme": "dark", "lesson_reminders": False
+    }
     with pytest.raises(ValidationError):
         store.set_setting("", "bad")
     with pytest.raises(ValidationError):
@@ -61,7 +63,9 @@ def test_export_import_round_trip(tmp_path) -> None:
     destination = ProgressStore(tmp_path / "destination.db")
     destination.import_json(export_path)
     assert destination.load_progress() == source.load_progress()
-    assert destination.get_settings() == {"language": "fa"}
+    assert destination.get_settings() == {
+        "language": "fa", "show_hints": True
+    }
 
 
 def test_export_refuses_overwrite_unless_explicit(tmp_path) -> None:
@@ -106,7 +110,7 @@ def test_import_rejects_invalid_payload_without_mutation(tmp_path, payload) -> N
     source.write_text(json.dumps(payload), encoding="utf-8")
     with pytest.raises(ValidationError):
         store.import_json(source)
-    assert store.get_settings() == {"keep": True}
+    assert store.get_settings() == {"language": "en", "show_hints": True, "keep": True}
     assert store.load_progress().lessons == ()
 
 
@@ -128,9 +132,13 @@ def test_import_merge_and_explicit_replace(tmp_path) -> None:
         encoding="utf-8",
     )
     store.import_json(incoming)
-    assert store.get_settings() == {"old": 1, "new": 2}
+    assert store.get_settings() == {
+        "language": "en", "show_hints": True, "old": 1, "new": 2
+    }
     store.import_json(incoming, replace=True)
-    assert store.get_settings() == {"new": 2}
+    assert store.get_settings() == {
+        "language": "en", "show_hints": True, "new": 2
+    }
     assert [item.lesson_id for item in store.load_progress().lessons] == ["variables"]
 
 
