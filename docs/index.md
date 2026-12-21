@@ -23,4 +23,5 @@ Welcome to the Python Beginner Toolkit documentation.
 - [Contributing](../CONTRIBUTING.md)
 - [Changelog](../CHANGELOG.md)
 - [Publishing the v1.0.0 GitHub Release](release.md)
+- [Publishing to TestPyPI and PyPI](pypi-publishing.md)
 - [MIT License](../LICENSE)

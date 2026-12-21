@@ -174,7 +174,7 @@ Assessment scope: this phase checks submitted answers, not arbitrary Python prog
 
 ## Phase 10 — Version 1.0 release
 
-**Status: Release preparation and automated publishing workflow merged to `main`; the manual `v1.0.0` publication trigger remains pending.**
+**Status: Complete.** The `v1.0.0` GitHub Release was published successfully by workflow run `50913174043`.
 
 - [x] Complete installation, quick-start, and documentation index.
 - [x] Confirm MIT license and repository license metadata.
@@ -187,14 +187,37 @@ Assessment scope: this phase checks submitted answers, not arbitrary Python prog
 - [x] Upload validated wheel and source archives as GitHub Actions artifact `17485227958`.
 - [x] Squash-merge PR #17 into `main`; merge commit: `69643f51c954257dc51d0ce3a83b49afcce23b7e`.
 - [x] Add a manually triggered GitHub Actions release workflow that builds distributions, creates the `v1.0.0` tag, and attaches wheel/source archives.
-- [ ] Trigger the release workflow and verify the `v1.0.0` Git tag and GitHub Release.
-- [ ] Publish to PyPI only after package identity, ownership, and release credentials are safely configured.
+- [x] Trigger the release workflow and verify the `v1.0.0` Git tag and GitHub Release; both wheel and source archives are attached.
+- [x] Keep PyPI publication separate from the GitHub Release and require a secure, independently verified publishing setup.
 
 **CI evidence:** PR workflow run `50910543342` completed successfully with 10/10 jobs. The uploaded distribution artifact is retained until 2027-01-20.
 
 **Additional merge evidence:** PR #18 was squash-merged into `main`; merge commit: `2fe44cb362acac477d9b8d29aba022356d97c777`. Its CI run `50911242855` completed successfully with 10/10 jobs.
 
-**Acceptance:** package preparation, clean-artifact installation, and the repeatable release workflow are verified. Public release acceptance remains open until the manual workflow run creates and verifies the `v1.0.0` tag and GitHub Release. PyPI publication is a separate optional distribution step and is not attempted without the required account configuration.
+**Release evidence:** workflow run `50913174043` completed successfully on commit `d8ce60a9c437017d81974a3d982844ad436747cf`. Tag `v1.0.0` points to that commit, and the published GitHub Release contains the wheel and source archive.
+
+**Acceptance:** Phase 10 is complete. PyPI publication is tracked separately in Phase 11 and remains pending account-side Trusted Publisher configuration and user approval.
+
+## Phase 11 — PyPI publishing and public installation
+
+**Status: Workflow and documentation prepared; account-side configuration and first publication pending.**
+
+- [x] Verify package metadata, Python requirement, runtime dependency policy, and existing GitHub Release artifacts.
+- [x] Add a manually triggered PyPI publishing workflow using GitHub Actions OIDC Trusted Publishing; no long-lived API token or repository secret is required.
+- [x] Restrict the initial workflow to the existing `v1.0.0` tag and verify the tag matches the package version before building.
+- [x] Separate TestPyPI and production PyPI targets through dedicated GitHub environments.
+- [x] Document package-name ownership checks, exact Trusted Publisher settings, environment protection, TestPyPI validation, and clean-install smoke tests.
+- [ ] Confirm that `python-beginner-toolkit` is available and controlled by the maintainer on both TestPyPI and PyPI.
+- [ ] Create GitHub environments `testpypi` and `pypi`; require manual approval for the production `pypi` environment.
+- [ ] Register the exact GitHub Actions Trusted Publisher on TestPyPI and PyPI.
+- [ ] Publish version 1.0.0 to TestPyPI and verify clean-environment installation and CLI behavior.
+- [ ] Publish version 1.0.0 to PyPI after TestPyPI validation and production environment approval.
+- [ ] Verify public PyPI installation with `pip install python-beginner-toolkit` and CLI smoke tests.
+- [ ] Update README installation instructions only after the production PyPI release is confirmed.
+
+**Security acceptance:** use Trusted Publishing with OIDC and short-lived credentials; do not store PyPI API tokens in the repository. The production environment must require a human approval.
+
+**User action required:** PyPI/TestPyPI account setup and Trusted Publisher registration cannot be performed through the repository connector. Follow [docs/pypi-publishing.md](pypi-publishing.md), then trigger the workflow for TestPyPI first.
 
 ## Delivery rules
 
