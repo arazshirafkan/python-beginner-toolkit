@@ -1,29 +1,60 @@
 # Python Beginner Toolkit
 
-A simple interactive terminal program with small tools for practicing Python:
+A cross-platform, terminal-first collection of beginner-friendly Python tools. The project is an installable package and keeps core calculations independent from terminal interaction.
 
-- A four-operation calculator (addition, subtraction, multiplication, and division)
-- Celsius to Fahrenheit conversion
-- An age estimate based on a birth year
-- A random whole number within a chosen range
+## Current tools
+
+- Four-operation calculator
+- Celsius-to-Fahrenheit conversion
+- Age estimate from a birth year
+- Random integer generation within an inclusive range
+- Interactive menu and direct CLI commands
 
 ## Requirements
 
-- Python 3
-- No external packages are required. The project uses only Python's standard library.
+- Python 3.11 or newer
+- No mandatory third-party runtime dependencies
 
-## Run the program
+## Install
 
-Open a terminal in this project folder and run:
+~~~bash
+python -m pip install -e .
+~~~
 
-```bash
-python main.py
-```
+For development:
 
-If your system uses `python3` as the command, run `python3 main.py` instead. Choose an item from the menu and follow the prompts. Choose option 5 to exit.
+~~~bash
+python -m pip install -e ".[dev]"
+~~~
 
-## Project documentation
+## Run
 
-- [Phase 0 repository assessment](docs/phase-0-assessment.md)
+~~~bash
+python -m python_toolkit
+python -m python_toolkit calc 12 + 8
+python -m python_toolkit temperature 25
+python -m python_toolkit age 2000
+python -m python_toolkit random 1 10
+~~~
+
+After installation, the python-toolkit command is available. The original python main.py launch command remains supported from a source checkout.
+
+## Quality checks
+
+~~~bash
+ruff check src tests
+mypy
+pytest
+~~~
+
+## Documentation
+
+- [Repository assessment](docs/phase-0-assessment.md)
 - [Architecture overview](docs/architecture/overview.md)
 - [Project roadmap](docs/roadmap.md)
+- [Development setup](docs/development/setup.md)
+- [Contribution guidelines](CONTRIBUTING.md)
+
+## License
+
+MIT. See LICENSE.
