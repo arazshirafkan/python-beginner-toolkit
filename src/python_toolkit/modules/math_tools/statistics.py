@@ -18,10 +18,10 @@ def _values(data: Iterable[float]) -> list[float]:
     return values
 
 
-def mean(data: Iterable[float]) -> float:
+def _sum(values: list[float]) -> float:\n    try:\n        return math.fsum(values)\n    except (OverflowError, ValueError) as error:\n        raise ValidationError("The calculation is outside the supported numeric range.") from error\n\n\ndef mean(data: Iterable[float]) -> float:
     """Return the arithmetic mean."""
     values = _values(data)
-    return _result(math.fsum(values) / len(values))
+    return _result(_sum(values) / len(values))
 
 
 def median(data: Iterable[float]) -> float:
@@ -30,7 +30,7 @@ def median(data: Iterable[float]) -> float:
     middle = len(values) // 2
     if len(values) % 2:
         return values[middle]
-    return _result(math.fsum((values[middle - 1], values[middle])) / 2)
+    return _result(_sum([values[middle - 1], values[middle]]) / 2)
 
 
 def modes(data: Iterable[float]) -> tuple[float, ...]:
@@ -48,7 +48,7 @@ def variance(data: Iterable[float], *, sample: bool = False) -> float:
         raise ValidationError("Sample variance requires at least two data values.")
     average = math.fsum(values) / len(values)
     divisor = len(values) - 1 if sample else len(values)
-    return _result(math.fsum((value - average) ** 2 for value in values) / divisor)
+    return _result(_sum([(value - average) ** 2 for value in values]) / divisor)
 
 
 def standard_deviation(data: Iterable[float], *, sample: bool = False) -> float:
