@@ -193,6 +193,8 @@ class ProgressStore:
                 "SELECT attempt_uid, lesson_id, score_percent, correct_count, "
                 "total_count, passed, created_at FROM learning_attempts ORDER BY id"
             ).fetchall()
+        if len(attempt_rows) > 10_000:
+            raise ValidationError("Export is limited to 10,000 quiz attempts.")
         payload = {
             "schema_version": EXPORT_VERSION,
             "progress": [
@@ -219,6 +221,8 @@ class ProgressStore:
             "settings": self.get_settings(),
         }
         encoded = json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+        if len(encoded.encode("utf-8")) > MAX_EXPORT_BYTES:
+            raise ValidationError("Export exceeds the 1 MB backup limit.")
         target.parent.mkdir(parents=True, exist_ok=True)
         temporary_name: str | None = None
         try:
