@@ -376,7 +376,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0
         else:
             return 0
-        print(result)
+        if isinstance(result, str) and result.endswith("\\n"):
+            print(result, end="")
+        else:
+            print(result)
     except ToolkitError as error:
         parser.exit(2, f"Error: {error}\n")
     return 0
