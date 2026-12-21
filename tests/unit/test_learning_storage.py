@@ -240,3 +240,30 @@ def test_backup_does_not_export_or_override_effective_defaults(tmp_path) -> None
     destination.set_setting("language", "fa")
     destination.import_json(backup)
     assert destination.get_settings() == {"language": "fa", "show_hints": True}
+
+
+def test_import_merge_reconciles_distinct_attempt_histories(tmp_path) -> None:
+    first_source = ProgressStore(tmp_path / "first.db")
+    first_source.record_assessment(assess_answers("basics", {"basics-1": "a"}))
+    first_backup = tmp_path / "first.json"
+    first_source.export_json(first_backup)
+
+    second_source = ProgressStore(tmp_path / "second.db")
+    second_source.record_assessment(assess_answers("basics", {"basics-1": "a"}))
+    second_source.record_assessment(
+        assess_answers("basics", {"basics-1": "b", "basics-2": "#"})
+    )
+    second_backup = tmp_path / "second.json"
+    second_source.export_json(second_backup)
+
+    destination = ProgressStore(tmp_path / "destination.db")
+    destination.import_json(first_backup)
+    destination.import_json(second_backup)
+    progress = destination.load_progress().lessons[0]
+    assert progress.attempts == 3
+    assert progress.best_score_percent == 100
+    assert progress.completed is True
+    destination.import_json(second_backup)
+    assert destination.load_progress().lessons[0].attempts == 3
+    with sqlite3.connect(tmp_path / "destination.db") as connection:
+        assert connection.execute("SELECT COUNT(*) FROM learning_attempts").fetchone()[0] == 3
