@@ -1,6 +1,10 @@
 """Random integer generation."""
+
 import random
+
 from python_toolkit.core.errors import ValidationError
+
+
 def random_integer(start: int, end: int) -> int:
     """Return a random integer in the inclusive range [start, end]."""
     if start > end:

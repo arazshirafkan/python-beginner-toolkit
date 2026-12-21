@@ -10,7 +10,13 @@ from python_toolkit.modules.conversion.temperature import celsius_to_fahrenheit
 
 @pytest.mark.parametrize(
     ("celsius", "fahrenheit"),
-    [(-40, -40), (0, 32), (100, 212), (37, 98.6), (12.5, 54.5)],
+    [
+        (-40, -40),
+        (0, 32),
+        (100, 212),
+        (37, 98.6),
+        (12.5, 54.5),
+    ],
 )
 def test_conversion(celsius: float, fahrenheit: float) -> None:
     assert celsius_to_fahrenheit(celsius) == pytest.approx(fahrenheit)
