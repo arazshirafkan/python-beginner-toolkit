@@ -65,6 +65,8 @@ def list_units(category: str | None = None) -> tuple[UnitDefinition, ...]:
     """List supported units, optionally filtered by category."""
     if category is None:
         return UNIT_DEFINITIONS
+    if not isinstance(category, str) or not category.strip():
+        raise ValidationError("A valid unit category is required.")
     normalized = category.strip().casefold()
     if normalized not in CATEGORIES:
         supported = ", ".join(CATEGORIES)
