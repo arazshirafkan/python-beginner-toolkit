@@ -50,13 +50,13 @@ def test_linux_meminfo_invalid_content_is_unavailable(tmp_path) -> None:
 
 
 def test_sysconf_memory_handles_unsupported_platform() -> None:
-    with patch.object(system.os, "sysconf", side_effect=ValueError):
+    with patch.object(system.os, "sysconf", side_effect=ValueError, create=True):
         assert system._sysconf_memory() is None
 
 
 def test_sysconf_memory_calculates_bytes() -> None:
     values = {"SC_PAGE_SIZE": 4096, "SC_PHYS_PAGES": 100, "SC_AVPHYS_PAGES": 25}
-    with patch.object(system.os, "sysconf", side_effect=lambda key: values[key]):
+    with patch.object(system.os, "sysconf", side_effect=lambda key: values[key], create=True):
         result = system._sysconf_memory()
     assert result is not None
     assert result.total_bytes == 409600
