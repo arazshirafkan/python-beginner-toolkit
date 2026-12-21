@@ -135,11 +135,19 @@ Assessment scope: this phase checks submitted answers, not arbitrary Python prog
 
 ## Phase 8 — Persistence and user experience
 
-- SQLite schema and migrations.
-- Local preferences and learning progress.
-- Searchable tool catalogue and consistent CLI help.
-- Exportable progress/report data.
-- Acceptance: migrations tested; data remains local; features without persistence continue to work without a database.
+**Status: Implementation and CI validation in progress on branch `phase-8-persistence-ux`.**
+
+- [x] Add versioned SQLite schema using `PRAGMA user_version` and reject unsupported future schemas.
+- [x] Persist learning attempts, best scores, completion state, and JSON-compatible local preferences.
+- [x] Keep lesson listing and reading independent of database creation.
+- [x] Add progress summary, preference management, backup export, and validated import CLI commands.
+- [x] Write exports through a temporary file with atomic replacement and protect existing destinations by default.
+- [x] Validate import schema, lesson IDs, duplicate entries, value types, numeric bounds, setting limits, and file size before transactional writes.
+- [x] Add unit and CLI integration tests using temporary directories.
+- [x] Document database location, schema, migrations, preferences, and backup/restore.
+- [ ] Verify Ruff, strict mypy, the complete test suite, and all CI matrix jobs before merge.
+
+**Acceptance:** progress survives process restarts; import/export are validated and safe by default; local data remains local; no new runtime dependencies; unrelated toolkit commands do not require persistence.
 
 ## Phase 9 — Quality, security, and compatibility
 
