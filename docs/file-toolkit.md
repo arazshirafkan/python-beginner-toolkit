@@ -43,7 +43,7 @@ Preview commands never mutate the filesystem. Execution commands refuse to run w
 - No delete command is provided.
 - Scans do not follow symbolic links.
 - File hashes are streamed to keep memory usage bounded.
-- Operations fail if the destination exists or the source changes after preview.
+- Execution revalidates the source type and destination immediately before mutation; if the destination appears or the source is no longer a regular file, the operation is rejected.
 - Rename/move execution requires a filesystem that supports hard links and a source/destination on the same filesystem.
 - Permission errors are surfaced as validation errors.
 - All automated filesystem tests use pytest temporary directories.
