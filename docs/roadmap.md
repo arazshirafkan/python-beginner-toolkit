@@ -153,23 +153,25 @@ Assessment scope: this phase checks submitted answers, not arbitrary Python prog
 
 ## Phase 9 — Quality, security, and compatibility
 
-**Status: Implementation prepared; awaiting the full CI and audit gates.**
+**Status: Complete and merged.** PR #14 was squash-merged into `main`.
 
 - [x] Review filesystem, text/CSV/JSON, SQLite, learning-import, and CLI boundaries for unsafe behavior.
 - [x] Document the local threat model, vulnerability reporting process, and known limitations in `SECURITY.md`.
-- [x] Add static security analysis with Bandit.
-- [x] Add installed dependency vulnerability auditing with `pip-audit`; keep audit tools out of runtime dependencies.
+- [x] Add static security analysis with Bandit; the CI scan passed without actionable findings at the configured severity.
+- [x] Add installed dependency vulnerability auditing with `pip-audit`; no known dependency vulnerabilities were reported. The local project itself is not published on PyPI and is therefore not independently resolved by the PyPI advisory audit.
 - [x] Configure weekly Dependabot checks for Python and GitHub Actions dependencies.
-- [x] Add cross-platform compatibility gates for Ubuntu and Windows on Python 3.11–3.14, plus macOS Intel Python 3.11.
-- [x] Add source/wheel build and distribution metadata validation.
-- [x] Add bounded performance smoke checks for text operations and streaming duplicate-file scans; all generated files use temporary directories.
+- [x] Verify the compatibility matrix: Ubuntu and Windows on Python 3.11–3.14, plus macOS Intel Python 3.11.
+- [x] Build source and wheel distributions and validate metadata with Twine.
+- [x] Run bounded performance smoke checks for text operations and streaming duplicate-file scans; generated files use temporary directories.
 - [x] Document manual release-hardening commands, performance methodology, compatibility constraints, and security limitations.
-- [ ] Verify all 9 platform/Python jobs, Bandit, pip-audit, package build, Twine validation, and performance smoke on the final PR commit.
-- [ ] Fix every actionable failure and rerun the full acceptance gates.
-- [ ] Squash-merge the approved PR and record the final CI evidence here.
+- [x] Verify Ruff, strict mypy, and the complete 244-test suite on all 9 platform/Python jobs.
+- [x] Verify all 10 CI jobs on PR #14 and again on the merged `main` commit.
+- [x] Squash-merge PR #14; merge commit: `879aee7e6293608285a9cc2b3fab3979d24e655a`.
 
-**Acceptance:** no known high-severity static-analysis or dependency-audit findings remain unresolved; the full regression suite and typing/lint checks pass on the supported matrix; source and wheel distributions build and validate; performance smoke checks complete within their generous limits; documented limitations are explicit.
- 
+**CI evidence:** PR run `50909036320` and post-merge `main` run `50909258215` both completed successfully (9 compatibility jobs + 1 security/build/performance job). The performance smoke completed successfully on Ubuntu/Python 3.13: text statistics 0.031s, Unicode normalization 0.006s, and streaming duplicate scan 0.004s on the hosted runner.
+
+**Acceptance:** met. The package still has no mandatory third-party runtime dependencies. The dependency audit covers installed dependencies; because this project is not yet published on PyPI, it cannot produce an advisory result for the project distribution itself.
+
 ## Phase 10 — Version 1.0 release
 
 - Complete installation and user documentation.
