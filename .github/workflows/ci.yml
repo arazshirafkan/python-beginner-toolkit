@@ -91,5 +91,33 @@ jobs:
       - name: Validate distribution metadata
         run: python -m twine check dist/*
 
+      - name: Install and smoke-test wheel in a clean virtual environment
+        run: |
+          python -m venv .release-wheel-venv
+          .release-wheel-venv/bin/python -m pip install --no-deps dist/*.whl
+          .release-wheel-venv/bin/python -m pip check
+          cd /tmp
+          ../workspace/python-beginner-toolkit/.release-wheel-venv/bin/python -m python_toolkit --version
+          ../workspace/python-beginner-toolkit/.release-wheel-venv/bin/python -m python_toolkit calc 12 + 8
+        shell: bash
+
+      - name: Install and smoke-test source distribution in a clean virtual environment
+        run: |
+          python -m venv .release-sdist-venv
+          .release-sdist-venv/bin/python -m pip install --no-deps dist/*.tar.gz
+          .release-sdist-venv/bin/python -m pip check
+          cd /tmp
+          ../workspace/python-beginner-toolkit/.release-sdist-venv/bin/python -m python_toolkit --version
+          ../workspace/python-beginner-toolkit/.release-sdist-venv/bin/python -m python_toolkit calc 12 + 8
+        shell: bash
+
+      - name: Upload release distributions
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-beginner-toolkit-distributions
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Run performance smoke checks
         run: python scripts/performance_smoke.py
