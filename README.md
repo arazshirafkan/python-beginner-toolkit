@@ -26,13 +26,15 @@ A cross-platform, terminal-first collection of beginner-friendly Python tools. T
 
 ## Install
 
-Install the latest source distribution or wheel from the [GitHub Releases](https://github.com/arazshirafkan/python-beginner-toolkit/releases) page when a release artifact is available.
-
-To install from a source checkout:
+Clone the repository and install the package:
 
 ```bash
+git clone https://github.com/arazshirafkan/python-beginner-toolkit.git
+cd python-beginner-toolkit
 python -m pip install .
 ```
+
+Pre-built wheel and source archives are published on the [GitHub Releases](https://github.com/arazshirafkan/python-beginner-toolkit/releases) page when a release is available. Download a wheel and install it with `python -m pip install ./python_beginner_toolkit-1.0.0-py3-none-any.whl`.
 
 For development:
 
