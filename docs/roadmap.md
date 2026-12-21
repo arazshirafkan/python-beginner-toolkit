@@ -120,7 +120,7 @@ Implementation note: confirmed moves use exclusive hard-link creation followed b
 
 ## Phase 7 — Python Learning Lab
 
-**Status: Implementation prepared in PR #12; awaiting CI and merge.**
+**Status: Complete and merged.** PR #12 was squash-merged into `main` after all 9 CI jobs passed.
 
 - [x] Structured beginner-to-intermediate curriculum with prerequisite-aware learning paths.
 - [x] Exercises, multiple-choice and exact/numeric answer validation, and quiz feedback.
@@ -128,7 +128,8 @@ Implementation note: confirmed moves use exclusive hard-link creation followed b
 - [x] No execution of arbitrary submitted code; assessment uses bounded answer comparators only.
 - [x] CLI lesson catalogue, lesson reader, and quiz commands.
 - [x] Unit and CLI integration tests plus user documentation.
-- [ ] Cross-platform CI acceptance and PR merge.
+- [x] Ruff, strict mypy, and 216 tests passed on Ubuntu and Windows for Python 3.11–3.14, plus macOS Intel Python 3.11.
+- [x] PR #12 squash-merged into `main`.
 
 Assessment scope: this phase checks submitted answers, not arbitrary Python programs. A secure code-execution sandbox is explicitly out of scope.
 
