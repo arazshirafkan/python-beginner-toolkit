@@ -119,7 +119,9 @@ def test_text_stats_command(capsys: pytest.CaptureFixture[str]) -> None:
 
 
 def test_text_normalize_command(capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(["text", "normalize", "  Hello   WORLD ", "--casefold", "--collapse-whitespace"]) == 0
+    assert main(
+        ["text", "normalize", "  Hello   WORLD ", "--casefold", "--collapse-whitespace"]
+    ) == 0
     assert capsys.readouterr().out.strip() == "hello world"
 
 
