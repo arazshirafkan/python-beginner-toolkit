@@ -12,10 +12,9 @@ python -m pip install -e ".[dev]"
 ## Checks before opening a pull request
 
 ~~~bash
-ruff check src tests
+ruff check src tests scripts
 mypy
 pytest
-ruff check src tests scripts
 python scripts/performance_smoke.py
 ~~~
 
