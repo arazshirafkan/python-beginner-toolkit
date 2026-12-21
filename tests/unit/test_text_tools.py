@@ -75,3 +75,10 @@ def test_compare_returns_unified_diff() -> None:
 def test_text_input_size_is_bounded() -> None:
     with pytest.raises(ValidationError, match="character limit"):
         text_statistics("x" * 5_000_001)
+
+def test_casefold_search_maps_expanding_characters_to_original_offset() -> None:
+    assert find_occurrences("Straße", "ss", case_sensitive=False) == (4,)
+
+
+def test_casefold_replace_handles_expanding_characters() -> None:
+    assert replace_text("Straße", "SS", "x", case_sensitive=False) == "Stra xe"
