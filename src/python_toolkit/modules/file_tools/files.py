@@ -111,7 +111,9 @@ def inspect_directory(
     total = 0
     try:
         if recursive:
-            for current, dirnames, filenames in os.walk(root, followlinks=False, onerror=_raise_walk_error):
+            for current, dirnames, filenames in os.walk(
+                root, followlinks=False, onerror=_raise_walk_error
+            ):
                 current_path = Path(current)
                 real_dirs = [
                     name for name in dirnames
@@ -207,7 +209,9 @@ def find_duplicates(value: str | os.PathLike[str]) -> tuple[DuplicateGroup, ...]
         raise ValidationError("A real directory path is required.")
     by_size: dict[int, list[Path]] = {}
     try:
-        for current, dirnames, filenames in os.walk(root, followlinks=False, onerror=_raise_walk_error):
+        for current, dirnames, filenames in os.walk(
+            root, followlinks=False, onerror=_raise_walk_error
+        ):
             current_path = Path(current)
             dirnames[:] = [
                 name for name in dirnames if not (current_path / name).is_symlink()
