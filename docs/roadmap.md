@@ -174,13 +174,20 @@ Assessment scope: this phase checks submitted answers, not arbitrary Python prog
 
 ## Phase 10 — Version 1.0 release
 
-- Complete installation and user documentation.
-- Contribution and security policies.
-- Confirm license and package metadata.
-- Build and validate distribution artifacts.
-- Publish GitHub release and tag.
-- Publish to PyPI only after package identity, ownership, and release credentials are safely configured.
-- Acceptance: clean installation from built artifacts and reproducible release instructions.
+**Status: In progress on `release/1.0.0`; completion requires merged CI evidence and a published GitHub release/tag.**
+
+- [x] Complete installation, quick-start, and documentation index.
+- [x] Confirm MIT license and repository license metadata.
+- [x] Set stable package metadata to 1.0.0 and derive distribution metadata from the package version constant.
+- [x] Keep CLI `--version` tied to the same version source and update its integration test.
+- [x] Add a user-facing changelog for the stable release.
+- [x] Configure CI to build, validate, install, and smoke-test wheel and source distributions.
+- [ ] Verify all cross-platform CI jobs and release artifacts on the PR.
+- [ ] Merge the release preparation to `main`.
+- [ ] Create and verify the `v1.0.0` Git tag and GitHub Release.
+- [ ] Publish to PyPI only after package identity, ownership, and release credentials are safely configured.
+
+**Acceptance:** a clean environment can install both built distributions and run the documented CLI commands; release notes, tag, and artifacts point to the same commit and version.
 
 ## Delivery rules
 
