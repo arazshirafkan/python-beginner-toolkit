@@ -22,6 +22,7 @@ EXPORT_VERSION = 1
 MAX_EXPORT_BYTES = 1_000_000
 MAX_SETTING_BYTES = 16_384
 _LESSON_IDS = {lesson.id for lesson in LESSONS}
+DEFAULT_SETTINGS: dict[str, Any] = {"language": "en", "show_hints": True}
 
 
 def default_database_path() -> Path:
@@ -158,7 +159,9 @@ class ProgressStore:
     def get_settings(self) -> dict[str, Any]:
         with self._session() as connection:
             rows = connection.execute("SELECT key, value_json FROM settings").fetchall()
-        return {row["key"]: json.loads(row["value_json"]) for row in rows}
+        settings = DEFAULT_SETTINGS.copy()
+        settings.update({row["key"]: json.loads(row["value_json"]) for row in rows})
+        return settings
 
     def set_setting(self, key: str, value: Any) -> None:
         if not isinstance(key, str) or not key or len(key) > 80:
