@@ -135,7 +135,7 @@ Assessment scope: this phase checks submitted answers, not arbitrary Python prog
 
 ## Phase 8 — Persistence and user experience
 
-**Status: Implementation and CI validation in progress on branch `phase-8-persistence-ux`.**
+**Status: Complete. PR #13 squash-merged to `main`.**
 
 - [x] Add versioned SQLite schema using `PRAGMA user_version` and reject unsupported future schemas.
 - [x] Persist learning attempts, best scores, completion state, and JSON-compatible local preferences.
@@ -147,7 +147,7 @@ Assessment scope: this phase checks submitted answers, not arbitrary Python prog
 - [x] Preserve quiz attempt history in versioned JSON backups with stable IDs and idempotent imports.
 - [x] Add unit and CLI integration tests using temporary directories.
 - [x] Document database location, schema, migrations, preferences, and backup/restore.
-- [ ] Verify Ruff, strict mypy, the complete test suite, and all CI matrix jobs before merge.
+- [x] Verify Ruff, strict mypy, the complete test suite, and all 9 CI matrix jobs before merge.
 
 **Acceptance:** progress survives process restarts; import/export are validated and safe by default; local data remains local; no new runtime dependencies; unrelated toolkit commands do not require persistence.
 
