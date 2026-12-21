@@ -8,7 +8,10 @@ from python_toolkit.core.errors import ValidationError
 def _finite(value: float, name: str = "value") -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValidationError(f"{name} must be a real number.")
-    result = float(value)
+    try:
+        result = float(value)
+    except OverflowError as error:
+        raise ValidationError(f"{name} is outside the supported numeric range.") from error
     if not math.isfinite(result):
         raise ValidationError(f"{name} must be finite.")
     return result
@@ -38,7 +41,12 @@ def root(value: float, degree: int = 2) -> float:
     number = _finite(value)
     if isinstance(degree, bool) or not isinstance(degree, int) or degree == 0:
         raise ValidationError("Root degree must be a non-zero integer.")
-    if number == 0 and degree < 0:\n        raise ValidationError("Zero cannot have a negative root degree.")\n    if number < 0 and degree % 2 == 0:
+    if number == 0 and degree < 0:
+        raise ValidationError("Zero cannot have a negative root degree.")
+    if number < 0 and degree % 2 == 0:
         raise ValidationError("An even root of a negative number is not real.")
-    result = -((-number) ** (1 / degree)) if number < 0 else number ** (1 / degree)
+    try:
+        result = -((-number) ** (1 / degree)) if number < 0 else number ** (1 / degree)
+    except (OverflowError, ZeroDivisionError) as error:
+        raise ValidationError("The requested root is outside the supported numeric range.") from error
     return _result(result)
