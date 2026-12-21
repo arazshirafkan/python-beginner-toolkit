@@ -100,7 +100,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "shape",
         choices=(
             "square-area", "square-perimeter", "rectangle-area", "rectangle-perimeter",
-            "circle-area", "circle-circumference", "triangle-area", "cuboid-volume",
+            "circle-area", "circle-circumference", "triangle-area", "triangle-perimeter", "cuboid-volume",
             "cuboid-surface", "sphere-volume", "sphere-surface", "cylinder-volume",
             "cylinder-surface",
         ),
@@ -126,7 +126,7 @@ def _geometry_result(shape: str, dimensions: list[float]) -> float:
         "rectangle-perimeter": (rectangle_perimeter, 2),
         "circle-area": (circle_area, 1),
         "circle-circumference": (circle_circumference, 1),
-        "triangle-area": (triangle_area, 2),
+        "triangle-area": (triangle_area, 2),\n        "triangle-perimeter": (triangle_perimeter, 3),
         "cuboid-volume": (cuboid_volume, 3),
         "cuboid-surface": (cuboid_surface_area, 3),
         "sphere-volume": (sphere_volume, 1),
