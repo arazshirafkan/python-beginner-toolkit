@@ -268,6 +268,7 @@ def test_import_merge_reconciles_distinct_attempt_histories(tmp_path) -> None:
     with sqlite3.connect(tmp_path / "destination.db") as connection:
         assert connection.execute("SELECT COUNT(*) FROM learning_attempts").fetchone()[0] == 3
 
+
 def test_import_rejects_conflicting_reused_attempt_id(tmp_path) -> None:
     store = ProgressStore(tmp_path / "progress.db")
     store.record_assessment(assess_answers("basics", {"basics-1": "a"}))
