@@ -440,8 +440,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 groups = find_duplicates(args.path)
                 for group in groups:
                     print(f"SHA-256: {group.sha256}\nSize: {group.size_bytes}")
-                    for item in group.paths:
-                        print(f"  {item}")
+                    for duplicate_path in group.paths:
+                        print(f"  {duplicate_path}")
                 if not groups:
                     print("No duplicates found.")
                 return 0
