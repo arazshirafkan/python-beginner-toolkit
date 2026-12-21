@@ -120,11 +120,17 @@ Implementation note: confirmed moves use exclusive hard-link creation followed b
 
 ## Phase 7 — Python Learning Lab
 
-- Structured beginner-to-intermediate lessons.
-- Exercises, quizzes, and answer validation.
-- Progress model and learning paths.
-- No execution of arbitrary submitted code in the main process.
-- Acceptance: curriculum content reviewed, assessment logic tested, and unsafe code execution explicitly out of scope unless a secure sandbox is designed later.
+**Status: Implementation prepared in PR #12; awaiting CI and merge.**
+
+- [x] Structured beginner-to-intermediate curriculum with prerequisite-aware learning paths.
+- [x] Exercises, multiple-choice and exact/numeric answer validation, and quiz feedback.
+- [x] Immutable in-memory progress model with attempts, best scores, and completion state; persistence deferred to Phase 8.
+- [x] No execution of arbitrary submitted code; assessment uses bounded answer comparators only.
+- [x] CLI lesson catalogue, lesson reader, and quiz commands.
+- [x] Unit and CLI integration tests plus user documentation.
+- [ ] Cross-platform CI acceptance and PR merge.
+
+Assessment scope: this phase checks submitted answers, not arbitrary Python programs. A secure code-execution sandbox is explicitly out of scope.
 
 ## Phase 8 — Persistence and user experience
 
