@@ -216,6 +216,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command is None:
         return _run_interactive()
+    result: object
     try:
         if args.command == "calc":
             result = calculate(args.first, args.operator, args.second)
