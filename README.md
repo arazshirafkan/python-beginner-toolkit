@@ -60,7 +60,8 @@ pytest
 ## Documentation
 
 - [Repository assessment](docs/phase-0-assessment.md)
-- [Architecture overview](docs/architecture/overview.md)\n- [Math Toolkit formulas and usage](docs/math-toolkit.md)
+- [Architecture overview](docs/architecture/overview.md)
+- [Math Toolkit formulas and usage](docs/math-toolkit.md)
 - [Project roadmap](docs/roadmap.md)
 - [Development setup](docs/development/setup.md)
 - [Contribution guidelines](CONTRIBUTING.md)
