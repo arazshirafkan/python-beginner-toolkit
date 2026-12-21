@@ -50,16 +50,19 @@ The implementation acceptance criteria are met on Ubuntu and Windows. macOS exec
 
 ## Phase 3 — Conversion Toolkit
 
-**Status: Implementation complete; awaiting CI verification and merge.**
+**Status: Complete and merged.** PR #7 was squash-merged into `main`.
 
-- [x] Temperature, length, mass, volume, area, speed, time, pressure, energy, and digital storage units.
+- [x] Temperature, length, mass, volume, area, speed, time, pressure, energy, and digital storage units (65 units across 10 categories).
 - [x] Central unit definitions, aliases, category validation, and numeric-domain validation.
 - [x] Deterministic offline conversion engine with explicit SI/IEC and US customary conventions.
 - [x] Direct CLI conversion and unit-catalogue commands.
-- [x] Preserve the existing Celsius-to-Fahrenheit API and CLI command.
+- [x] Preserve the existing Celsius-to-Fahrenheit API and exact legacy CLI output.
 - [x] Document formulas, supported units, precision, and currency scope.
 - [x] Add unit and CLI integration coverage for conversions and invalid inputs.
-- [ ] Verify all CI matrix jobs and merge the pull request.
+- [x] CI passed on Ubuntu and Windows for Python 3.11, 3.12, 3.13, and 3.14.
+- [ ] macOS Intel Python 3.11 verification remains queued on GitHub-hosted runner capacity.
+
+**Test result:** 117 tests passed on all 8 Ubuntu/Windows matrix jobs. Ruff and mypy passed.
 
 Currency conversion remains an optional future online adapter; it is not required for deterministic offline conversions and has no mandatory API dependency.
 
