@@ -82,7 +82,9 @@ LESSONS: tuple[Lesson, ...] = (
     Lesson("operators", "Operators and expressions", "beginner",
         "Arithmetic, comparison, and logical operators.", ("variables",), (
         _s("Arithmetic",
-            "+ adds, - subtracts, * multiplies, / divides, // floors division, % gives a remainder, and ** raises a power."),
+            "+ adds, - subtracts, * multiplies, / divides, "
+            "// floors division, % gives a remainder, and ** raises a power.",
+        ),
         _s("Comparisons", "==, !=, <, <=, >, and >= produce Boolean results."),
         _s("Logic", "and, or, and not combine or invert Boolean expressions."),
     ), (
