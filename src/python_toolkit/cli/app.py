@@ -6,7 +6,7 @@ from collections.abc import Callable, Sequence
 from python_toolkit.core.config import DEFAULT_CONFIG
 from python_toolkit.core.errors import ToolkitError, ValidationError
 from python_toolkit.core.registry import create_default_registry
-from python_toolkit.modules.conversion.temperature import celsius_to_fahrenheit
+from python_toolkit.modules.conversion.converter import convert_units, list_units\nfrom python_toolkit.modules.conversion.temperature import celsius_to_fahrenheit
 from python_toolkit.modules.general_tools.age import estimate_age
 from python_toolkit.modules.general_tools.random_number import random_integer
 from python_toolkit.modules.math_tools.arithmetic import power, root
@@ -106,7 +106,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     geometry.add_argument("dimensions", nargs="+", type=float)
 
-    temperature = subparsers.add_parser("temperature", help="Convert Celsius to Fahrenheit.")
+    conversion = subparsers.add_parser("convert", help="Convert between supported units offline.")\n    conversion.add_argument("value", type=float)\n    conversion.add_argument("source_unit")\n    conversion.add_argument("target_unit")\n    unit_list = subparsers.add_parser("units", help="List supported conversion units.")\n    unit_list.add_argument("category", nargs="?")\n\n    temperature = subparsers.add_parser("temperature", help="Convert Celsius to Fahrenheit.")
     temperature.add_argument("celsius", type=float)
     age = subparsers.add_parser("age", help="Estimate age from a birth year.")
     age.add_argument("birth_year", type=int)
