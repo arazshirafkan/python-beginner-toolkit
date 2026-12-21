@@ -3,7 +3,7 @@
 import math
 
 from python_toolkit.core.errors import ValidationError
-from python_toolkit.modules.math_tools.arithmetic import _finite
+from python_toolkit.modules.math_tools.arithmetic import _finite, _result
 
 
 def simplify_ratio(first: int, second: int) -> tuple[int, int]:
@@ -28,4 +28,4 @@ def split_total(first: float, second: float, total: float) -> tuple[float, float
         raise ValidationError("The sum of ratio parts is outside the supported numeric range.")
     if combined == 0:
         raise ValidationError("Ratio parts cannot both be zero.")
-    return amount * left / combined, amount * right / combined
+    return (\n        _result(amount * left / combined),\n        _result(amount * right / combined),\n    )
