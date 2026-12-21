@@ -32,7 +32,7 @@ The implementation acceptance criteria are met on Ubuntu and Windows. macOS exec
 
 ## Phase 2 — Math Toolkit
 
-**Status: Implementation complete; awaiting CI verification and merge.**
+**Status: Complete and merged.** PR #6 was squash-merged into `main`.
 
 - [x] Preserve the four-operation calculator as pure operations.
 - [x] Add powers and real nth roots, including odd roots of negative values.
@@ -43,7 +43,10 @@ The implementation acceptance criteria are met on Ubuntu and Windows. macOS exec
 - [x] Add finite-number, domain, and boundary validation.
 - [x] Document formulas, domain rules, floating-point precision policy, and CLI usage.
 - [x] Add unit and CLI integration coverage for new capabilities.
-- [ ] Verify all CI matrix jobs and merge the pull request.
+- [x] CI passed on Ubuntu and Windows for Python 3.11, 3.12, 3.13, and 3.14.
+- [ ] macOS Intel Python 3.11 verification remains queued on GitHub-hosted runner capacity.
+
+**Test result:** 86 tests passed on Python 3.13 Ubuntu. Ruff and mypy passed.
 
 ## Phase 3 — Conversion Toolkit
 
