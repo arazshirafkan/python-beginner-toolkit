@@ -29,6 +29,16 @@ def _validate_text(value: str, label: str = "Text") -> str:
     return value
 
 
+def _casefold_with_offsets(value: str) -> tuple[str, tuple[int, ...]]:
+    folded_parts: list[str] = []
+    offsets: list[int] = []
+    for original_index, character in enumerate(value):
+        folded_character = character.casefold()
+        folded_parts.append(folded_character)
+        offsets.extend([original_index] * len(folded_character))
+    return "".join(folded_parts), tuple(offsets)
+
+
 def normalize_text(
     text: str,
     *,
@@ -67,15 +77,19 @@ def find_occurrences(text: str, needle: str, *, case_sensitive: bool = True) -> 
     target = _validate_text(needle, "Search text")
     if not target:
         raise ValidationError("Search text cannot be empty.")
-    haystack = value if case_sensitive else value.casefold()
-    query = target if case_sensitive else target.casefold()
+    if case_sensitive:
+        haystack, query = value, target
+        offsets = tuple(range(len(value)))
+    else:
+        haystack, offsets = _casefold_with_offsets(value)
+        query = target.casefold()
     positions: list[int] = []
     start = 0
     while True:
         index = haystack.find(query, start)
         if index < 0:
             break
-        positions.append(index)
+        positions.append(offsets[index])
         start = index + 1
     return tuple(positions)
 
@@ -98,8 +112,27 @@ def replace_text(
         raise ValidationError("Replacement count must be -1 or a non-negative integer.")
     if case_sensitive:
         return value.replace(target, replacement, count)
-    pattern = re.compile(re.escape(target), flags=re.IGNORECASE)
-    return pattern.sub(lambda _match: replacement, value, count=0 if count == -1 else count)
+    haystack, offsets = _casefold_with_offsets(value)
+    query = target.casefold()
+    pieces: list[str] = []
+    cursor = 0
+    search_from = 0
+    replacements = 0
+    while count == -1 or replacements < count:
+        index = haystack.find(query, search_from)
+        if index < 0:
+            break
+        start = offsets[index]
+        end = offsets[index + len(query) - 1] + 1
+        if start >= cursor:
+            pieces.extend((value[cursor:start], replacement))
+            cursor = end
+            replacements += 1
+        search_from = index + len(query)
+    if replacements == 0:
+        return value
+    pieces.append(value[cursor:])
+    return "".join(pieces)
 
 
 def compare_text(
