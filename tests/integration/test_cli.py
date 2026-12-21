@@ -155,3 +155,19 @@ def test_csv_inspect_command(capsys: pytest.CaptureFixture[str]) -> None:
 def test_csv_select_command(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["csv", "select", "name,age\nAli,22", "age"]) == 0
     assert capsys.readouterr().out == "age\n22\n"
+
+def test_tools_command_searches_case_insensitively(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert main(["tools", "--search", "MEMORY"]) == 0
+    output = capsys.readouterr().out
+    assert "system: System diagnostics" in output
+    assert "calc: Calculator" not in output
+
+
+def test_tools_command_reports_no_search_matches(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert main(["tools", "--search", "not-a-tool"]) == 0
+    assert capsys.readouterr().out.strip() == "No matching tools found."
+
