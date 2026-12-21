@@ -50,6 +50,16 @@ def triangle_area(base: float, height: float) -> float:
     return _result(_positive(base, "base") * _positive(height, "height") / 2)
 
 
+def triangle_perimeter(first_side: float, second_side: float, third_side: float) -> float:
+    """Return triangle perimeter after validating the triangle inequality."""
+    first = _positive(first_side, "first side")
+    second = _positive(second_side, "second side")
+    third = _positive(third_side, "third side")
+    if first + second <= third or first + third <= second or second + third <= first:
+        raise ValidationError("Triangle sides must satisfy the strict triangle inequality.")
+    return _result(first + second + third)
+
+
 def cuboid_volume(length: float, width: float, height: float) -> float:
     """Return cuboid volume."""
     return _result(
