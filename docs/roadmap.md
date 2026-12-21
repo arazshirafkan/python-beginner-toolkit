@@ -50,10 +50,18 @@ The implementation acceptance criteria are met on Ubuntu and Windows. macOS exec
 
 ## Phase 3 — Conversion Toolkit
 
-- Temperature, length, mass, volume, area, speed, time, pressure, energy, and digital storage units.
-- Central unit definitions and conversion validation.
-- Currency conversion only as an optional online feature, with source, timestamp, and stale-rate warnings.
-- Acceptance: deterministic offline conversions; network currency support is optional and never blocks core functionality.
+**Status: Implementation complete; awaiting CI verification and merge.**
+
+- [x] Temperature, length, mass, volume, area, speed, time, pressure, energy, and digital storage units.
+- [x] Central unit definitions, aliases, category validation, and numeric-domain validation.
+- [x] Deterministic offline conversion engine with explicit SI/IEC and US customary conventions.
+- [x] Direct CLI conversion and unit-catalogue commands.
+- [x] Preserve the existing Celsius-to-Fahrenheit API and CLI command.
+- [x] Document formulas, supported units, precision, and currency scope.
+- [x] Add unit and CLI integration coverage for conversions and invalid inputs.
+- [ ] Verify all CI matrix jobs and merge the pull request.
+
+Currency conversion remains an optional future online adapter; it is not required for deterministic offline conversions and has no mandatory API dependency.
 
 ## Phase 4 — Text Toolkit
 
