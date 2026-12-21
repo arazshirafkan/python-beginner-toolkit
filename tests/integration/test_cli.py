@@ -25,6 +25,20 @@ def test_random_command(capsys: pytest.CaptureFixture[str]) -> None:
     assert capsys.readouterr().out.strip() == "7"
 
 
+def test_tools_command_lists_registered_tools(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["tools"]) == 0
+    output = capsys.readouterr().out
+    assert "calc: Calculator" in output
+    assert "temperature: Celsius to Fahrenheit" in output
+
+
+def test_version_command(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as result:
+        main(["--version"])
+    assert result.value.code == 0
+    assert "python-toolkit 0.2.0" in capsys.readouterr().out
+
+
 def test_interactive_exit(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -33,10 +47,10 @@ def test_interactive_exit(
     assert "Goodbye!" in capsys.readouterr().out
 
 
-def test_invalid_menu_choice(
+def test_invalid_menu_choices(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    answers = iter(["invalid", "5"])
+    answers = iter(["invalid", "0", "5"])
     monkeypatch.setattr("builtins.input", lambda _prompt: next(answers))
     assert main([]) == 0
-    assert "Invalid choice" in capsys.readouterr().out
+    assert capsys.readouterr().out.count("Invalid choice") == 2
