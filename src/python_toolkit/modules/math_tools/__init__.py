@@ -37,5 +37,5 @@ __all__ = [
     "mean", "median", "modes", "percentage_change", "percentage_of", "power",
     "rectangle_area", "rectangle_perimeter", "root", "simplify_ratio",
     "split_total", "sphere_surface_area", "sphere_volume", "square_area",
-    "square_perimeter", "standard_deviation", "triangle_area", "variance",
+    "square_perimeter", "standard_deviation", "triangle_area", "triangle_perimeter", "variance",
 ]
