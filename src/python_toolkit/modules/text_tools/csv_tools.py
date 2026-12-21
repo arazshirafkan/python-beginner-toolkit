@@ -5,7 +5,7 @@ import io
 from dataclasses import dataclass
 
 from python_toolkit.core.errors import ValidationError
-from python_toolkit.modules.text_tools.text import _validate_text
+from python_toolkit.modules.text_tools.text import MAX_TEXT_CHARS, _validate_text
 
 MAX_CSV_ROWS = 100_000
 
