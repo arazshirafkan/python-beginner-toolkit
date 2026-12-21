@@ -38,7 +38,7 @@ def root(value: float, degree: int = 2) -> float:
     number = _finite(value)
     if isinstance(degree, bool) or not isinstance(degree, int) or degree == 0:
         raise ValidationError("Root degree must be a non-zero integer.")
-    if number < 0 and degree % 2 == 0:
+    if number == 0 and degree < 0:\n        raise ValidationError("Zero cannot have a negative root degree.")\n    if number < 0 and degree % 2 == 0:
         raise ValidationError("An even root of a negative number is not real.")
     result = -((-number) ** (1 / degree)) if number < 0 else number ** (1 / degree)
     return _result(result)
