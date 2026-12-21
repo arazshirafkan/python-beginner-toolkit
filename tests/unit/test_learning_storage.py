@@ -158,7 +158,10 @@ def test_future_database_schema_is_rejected(tmp_path) -> None:
 
 def test_import_rejects_symlink_source(tmp_path) -> None:
     real = tmp_path / "real.json"
-    real.write_text('{"schema_version":2,"progress":[],"attempts":[],"settings":{}}', encoding="utf-8")
+    real.write_text(
+        '{"schema_version":2,"progress":[],"attempts":[],"settings":{}}',
+        encoding="utf-8",
+    )
     link = tmp_path / "link.json"
     try:
         link.symlink_to(real)
