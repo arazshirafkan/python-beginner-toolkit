@@ -216,8 +216,10 @@ class ProgressStore:
 
     def import_json(self, source: str | Path, *, replace: bool = False) -> LearningProgress:
         path = Path(source).expanduser()
-        if path.is_symlink() or not path.is_file():
-            raise ValidationError("Import source must be a regular, non-symlink file.")
+        if path.is_symlink():
+            raise ValidationError("Import source must not be a symbolic link.")
+        if not path.is_file():
+            raise ValidationError("Import source must be a regular file.")
         if path.stat().st_size > MAX_EXPORT_BYTES:
             raise ValidationError("Import file exceeds the 1 MB limit.")
         try:
