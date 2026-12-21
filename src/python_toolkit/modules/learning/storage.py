@@ -300,58 +300,7 @@ class ProgressStore:
                         item["created_at"],
                     ),
                 )
-            validated_attempts: list[dict[str, Any]] = []
-    attempt_ids: set[str] = set()
-    for attempt in attempts:
-        if not isinstance(attempt, dict):
-            raise ValidationError("Each attempt entry must be an object.")
-        attempt_uid = attempt.get("attempt_uid")
-        lesson_id = attempt.get("lesson_id")
-        score = attempt.get("score_percent")
-        correct_count = attempt.get("correct_count")
-        total_count = attempt.get("total_count")
-        passed = attempt.get("passed")
-        created_at = attempt.get("created_at")
-        if (
-            not isinstance(attempt_uid, str)
-            or len(attempt_uid) != 32
-            or any(character not in "0123456789abcdef" for character in attempt_uid)
-            or attempt_uid in attempt_ids
-        ):
-            raise ValidationError("Export contains an invalid or duplicate attempt ID.")
-        if not isinstance(lesson_id, str) or lesson_id not in seen:
-            raise ValidationError("Attempt references a lesson without progress.")
-        if (
-            isinstance(score, bool)
-            or not isinstance(score, (int, float))
-            or not math.isfinite(float(score))
-            or not 0 <= score <= 100
-        ):
-            raise ValidationError("Attempt score must be a finite number from 0 to 100.")
-        if (
-            type(correct_count) is not int
-            or type(total_count) is not int
-            or total_count <= 0
-            or not 0 <= correct_count <= total_count
-        ):
-            raise ValidationError("Attempt answer counts are invalid.")
-        if type(passed) is not bool or passed != (correct_count == total_count):
-            raise ValidationError("Attempt completion flag is inconsistent with its score.")
-        if not isinstance(created_at, str) or len(created_at) > 32:
-            raise ValidationError("Attempt timestamp is invalid.")
-        attempt_ids.add(attempt_uid)
-        validated_attempts.append(
-            {
-                "attempt_uid": attempt_uid,
-                "lesson_id": lesson_id,
-                "score_percent": float(score),
-                "correct_count": correct_count,
-                "total_count": total_count,
-                "passed": passed,
-                "created_at": created_at,
-            }
-        )
-    for key, value in settings.items():
+            for key, value in settings.items():
                 encoded = json.dumps(value, ensure_ascii=False, allow_nan=False)
                 connection.execute(
                     "INSERT INTO settings(key, value_json) VALUES (?, ?) "
@@ -370,29 +319,30 @@ def _validate_export(
         or payload.get("schema_version") != EXPORT_VERSION
     ):
         raise ValidationError("Unsupported or invalid export schema version.")
-    rows = payload.get("progress")
-    attempts = payload.get("attempts")
+    progress_data = payload.get("progress")
+    attempt_data = payload.get("attempts")
     settings = payload.get("settings")
-    if not isinstance(rows, list) or len(rows) > len(LESSONS):
+    if not isinstance(progress_data, list) or len(progress_data) > len(LESSONS):
         raise ValidationError("Export progress must be a bounded list.")
-    if not isinstance(attempts, list) or len(attempts) > 10_000:
+    if not isinstance(attempt_data, list) or len(attempt_data) > 10_000:
         raise ValidationError("Export attempts must be a bounded list of at most 10,000 entries.")
     if not isinstance(settings, dict) or len(settings) > 100:
         raise ValidationError("Export settings must be an object with at most 100 entries.")
-    validated: list[dict[str, Any]] = []
-    seen: set[str] = set()
-    for row in rows:
+
+    validated_progress: list[dict[str, Any]] = []
+    seen_lessons: set[str] = set()
+    for row in progress_data:
         if not isinstance(row, dict):
             raise ValidationError("Each progress entry must be an object.")
         lesson_id = row.get("lesson_id")
-        attempts = row.get("attempts")
+        attempts_count = row.get("attempts")
         score = row.get("best_score_percent")
         completed = row.get("completed")
         if not isinstance(lesson_id, str) or lesson_id not in _LESSON_IDS:
             raise ValidationError("Export contains an unknown or duplicate lesson ID.")
-        if lesson_id in seen:
+        if lesson_id in seen_lessons:
             raise ValidationError("Export contains an unknown or duplicate lesson ID.")
-        if type(attempts) is not int or not 0 <= attempts <= 1_000_000:
+        if type(attempts_count) is not int or not 0 <= attempts_count <= 1_000_000:
             raise ValidationError("Progress attempts must be an integer from 0 to 1,000,000.")
         if isinstance(score, bool) or not isinstance(score, (int, float)):
             raise ValidationError("Best score must be a number from 0 to 100.")
@@ -400,15 +350,70 @@ def _validate_export(
             raise ValidationError("Best score must be a finite number from 0 to 100.")
         if type(completed) is not bool:
             raise ValidationError("Progress completion must be a Boolean.")
-        seen.add(lesson_id)
-        validated.append(
+        if completed and (attempts_count == 0 or score != 100):
+            raise ValidationError("Completed progress must include a perfect recorded attempt.")
+        seen_lessons.add(lesson_id)
+        validated_progress.append(
             {
                 "lesson_id": lesson_id,
-                "attempts": attempts,
+                "attempts": attempts_count,
                 "best_score_percent": float(score),
                 "completed": completed,
             }
         )
+
+    validated_attempts: list[dict[str, Any]] = []
+    attempt_ids: set[str] = set()
+    for attempt in attempt_data:
+        if not isinstance(attempt, dict):
+            raise ValidationError("Each attempt entry must be an object.")
+        attempt_uid = attempt.get("attempt_uid")
+        lesson_id = attempt.get("lesson_id")
+        score = attempt.get("score_percent")
+        correct_count = attempt.get("correct_count")
+        total_count = attempt.get("total_count")
+        passed = attempt.get("passed")
+        created_at = attempt.get("created_at")
+        if (
+            not isinstance(attempt_uid, str)
+            or len(attempt_uid) != 32
+            or any(character not in "0123456789abcdef" for character in attempt_uid)
+            or attempt_uid in attempt_ids
+        ):
+            raise ValidationError("Export contains an invalid or duplicate attempt ID.")
+        if not isinstance(lesson_id, str) or lesson_id not in seen_lessons:
+            raise ValidationError("Attempt references a lesson without progress.")
+        if (
+            isinstance(score, bool)
+            or not isinstance(score, (int, float))
+            or not math.isfinite(float(score))
+            or not 0 <= score <= 100
+        ):
+            raise ValidationError("Attempt score must be a finite number from 0 to 100.")
+        if (
+            type(correct_count) is not int
+            or type(total_count) is not int
+            or total_count <= 0
+            or not 0 <= correct_count <= total_count
+        ):
+            raise ValidationError("Attempt answer counts are invalid.")
+        if type(passed) is not bool or passed != (correct_count == total_count):
+            raise ValidationError("Attempt completion flag is inconsistent with its answer counts.")
+        if not isinstance(created_at, str) or len(created_at) > 32:
+            raise ValidationError("Attempt timestamp is invalid.")
+        attempt_ids.add(attempt_uid)
+        validated_attempts.append(
+            {
+                "attempt_uid": attempt_uid,
+                "lesson_id": lesson_id,
+                "score_percent": float(score),
+                "correct_count": correct_count,
+                "total_count": total_count,
+                "passed": passed,
+                "created_at": created_at,
+            }
+        )
+
     for key, value in settings.items():
         if not isinstance(key, str) or not key or len(key) > 80:
             raise ValidationError("Export contains an invalid setting key.")
@@ -418,4 +423,4 @@ def _validate_export(
             raise ValidationError("Export settings must contain finite JSON data.") from error
         if len(encoded.encode("utf-8")) > MAX_SETTING_BYTES:
             raise ValidationError("An exported setting exceeds the 16 KiB limit.")
-    return validated, validated_attempts, settings
+    return validated_progress, validated_attempts, settings
