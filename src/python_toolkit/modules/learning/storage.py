@@ -122,11 +122,23 @@ class ProgressStore:
     def record_assessment(self, result: Any) -> LearningProgress:
         if result.lesson_id not in _LESSON_IDS:
             raise ValidationError("Assessment references an unknown lesson.")
-        if result.total_count <= 0 or not 0 <= result.correct_count <= result.total_count:
+        if (
+            type(result.correct_count) is not int
+            or type(result.total_count) is not int
+            or result.total_count <= 0
+            or not 0 <= result.correct_count <= result.total_count
+        ):
             raise ValidationError("Assessment counts are invalid.")
         score = float(result.score_percent)
-        if not 0 <= score <= 100:
-            raise ValidationError("Assessment score must be between 0 and 100.")
+        expected_score = result.correct_count / result.total_count * 100
+        if (
+            not math.isfinite(score)
+            or not 0 <= score <= 100
+            or not math.isclose(score, expected_score, abs_tol=1e-9)
+            or type(result.passed) is not bool
+            or result.passed != (result.correct_count == result.total_count)
+        ):
+            raise ValidationError("Assessment score or completion state is inconsistent.")
         with self._session() as connection:
             connection.execute("BEGIN IMMEDIATE")
             connection.execute(
@@ -401,6 +413,9 @@ def _validate_export(
             or not 0 <= correct_count <= total_count
         ):
             raise ValidationError("Attempt answer counts are invalid.")
+        expected_score = correct_count / total_count * 100
+        if not math.isclose(float(score), expected_score, abs_tol=1e-9):
+            raise ValidationError("Attempt score does not match its answer counts.")
         if type(passed) is not bool or passed != (correct_count == total_count):
             raise ValidationError("Attempt completion flag is inconsistent with its answer counts.")
         if not isinstance(created_at, str) or len(created_at) > 32:
@@ -417,6 +432,23 @@ def _validate_export(
                 "created_at": created_at,
             }
         )
+
+    attempts_by_lesson: dict[str, list[dict[str, Any]]] = {}
+    for item in validated_attempts:
+        attempts_by_lesson.setdefault(item["lesson_id"], []).append(item)
+    for item in validated_progress:
+        lesson_attempts = attempts_by_lesson.get(item["lesson_id"], [])
+        if len(lesson_attempts) != item["attempts"]:
+            raise ValidationError("Progress attempt count does not match attempt history.")
+        best_score = max(
+            (attempt["score_percent"] for attempt in lesson_attempts), default=0.0
+        )
+        completed = any(attempt["passed"] for attempt in lesson_attempts)
+        if (
+            not math.isclose(item["best_score_percent"], best_score, abs_tol=1e-9)
+            or item["completed"] != completed
+        ):
+            raise ValidationError("Progress summary does not match attempt history.")
 
     for key, value in settings.items():
         if not isinstance(key, str) or not key or len(key) > 80:
