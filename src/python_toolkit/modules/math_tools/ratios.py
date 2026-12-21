@@ -24,6 +24,8 @@ def split_total(first: float, second: float, total: float) -> tuple[float, float
     if left < 0 or right < 0 or amount < 0:
         raise ValidationError("Ratio parts and total must be non-negative.")
     combined = left + right
+    if not math.isfinite(combined):
+        raise ValidationError("The sum of ratio parts is outside the supported numeric range.")
     if combined == 0:
         raise ValidationError("Ratio parts cannot both be zero.")
     return amount * left / combined, amount * right / combined
