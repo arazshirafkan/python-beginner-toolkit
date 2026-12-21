@@ -80,11 +80,9 @@ After installation, the python-toolkit command is available. The original python
 ## Quality checks
 
 ~~~bash
-ruff check src tests
-mypy
-pytest
 ruff check src tests scripts
 mypy
+pytest
 python scripts/performance_smoke.py
 ~~~
 
