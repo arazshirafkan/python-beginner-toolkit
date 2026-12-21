@@ -116,3 +116,13 @@ def test_geometry_rejects_negative_dimensions() -> None:
         square_area(-1)
     with pytest.raises(ValidationError):
         cuboid_volume(1, -2, 3)
+
+
+def test_geometry_rejects_overflowing_measurement() -> None:
+    with pytest.raises(ValidationError):
+        sphere_volume(1e308)
+
+
+def test_ratio_split_rejects_overflowing_result() -> None:
+    with pytest.raises(ValidationError):
+        split_total(1e308, 1, 1e308)
