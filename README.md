@@ -4,6 +4,7 @@ A cross-platform, terminal-first collection of beginner-friendly Python tools. T
 
 ## Current tools
 
+- Extended Math Toolkit: powers, roots, percentages, ratios, descriptive statistics, and 2D/3D geometry
 - Four-operation calculator
 - Celsius-to-Fahrenheit conversion
 - Age estimate from a birth year
@@ -33,6 +34,12 @@ python -m pip install -e ".[dev]"
 ~~~bash
 python -m python_toolkit
 python -m python_toolkit calc 12 + 8
+python -m python_toolkit power 2 8
+python -m python_toolkit root 27 --degree 3
+python -m python_toolkit percent of 200 15
+python -m python_toolkit ratio simplify 150 100
+python -m python_toolkit stats mean 1 2 3 4
+python -m python_toolkit geometry cuboid-volume 2 3 4
 python -m python_toolkit temperature 25
 python -m python_toolkit age 2000
 python -m python_toolkit random 1 10
@@ -54,6 +61,7 @@ pytest
 
 - [Repository assessment](docs/phase-0-assessment.md)
 - [Architecture overview](docs/architecture/overview.md)
+- [Math Toolkit formulas and usage](docs/math-toolkit.md)
 - [Project roadmap](docs/roadmap.md)
 - [Development setup](docs/development/setup.md)
 - [Contribution guidelines](CONTRIBUTING.md)

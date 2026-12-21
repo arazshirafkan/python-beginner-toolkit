@@ -12,7 +12,7 @@ from python_toolkit.core.registry import (
 
 def test_default_registry_contains_existing_tools_in_menu_order() -> None:
     keys = [tool.key for tool in create_default_registry().list_tools()]
-    assert keys == ["calc", "temperature", "age", "random"]
+    assert keys == ["calc", "temperature", "age", "random", "math"]
 
 
 def test_register_and_get_tool() -> None:
