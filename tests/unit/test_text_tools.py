@@ -81,4 +81,4 @@ def test_casefold_search_maps_expanding_characters_to_original_offset() -> None:
 
 
 def test_casefold_replace_handles_expanding_characters() -> None:
-    assert replace_text("Straße", "SS", "x", case_sensitive=False) == "Stra xe"
+    assert replace_text("Straße", "SS", "x", case_sensitive=False) == "Straxe"
