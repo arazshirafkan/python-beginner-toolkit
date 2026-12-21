@@ -183,3 +183,16 @@ Before release, CI should test the declared Python versions on Windows, Ubuntu, 
 - Mandatory AI or paid APIs.
 - Complex event bus or dependency-injection framework.
 - Premature abstractions for features that do not exist yet.
+
+
+## Math Toolkit (Phase 2)
+
+The Math Toolkit keeps calculations in pure functions, separate from CLI parsing and output.
+
+- `arithmetic.py`: finite-number validation, powers, and real nth roots (including odd roots of negative values).
+- `percentages.py`: percentage-of, percentage change, and percentage increase/decrease.
+- `ratios.py`: integer ratio reduction and proportional splitting of a non-negative total.
+- `statistics.py`: mean, median, all tied modes, population/sample variance, and standard deviation.
+- `geometry.py`: square, rectangle, circle, triangle, cuboid, sphere, and cylinder measurements.
+
+All dimensions and numeric inputs must be finite. Geometry dimensions cannot be negative. Percentage change rejects a zero baseline. Sample variance requires at least two observations. Floating-point results use Python's standard double-precision `float`; tests compare non-exact results with tolerances. No rounding is applied inside domain functions, so callers retain precision and choose presentation rounding themselves.
