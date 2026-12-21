@@ -202,12 +202,35 @@ class ProgressStore:
         target = Path(destination).expanduser()
         if target.exists() and not overwrite:
             raise ValidationError("Export destination already exists; use --overwrite.")
-        progress = self.load_progress()
         with self._session() as connection:
+            connection.execute("BEGIN")
+            progress_rows = connection.execute(
+                "SELECT lesson_id, attempts, best_score_percent, completed "
+                "FROM learning_progress"
+            ).fetchall()
             attempt_rows = connection.execute(
                 "SELECT attempt_uid, lesson_id, score_percent, correct_count, "
                 "total_count, passed, created_at FROM learning_attempts ORDER BY id"
             ).fetchall()
+            settings_rows = connection.execute(
+                "SELECT key, value_json FROM settings"
+            ).fetchall()
+        progress_by_lesson = {row["lesson_id"]: row for row in progress_rows}
+        progress = LearningProgress(
+            tuple(
+                LessonProgress(
+                    lesson.id,
+                    int(progress_by_lesson[lesson.id]["attempts"]),
+                    float(progress_by_lesson[lesson.id]["best_score_percent"]),
+                    bool(progress_by_lesson[lesson.id]["completed"]),
+                )
+                for lesson in LESSONS
+                if lesson.id in progress_by_lesson
+            )
+        )
+        stored_settings = {
+            row["key"]: json.loads(row["value_json"]) for row in settings_rows
+        }
         if len(attempt_rows) > 10_000:
             raise ValidationError("Export is limited to 10,000 quiz attempts.")
         payload = {
@@ -233,7 +256,7 @@ class ProgressStore:
                 }
                 for row in attempt_rows
             ],
-            "settings": self._get_stored_settings(),
+            "settings": stored_settings,
         }
         encoded = json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
         if len(encoded.encode("utf-8")) > MAX_EXPORT_BYTES:
@@ -336,29 +359,6 @@ class ProgressStore:
                     ), 0)
                 """
             )
-            for item in progress_rows:
-                connection.execute(
-                    """
-                    UPDATE learning_progress
-                    SET attempts = (
-                            SELECT COUNT(*) FROM learning_attempts
-                            WHERE lesson_id = ?
-                        ),
-                        best_score_percent = COALESCE((
-                            SELECT MAX(score_percent) FROM learning_attempts
-                            WHERE lesson_id = ?
-                        ), 0),
-                        completed = CASE WHEN EXISTS (
-                            SELECT 1 FROM learning_attempts
-                            WHERE lesson_id = ? AND passed = 1
-                        ) THEN 1 ELSE 0 END
-                    WHERE lesson_id = ?
-                    """,
-                    (
-                        item["lesson_id"], item["lesson_id"],
-                        item["lesson_id"], item["lesson_id"],
-                    ),
-                )
             for key, value in settings.items():
                 encoded = json.dumps(value, ensure_ascii=False, allow_nan=False)
                 connection.execute(
