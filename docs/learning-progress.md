@@ -43,7 +43,8 @@ python -m python_toolkit learn settings set show_hints true
 python -m python_toolkit learn settings list
 ```
 
-Keys are limited to 80 characters and each encoded value to 16 KiB.
+At most 100 custom settings can be stored. Keys are limited to 80 characters and each
+encoded value to 16 KiB.
 
 ## Backup and restore
 
@@ -68,7 +69,8 @@ Settings from the backup update matching keys. `--replace` explicitly clears exi
 aggregate progress, attempt history, and preferences before importing. Import files must be
 regular non-symlink files
 and no larger than 1 MiB. Unknown schema versions, lessons, duplicate lesson entries,
-invalid ranges, non-finite JSON numbers, and oversized settings are rejected.
+invalid ranges, inconsistent attempt history, duplicate JSON keys, non-standard JSON
+constants, non-finite numbers, and oversized settings are rejected.
 
 ## Schema and migrations
 
