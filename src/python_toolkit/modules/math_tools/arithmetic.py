@@ -48,5 +48,5 @@ def root(value: float, degree: int = 2) -> float:
     try:
         result = -((-number) ** (1 / degree)) if number < 0 else number ** (1 / degree)
     except (OverflowError, ZeroDivisionError) as error:
-        raise ValidationError("The requested root is outside the supported numeric range.") from error
+        raise ValidationError(\n            "The requested root is outside the supported numeric range."\n        ) from error
     return _result(result)
