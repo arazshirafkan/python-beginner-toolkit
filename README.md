@@ -6,6 +6,7 @@ A cross-platform, terminal-first collection of beginner-friendly Python tools. T
 
 - Extended Math Toolkit: powers, roots, percentages, ratios, descriptive statistics, and 2D/3D geometry
 - Conversion Toolkit: offline temperature, length, mass, volume, area, speed, time, pressure, energy, and digital storage conversions
+- Text Toolkit: Unicode-aware statistics, normalization, search, replacement, comparison, strict JSON validation/formatting, and CSV inspection/column selection
 - Four-operation calculator
 - Celsius-to-Fahrenheit conversion
 - Age estimate from a birth year
@@ -44,6 +45,9 @@ python -m python_toolkit geometry cuboid-volume 2 3 4
 python -m python_toolkit convert 1 km mi
 python -m python_toolkit convert 32 F C
 python -m python_toolkit units length
+python -m python_toolkit text stats "سلام دنیا Hello"
+python -m python_toolkit text normalize " Hello  WORLD " --casefold --collapse-whitespace
+python -m python_toolkit json validate '{"ok": true}'
 python -m python_toolkit temperature 25
 python -m python_toolkit age 2000
 python -m python_toolkit random 1 10
@@ -67,6 +71,7 @@ pytest
 - [Architecture overview](docs/architecture/overview.md)
 - [Math Toolkit formulas and usage](docs/math-toolkit.md)
 - [Conversion Toolkit units and usage](docs/conversion-toolkit.md)
+- [Text Toolkit operations and usage](docs/text-toolkit.md)
 - [Project roadmap](docs/roadmap.md)
 - [Development setup](docs/development/setup.md)
 - [Contribution guidelines](CONTRIBUTING.md)
