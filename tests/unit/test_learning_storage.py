@@ -267,3 +267,26 @@ def test_import_merge_reconciles_distinct_attempt_histories(tmp_path) -> None:
     assert destination.load_progress().lessons[0].attempts == 3
     with sqlite3.connect(tmp_path / "destination.db") as connection:
         assert connection.execute("SELECT COUNT(*) FROM learning_attempts").fetchone()[0] == 3
+
+def test_import_merge_combines_distinct_attempt_history_idempotently(tmp_path) -> None:
+    local = ProgressStore(tmp_path / "local.db")
+    incoming = ProgressStore(tmp_path / "incoming.db")
+    local.record_assessment(assess_answers("basics", {"basics-1": "a"}))
+    incoming.record_assessment(
+        assess_answers("basics", {"basics-1": "b", "basics-2": "#"})
+    )
+    backup = tmp_path / "incoming.json"
+    incoming.export_json(backup)
+
+    local.import_json(backup)
+    progress = local.load_progress().lessons[0]
+    assert progress.attempts == 2
+    assert progress.best_score_percent == 100
+    assert progress.completed is True
+    local.import_json(backup)
+    assert local.load_progress().lessons[0].attempts == 2
+    with sqlite3.connect(tmp_path / "local.db") as connection:
+        assert connection.execute(
+            "SELECT COUNT(*) FROM learning_attempts"
+        ).fetchone()[0] == 2
+
