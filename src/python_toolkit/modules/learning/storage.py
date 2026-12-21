@@ -330,9 +330,36 @@ class ProgressStore:
                     ),
                 )
             for item in attempt_rows:
+                existing = connection.execute(
+                    """
+                    SELECT lesson_id, score_percent, correct_count, total_count, passed, created_at
+                    FROM learning_attempts WHERE attempt_uid = ?
+                    """,
+                    (item["attempt_uid"],),
+                ).fetchone()
+                if existing is not None:
+                    existing_values = (
+                        existing["lesson_id"],
+                        float(existing["score_percent"]),
+                        int(existing["correct_count"]),
+                        int(existing["total_count"]),
+                        bool(existing["passed"]),
+                        existing["created_at"],
+                    )
+                    incoming_values = (
+                        item["lesson_id"],
+                        item["score_percent"],
+                        item["correct_count"],
+                        item["total_count"],
+                        item["passed"],
+                        item["created_at"],
+                    )
+                    if existing_values != incoming_values:
+                        raise ValidationError("An imported attempt ID conflicts with stored history.")
+                    continue
                 connection.execute(
                     """
-                    INSERT OR IGNORE INTO learning_attempts
+                    INSERT INTO learning_attempts
                         (attempt_uid, lesson_id, score_percent, correct_count,
                          total_count, passed, created_at)
                     VALUES (?, ?, ?, ?, ?, ?, ?)
