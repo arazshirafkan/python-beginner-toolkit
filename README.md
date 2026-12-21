@@ -80,9 +80,20 @@ After installation, the python-toolkit command is available. The original python
 ## Quality checks
 
 ~~~bash
-ruff check src tests
+ruff check src tests scripts
 mypy
 pytest
+python scripts/performance_smoke.py
+~~~
+
+Security and package checks (CI tools):
+
+~~~bash
+python -m pip install bandit pip-audit build twine
+bandit -q -r src -ll
+pip-audit
+python -m build
+python -m twine check dist/*
 ~~~
 
 ## Documentation
@@ -99,6 +110,8 @@ pytest
 - [Project roadmap](docs/roadmap.md)
 - [Development setup](docs/development/setup.md)
 - [Contribution guidelines](CONTRIBUTING.md)
+- [Security policy](SECURITY.md)
+- [Security, quality, and compatibility checks](docs/security-quality.md)
 
 ## License
 

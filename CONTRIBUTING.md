@@ -12,9 +12,20 @@ python -m pip install -e ".[dev]"
 ## Checks before opening a pull request
 
 ~~~bash
-ruff check src tests
+ruff check src tests scripts
 mypy
 pytest
+python scripts/performance_smoke.py
+~~~
+
+Optional release-hardening checks:
+
+~~~bash
+python -m pip install bandit pip-audit build twine
+bandit -q -r src -ll
+pip-audit
+python -m build
+python -m twine check dist/*
 ~~~
 
 ## Guidelines
@@ -25,3 +36,6 @@ pytest
 - Keep runtime dependencies in the Python standard library unless a strong need is documented.
 - Update user documentation when behavior changes.
 - Never commit credentials, tokens, personal data, or generated environment files.
+
+
+See [SECURITY.md](SECURITY.md) for vulnerability reporting and [the quality guide](docs/security-quality.md) for the cross-platform CI matrix and release-hardening checks.
