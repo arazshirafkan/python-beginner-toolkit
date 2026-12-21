@@ -153,12 +153,23 @@ Assessment scope: this phase checks submitted answers, not arbitrary Python prog
 
 ## Phase 9 — Quality, security, and compatibility
 
-- Full unit, integration, and CLI regression suite.
-- Static analysis, typing, dependency audit, and security review.
-- Cross-platform CI and edge-case testing.
-- Performance checks for file and text operations.
-- Acceptance: all required checks pass and documented known limitations remain.
+**Status: Implementation prepared; awaiting the full CI and audit gates.**
 
+- [x] Review filesystem, text/CSV/JSON, SQLite, learning-import, and CLI boundaries for unsafe behavior.
+- [x] Document the local threat model, vulnerability reporting process, and known limitations in `SECURITY.md`.
+- [x] Add static security analysis with Bandit.
+- [x] Add installed dependency vulnerability auditing with `pip-audit`; keep audit tools out of runtime dependencies.
+- [x] Configure weekly Dependabot checks for Python and GitHub Actions dependencies.
+- [x] Add cross-platform compatibility gates for Ubuntu and Windows on Python 3.11–3.14, plus macOS Intel Python 3.11.
+- [x] Add source/wheel build and distribution metadata validation.
+- [x] Add bounded performance smoke checks for text operations and streaming duplicate-file scans; all generated files use temporary directories.
+- [x] Document manual release-hardening commands, performance methodology, compatibility constraints, and security limitations.
+- [ ] Verify all 9 platform/Python jobs, Bandit, pip-audit, package build, Twine validation, and performance smoke on the final PR commit.
+- [ ] Fix every actionable failure and rerun the full acceptance gates.
+- [ ] Squash-merge the approved PR and record the final CI evidence here.
+
+**Acceptance:** no known high-severity static-analysis or dependency-audit findings remain unresolved; the full regression suite and typing/lint checks pass on the supported matrix; source and wheel distributions build and validate; performance smoke checks complete within their generous limits; documented limitations are explicit.
+ 
 ## Phase 10 — Version 1.0 release
 
 - Complete installation and user documentation.
