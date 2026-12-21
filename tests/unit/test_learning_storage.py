@@ -1,0 +1,155 @@
+"""Tests for local SQLite progress persistence and portable exports."""
+
+import json
+import sqlite3
+
+import pytest
+
+from python_toolkit.core.errors import ValidationError
+from python_toolkit.modules.learning.learning import assess_answers
+from python_toolkit.modules.learning.storage import ProgressStore
+
+
+def test_database_migrates_and_persists_assessments(tmp_path) -> None:
+    database = tmp_path / "nested" / "progress.sqlite3"
+    store = ProgressStore(database)
+    result = assess_answers("basics", {"basics-1": "b", "basics-2": "#"})
+    first = store.record_assessment(result)
+    assert first.lessons[0].attempts == 1
+    assert first.lessons[0].completed is True
+
+    reopened = ProgressStore(database)
+    saved = reopened.load_progress().lessons[0]
+    assert saved.attempts == 1
+    assert saved.best_score_percent == 100
+    assert saved.completed is True
+    with sqlite3.connect(database) as connection:
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 1
+        assert connection.execute("SELECT COUNT(*) FROM learning_attempts").fetchone()[0] == 1
+
+
+def test_best_score_and_completion_never_regress(tmp_path) -> None:
+    store = ProgressStore(tmp_path / "progress.db")
+    store.record_assessment(assess_answers("basics", {"basics-1": "b", "basics-2": "#"}))
+    store.record_assessment(assess_answers("basics", {"basics-1": "a"}))
+    item = store.load_progress().lessons[0]
+    assert item.attempts == 2
+    assert item.best_score_percent == 100
+    assert item.completed is True
+
+
+def test_settings_round_trip_and_validation(tmp_path) -> None:
+    store = ProgressStore(tmp_path / "progress.db")
+    store.set_setting("theme", "dark")
+    store.set_setting("lesson_reminders", False)
+    assert store.get_settings() == {"theme": "dark", "lesson_reminders": False}
+    with pytest.raises(ValidationError):
+        store.set_setting("", "bad")
+    with pytest.raises(ValidationError):
+        store.set_setting("not-finite", float("nan"))
+
+
+def test_export_import_round_trip(tmp_path) -> None:
+    source = ProgressStore(tmp_path / "source.db")
+    source.record_assessment(
+        assess_answers("basics", {"basics-1": "b", "basics-2": "#"})
+    )
+    source.set_setting("language", "fa")
+    export_path = tmp_path / "backup.json"
+    source.export_json(export_path)
+
+    destination = ProgressStore(tmp_path / "destination.db")
+    destination.import_json(export_path)
+    assert destination.load_progress() == source.load_progress()
+    assert destination.get_settings() == {"language": "fa"}
+
+
+def test_export_refuses_overwrite_unless_explicit(tmp_path) -> None:
+    store = ProgressStore(tmp_path / "progress.db")
+    target = tmp_path / "backup.json"
+    target.write_text("keep me", encoding="utf-8")
+    with pytest.raises(ValidationError, match="already exists"):
+        store.export_json(target)
+    assert target.read_text(encoding="utf-8") == "keep me"
+    store.export_json(target, overwrite=True)
+    assert json.loads(target.read_text(encoding="utf-8"))["schema_version"] == 1
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {},
+        {"schema_version": 2, "progress": [], "settings": {}},
+        {"schema_version": 1, "progress": [{"lesson_id": "missing"}], "settings": {}},
+        {
+            "schema_version": 1,
+            "progress": [
+                {"lesson_id": "basics", "attempts": True, "best_score_percent": 10,
+                 "completed": False}
+            ],
+            "settings": {},
+        },
+        {
+            "schema_version": 1,
+            "progress": [
+                {"lesson_id": "basics", "attempts": 1, "best_score_percent": 101,
+                 "completed": False}
+            ],
+            "settings": {},
+        },
+    ],
+)
+def test_import_rejects_invalid_payload_without_mutation(tmp_path, payload) -> None:
+    store = ProgressStore(tmp_path / "progress.db")
+    store.set_setting("keep", True)
+    source = tmp_path / "invalid.json"
+    source.write_text(json.dumps(payload), encoding="utf-8")
+    with pytest.raises(ValidationError):
+        store.import_json(source)
+    assert store.get_settings() == {"keep": True}
+    assert store.load_progress().lessons == ()
+
+
+def test_import_merge_and_explicit_replace(tmp_path) -> None:
+    store = ProgressStore(tmp_path / "progress.db")
+    store.set_setting("old", 1)
+    incoming = tmp_path / "incoming.json"
+    incoming.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "progress": [
+                    {"lesson_id": "variables", "attempts": 2,
+                     "best_score_percent": 50, "completed": False}
+                ],
+                "settings": {"new": 2},
+            }
+        ),
+        encoding="utf-8",
+    )
+    store.import_json(incoming)
+    assert store.get_settings() == {"old": 1, "new": 2}
+    store.import_json(incoming, replace=True)
+    assert store.get_settings() == {"new": 2}
+    assert [item.lesson_id for item in store.load_progress().lessons] == ["variables"]
+
+
+def test_future_database_schema_is_rejected(tmp_path) -> None:
+    database = tmp_path / "future.db"
+    with sqlite3.connect(database) as connection:
+        connection.execute("PRAGMA user_version = 99")
+    with pytest.raises(ValidationError, match="newer"):
+        ProgressStore(database)
+
+
+def test_import_rejects_symlink_source(tmp_path) -> None:
+    real = tmp_path / "real.json"
+    real.write_text('{"schema_version":1,"progress":[],"settings":{}}', encoding="utf-8")
+    link = tmp_path / "link.json"
+    try:
+        link.symlink_to(real)
+    except (OSError, NotImplementedError):
+        pytest.skip("Symlinks are unavailable on this platform.")
+    store = ProgressStore(tmp_path / "progress.db")
+    with pytest.raises(ValidationError, match="symbolic link"):
+        store.import_json(link)
