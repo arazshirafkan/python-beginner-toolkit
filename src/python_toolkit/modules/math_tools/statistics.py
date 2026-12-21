@@ -18,7 +18,14 @@ def _values(data: Iterable[float]) -> list[float]:
     return values
 
 
-def _sum(values: list[float]) -> float:\n    try:\n        return math.fsum(values)\n    except (OverflowError, ValueError) as error:\n        raise ValidationError("The calculation is outside the supported numeric range.") from error\n\n\ndef mean(data: Iterable[float]) -> float:
+def _sum(values: list[float]) -> float:
+    try:
+        return math.fsum(values)
+    except (OverflowError, ValueError) as error:
+        raise ValidationError("The calculation is outside the supported numeric range.") from error
+
+
+def mean(data: Iterable[float]) -> float:
     """Return the arithmetic mean."""
     values = _values(data)
     return _result(_sum(values) / len(values))
@@ -46,9 +53,17 @@ def variance(data: Iterable[float], *, sample: bool = False) -> float:
     values = _values(data)
     if sample and len(values) < 2:
         raise ValidationError("Sample variance requires at least two data values.")
-    average = math.fsum(values) / len(values)
+    average = _sum(values) / len(values)
     divisor = len(values) - 1 if sample else len(values)
-    return _result(_sum([(value - average) ** 2 for value in values]) / divisor)
+    squared_differences: list[float] = []
+    for value in values:
+        try:
+            squared_differences.append((value - average) ** 2)
+        except OverflowError as error:
+            raise ValidationError(
+                "The calculation is outside the supported numeric range."
+            ) from error
+    return _result(_sum(squared_differences) / divisor)
 
 
 def standard_deviation(data: Iterable[float], *, sample: bool = False) -> float:
