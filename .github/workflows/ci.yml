@@ -97,8 +97,8 @@ jobs:
           .release-wheel-venv/bin/python -m pip install --no-deps dist/*.whl
           .release-wheel-venv/bin/python -m pip check
           cd /tmp
-          ../workspace/python-beginner-toolkit/.release-wheel-venv/bin/python -m python_toolkit --version
-          ../workspace/python-beginner-toolkit/.release-wheel-venv/bin/python -m python_toolkit calc 12 + 8
+          test "$(\"$GITHUB_WORKSPACE/.release-wheel-venv/bin/python\" -m python_toolkit --version)" = "python-toolkit 1.0.0"
+          test "$(\"$GITHUB_WORKSPACE/.release-wheel-venv/bin/python\" -m python_toolkit calc 12 + 8)" = "20.0"
         shell: bash
 
       - name: Install and smoke-test source distribution in a clean virtual environment
@@ -107,8 +107,8 @@ jobs:
           .release-sdist-venv/bin/python -m pip install --no-deps dist/*.tar.gz
           .release-sdist-venv/bin/python -m pip check
           cd /tmp
-          ../workspace/python-beginner-toolkit/.release-sdist-venv/bin/python -m python_toolkit --version
-          ../workspace/python-beginner-toolkit/.release-sdist-venv/bin/python -m python_toolkit calc 12 + 8
+          test "$(\"$GITHUB_WORKSPACE/.release-sdist-venv/bin/python\" -m python_toolkit --version)" = "python-toolkit 1.0.0"
+          test "$(\"$GITHUB_WORKSPACE/.release-sdist-venv/bin/python\" -m python_toolkit calc 12 + 8)" = "20.0"
         shell: bash
 
       - name: Upload release distributions
