@@ -47,7 +47,7 @@ At least one observation is required. Sample variance and sample standard deviat
 | Square | Area / perimeter | (s^2) / (4s) |
 | Rectangle | Area / perimeter | (lw) / (2(l+w)) |
 | Circle | Area / circumference | (pi r^2) / (2pi r) |
-| Triangle | Area | (bh/2), where (h) is perpendicular to the base |
+| Triangle | Area / perimeter | (bh/2) / (a+b+c), where (h) is perpendicular to the base |
 | Cuboid | Volume / surface area | (lwh) / (2(lw+lh+wh)) |
 | Sphere | Volume / surface area | (4pi r^3/3) / (4pi r^2) |
 | Cylinder | Volume / total surface area | (pi r^2h) / (2pi r(r+h)) |
