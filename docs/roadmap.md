@@ -194,7 +194,9 @@ Assessment scope: this phase checks submitted answers, not arbitrary Python prog
 
 **Additional merge evidence:** PR #18 was squash-merged into `main`; merge commit: `2fe44cb362acac477d9b8d29aba022356d97c777`. Its CI run `50911242855` completed successfully with 10/10 jobs.
 
-**Release evidence:** workflow run `50913174043` completed successfully on commit `d8ce60a9c437017d81974a3d982844ad436747cf`. Tag `v1.0.0` points to that commit, and the published GitHub Release contains the wheel and source archive.\n\n**Acceptance:** Phase 10 is complete. PyPI publication is tracked separately in Phase 11 and remains pending account-side Trusted Publisher configuration and user approval.
+**Release evidence:** workflow run `50913174043` completed successfully on commit `d8ce60a9c437017d81974a3d982844ad436747cf`. Tag `v1.0.0` points to that commit, and the published GitHub Release contains the wheel and source archive.
+
+**Acceptance:** Phase 10 is complete. PyPI publication is tracked separately in Phase 11 and remains pending account-side Trusted Publisher configuration and user approval.
 
 ## Phase 11 — PyPI publishing and public installation
 
