@@ -34,7 +34,7 @@ def test_assessment_checks_numeric_answers() -> None:
     assert result.passed
 
 def test_missing_answers_count_as_incorrect() -> None:
-    result = assess_answers("variables", {"variables-1": "str"})
+    result = assess_answers("variables", {"variables-1": "b"})
     assert result.correct_count == 1
     assert result.total_count == 3
     assert not result.passed
