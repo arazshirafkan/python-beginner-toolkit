@@ -296,6 +296,22 @@ def test_settings_are_bounded_to_one_hundred_keys(tmp_path) -> None:
     store.set_setting("setting-0", "updated")
     assert store.get_settings()["setting-0"] == "updated"
 
+    incoming = tmp_path / "too-many-settings.json"
+    incoming.write_text(
+        json.dumps(
+            {
+                "schema_version": 2,
+                "progress": [],
+                "attempts": [],
+                "settings": {"new-setting": True},
+            }
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValidationError, match="100-setting limit"):
+        store.import_json(incoming)
+    assert len(store.get_settings()) == 102
+
 
 @pytest.mark.parametrize(
     "payload",
