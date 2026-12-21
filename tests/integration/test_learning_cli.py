@@ -70,3 +70,11 @@ def test_learning_progress_export_import_and_settings_cli(
     assert main(["learn", "--database", restored, "import", backup]) == 0
     assert main(["learn", "--database", restored, "settings", "list"]) == 0
     assert '"language": "fa"' in capsys.readouterr().out
+
+def test_read_only_learning_commands_do_not_create_database(tmp_path) -> None:
+    database = str(tmp_path / "unused.sqlite3")
+    assert main(["learn", "--database", database, "list"]) == 0
+    assert not (tmp_path / "unused.sqlite3").exists()
+    assert main(["learn", "--database", database, "lesson", "basics"]) == 0
+    assert not (tmp_path / "unused.sqlite3").exists()
+
