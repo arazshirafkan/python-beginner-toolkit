@@ -278,7 +278,7 @@ class ProgressStore:
             if len(raw_payload.encode("utf-8")) > MAX_EXPORT_BYTES:
                 raise ValidationError("Import file exceeds the 1 MB limit.")
             payload = json.loads(raw_payload)
-        except (OSError, UnicodeError, json.JSONDecodeError) as error:
+        except (OSError, UnicodeError, ValueError, RecursionError) as error:
             raise ValidationError("Import file must contain valid UTF-8 JSON.") from error
         progress_rows, attempt_rows, settings = _validate_export(payload)
         with self._session() as connection:
@@ -365,7 +365,11 @@ def _validate_export(
             raise ValidationError("Progress attempts must be an integer from 0 to 1,000,000.")
         if isinstance(score, bool) or not isinstance(score, (int, float)):
             raise ValidationError("Best score must be a number from 0 to 100.")
-        if not math.isfinite(float(score)) or not 0 <= score <= 100:
+        try:
+            normalized_score = float(score)
+        except OverflowError as error:
+            raise ValidationError("Best score must be a finite number from 0 to 100.") from error
+        if not math.isfinite(normalized_score) or not 0 <= normalized_score <= 100:
             raise ValidationError("Best score must be a finite number from 0 to 100.")
         if type(completed) is not bool:
             raise ValidationError("Progress completion must be a Boolean.")
@@ -376,7 +380,7 @@ def _validate_export(
             {
                 "lesson_id": lesson_id,
                 "attempts": attempts_count,
-                "best_score_percent": float(score),
+                "best_score_percent": normalized_score,
                 "completed": completed,
             }
         )
@@ -402,12 +406,13 @@ def _validate_export(
             raise ValidationError("Export contains an invalid or duplicate attempt ID.")
         if not isinstance(lesson_id, str) or lesson_id not in seen_lessons:
             raise ValidationError("Attempt references a lesson without progress.")
-        if (
-            isinstance(score, bool)
-            or not isinstance(score, (int, float))
-            or not math.isfinite(float(score))
-            or not 0 <= score <= 100
-        ):
+        if isinstance(score, bool) or not isinstance(score, (int, float)):
+            raise ValidationError("Attempt score must be a finite number from 0 to 100.")
+        try:
+            normalized_score = float(score)
+        except OverflowError as error:
+            raise ValidationError("Attempt score must be a finite number from 0 to 100.") from error
+        if not math.isfinite(normalized_score) or not 0 <= normalized_score <= 100:
             raise ValidationError("Attempt score must be a finite number from 0 to 100.")
         if (
             type(correct_count) is not int
@@ -428,7 +433,7 @@ def _validate_export(
             {
                 "attempt_uid": attempt_uid,
                 "lesson_id": lesson_id,
-                "score_percent": float(score),
+                "score_percent": normalized_score,
                 "correct_count": correct_count,
                 "total_count": total_count,
                 "passed": passed,
@@ -458,7 +463,7 @@ def _validate_export(
             raise ValidationError("Export contains an invalid setting key.")
         try:
             encoded = json.dumps(value, ensure_ascii=False, allow_nan=False)
-        except (TypeError, ValueError) as error:
+        except (TypeError, ValueError, RecursionError) as error:
             raise ValidationError("Export settings must contain finite JSON data.") from error
         if len(encoded.encode("utf-8")) > MAX_SETTING_BYTES:
             raise ValidationError("An exported setting exceeds the 16 KiB limit.")
