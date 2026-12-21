@@ -6,7 +6,8 @@ from collections.abc import Callable, Sequence
 from python_toolkit.core.config import DEFAULT_CONFIG
 from python_toolkit.core.errors import ToolkitError, ValidationError
 from python_toolkit.core.registry import create_default_registry
-from python_toolkit.modules.conversion.converter import convert_units, list_units\nfrom python_toolkit.modules.conversion.temperature import celsius_to_fahrenheit
+from python_toolkit.modules.conversion.converter import convert_units, list_units
+from python_toolkit.modules.conversion.temperature import celsius_to_fahrenheit
 from python_toolkit.modules.general_tools.age import estimate_age
 from python_toolkit.modules.general_tools.random_number import random_integer
 from python_toolkit.modules.math_tools.arithmetic import power, root
@@ -106,7 +107,14 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     geometry.add_argument("dimensions", nargs="+", type=float)
 
-    conversion = subparsers.add_parser("convert", help="Convert between supported units offline.")\n    conversion.add_argument("value", type=float)\n    conversion.add_argument("source_unit")\n    conversion.add_argument("target_unit")\n    unit_list = subparsers.add_parser("units", help="List supported conversion units.")\n    unit_list.add_argument("category", nargs="?")\n\n    temperature = subparsers.add_parser("temperature", help="Convert Celsius to Fahrenheit.")
+    conversion = subparsers.add_parser("convert", help="Convert between supported units offline.")
+    conversion.add_argument("value", type=float)
+    conversion.add_argument("source_unit")
+    conversion.add_argument("target_unit")
+    unit_list = subparsers.add_parser("units", help="List supported conversion units.")
+    unit_list.add_argument("category", nargs="?")
+
+    temperature = subparsers.add_parser("temperature", help="Convert Celsius to Fahrenheit.")
     temperature.add_argument("celsius", type=float)
     age = subparsers.add_parser("age", help="Estimate age from a birth year.")
     age.add_argument("birth_year", type=int)
@@ -178,7 +186,8 @@ def _run_interactive() -> int:
     }
     tools = TOOL_REGISTRY.list_tools()
     while True:
-        print(f"\n{DEFAULT_CONFIG.name}")
+        print(f"
+{DEFAULT_CONFIG.name}")
         for index, tool in enumerate(tools, start=1):
             print(f"{index}. {tool.name}")
         exit_option = len(tools) + 1
@@ -186,7 +195,8 @@ def _run_interactive() -> int:
         try:
             choice = input(f"Choose an option (1-{exit_option}): ").strip()
         except (EOFError, KeyboardInterrupt):
-            print("\nGoodbye!")
+            print("
+Goodbye!")
             return 0
         if choice == str(exit_option):
             print("Goodbye!")
@@ -262,5 +272,6 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0
         print(result)
     except ToolkitError as error:
-        parser.exit(2, f"Error: {error}\n")
+        parser.exit(2, f"Error: {error}
+")
     return 0
