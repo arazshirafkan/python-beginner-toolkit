@@ -15,15 +15,23 @@ def test_learning_lesson_command(capsys: pytest.CaptureFixture[str]) -> None:
     assert "Variables and basic types" in output
     assert "variables-1" in output
 
-def test_learning_quiz_command_reports_success(capsys: pytest.CaptureFixture[str]) -> None:
+def test_learning_quiz_command_reports_success(
+    capsys: pytest.CaptureFixture[str], tmp_path
+) -> None:
     answers = json.dumps({"basics-1": "b", "basics-2": "#"})
-    assert main(["learn", "quiz", "basics", "--answers", answers]) == 0
+    database = str(tmp_path / "progress.sqlite3")
+    assert main(["learn", "--database", database, "quiz", "basics",
+                 "--answers", answers]) == 0
     output = capsys.readouterr().out
     assert "Score: 100.0%" in output
     assert "Lesson completed." in output
 
-def test_learning_quiz_command_reports_incomplete(capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(["learn", "quiz", "basics", "--answers", '{"basics-1":"a"}']) == 0
+def test_learning_quiz_command_reports_incomplete(
+    capsys: pytest.CaptureFixture[str], tmp_path
+) -> None:
+    database = str(tmp_path / "progress.sqlite3")
+    assert main(["learn", "--database", database, "quiz", "basics",
+                 "--answers", '{"basics-1":"a"}']) == 0
     output = capsys.readouterr().out
     assert "Correct: 0/2" in output
     assert "Review the lesson" in output
@@ -37,3 +45,26 @@ def test_learning_quiz_rejects_unknown_exercise() -> None:
     with pytest.raises(SystemExit) as result:
         main(["learn", "quiz", "basics", "--answers", '{"unknown":"x"}'])
     assert result.value.code == 2
+
+
+def test_learning_progress_export_import_and_settings_cli(
+    capsys: pytest.CaptureFixture[str], tmp_path
+) -> None:
+    database = str(tmp_path / "progress.sqlite3")
+    backup = str(tmp_path / "backup.json")
+    answers = json.dumps({"basics-1": "b", "basics-2": "#"})
+    assert main(["learn", "--database", database, "quiz", "basics",
+                 "--answers", answers]) == 0
+    assert "Saved progress: 1 attempt(s)" in capsys.readouterr().out
+
+    assert main(["learn", "--database", database, "progress"]) == 0
+    assert "basics: attempts=1" in capsys.readouterr().out
+    assert main(["learn", "--database", database, "settings", "set",
+                 "language", '"fa"']) == 0
+    assert main(["learn", "--database", database, "export", backup]) == 0
+    assert "Exported progress" in capsys.readouterr().out
+
+    restored = str(tmp_path / "restored.sqlite3")
+    assert main(["learn", "--database", restored, "import", backup]) == 0
+    assert main(["learn", "--database", restored, "settings", "list"]) == 0
+    assert '"language": "fa"' in capsys.readouterr().out
