@@ -307,3 +307,28 @@ def test_import_rejects_conflicting_reused_attempt_id(tmp_path) -> None:
     with sqlite3.connect(tmp_path / "progress.db") as connection:
         assert connection.execute("SELECT COUNT(*) FROM learning_attempts").fetchone()[0] == 1
 
+
+
+def test_settings_are_bounded_to_one_hundred_keys(tmp_path) -> None:
+    store = ProgressStore(tmp_path / "progress.db")
+    for index in range(100):
+        store.set_setting(f"setting-{index}", index)
+    with pytest.raises(ValidationError, match="At most 100"):
+        store.set_setting("setting-overflow", True)
+    store.set_setting("setting-0", "updated")
+    assert store.get_settings()["setting-0"] == "updated"
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        '{"schema_version":2,"schema_version":2,"progress":[],"attempts":[],"settings":{}}',
+        '{"schema_version":2,"progress":[],"attempts":[],"settings":{"x":NaN}}',
+    ],
+)
+def test_import_rejects_non_strict_json(tmp_path, payload: str) -> None:
+    store = ProgressStore(tmp_path / "progress.db")
+    source = tmp_path / "invalid.json"
+    source.write_text(payload, encoding="utf-8")
+    with pytest.raises(ValidationError, match="valid UTF-8 JSON"):
+        store.import_json(source)
