@@ -2,14 +2,13 @@
 
 import math
 
+from python_toolkit.core.errors import ValidationError
 from python_toolkit.modules.math_tools.arithmetic import _finite, _result
 
 
 def _positive(value: float, name: str) -> float:
     number = _finite(value, name)
     if number < 0:
-        from python_toolkit.core.errors import ValidationError
-
         raise ValidationError(f"{name} must be non-negative.")
     return number
 
