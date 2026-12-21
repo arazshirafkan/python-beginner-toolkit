@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import sqlite3
 import tempfile
@@ -209,9 +210,16 @@ class ProgressStore:
                 temporary.flush()
                 os.fsync(temporary.fileno())
                 temporary_name = temporary.name
-            if target.exists() and not overwrite:
-                raise ValidationError("Export destination already exists; use --overwrite.")
-            os.replace(temporary_name, target)
+            if overwrite:
+                os.replace(temporary_name, target)
+            else:
+                try:
+                    os.link(temporary_name, target)
+                except FileExistsError as error:
+                    raise ValidationError(
+                        "Export destination already exists; use --overwrite."
+                    ) from error
+                os.unlink(temporary_name)
         finally:
             if temporary_name and os.path.exists(temporary_name):
                 os.unlink(temporary_name)
@@ -226,7 +234,11 @@ class ProgressStore:
         if path.stat().st_size > MAX_EXPORT_BYTES:
             raise ValidationError("Import file exceeds the 1 MB limit.")
         try:
-            payload = json.loads(path.read_text(encoding="utf-8"))
+            with path.open("r", encoding="utf-8") as source_file:
+                raw_payload = source_file.read(MAX_EXPORT_BYTES + 1)
+            if len(raw_payload.encode("utf-8")) > MAX_EXPORT_BYTES:
+                raise ValidationError("Import file exceeds the 1 MB limit.")
+            payload = json.loads(raw_payload)
         except (OSError, UnicodeError, json.JSONDecodeError) as error:
             raise ValidationError("Import file must contain valid UTF-8 JSON.") from error
         progress_rows, settings = _validate_export(payload)
@@ -265,7 +277,11 @@ class ProgressStore:
 
 
 def _validate_export(payload: Any) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    if not isinstance(payload, dict) or payload.get("schema_version") != EXPORT_VERSION:
+    if (
+        not isinstance(payload, dict)
+        or type(payload.get("schema_version")) is not int
+        or payload.get("schema_version") != EXPORT_VERSION
+    ):
         raise ValidationError("Unsupported or invalid export schema version.")
     rows = payload.get("progress")
     settings = payload.get("settings")
@@ -290,8 +306,8 @@ def _validate_export(payload: Any) -> tuple[list[dict[str, Any]], dict[str, Any]
             raise ValidationError("Progress attempts must be an integer from 0 to 1,000,000.")
         if isinstance(score, bool) or not isinstance(score, (int, float)):
             raise ValidationError("Best score must be a number from 0 to 100.")
-        if not 0 <= score <= 100:
-            raise ValidationError("Best score must be a number from 0 to 100.")
+        if not math.isfinite(float(score)) or not 0 <= score <= 100:
+            raise ValidationError("Best score must be a finite number from 0 to 100.")
         if type(completed) is not bool:
             raise ValidationError("Progress completion must be a Boolean.")
         seen.add(lesson_id)
