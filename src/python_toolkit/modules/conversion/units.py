@@ -2,8 +2,6 @@
 
 from dataclasses import dataclass
 
-from python_toolkit.core.errors import ValidationError
-
 
 @dataclass(frozen=True, slots=True)
 class UnitDefinition:
