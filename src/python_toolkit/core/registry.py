@@ -54,6 +54,6 @@ def create_default_registry() -> ToolRegistry:
     registry.register(ToolDefinition("age", "Age estimate", "Estimate age from a birth year."))
     registry.register(ToolDefinition("random", "Random number", "Generate an integer in a range."))
     registry.register(
-        ToolDefinition("math", "Math Toolkit", "Powers, percentages, ratios, statistics, and geometry.")
+        ToolDefinition(\n            "math",\n            "Math Toolkit",\n            "Powers, percentages, ratios, statistics, and geometry.",\n        )
     )
     return registry
