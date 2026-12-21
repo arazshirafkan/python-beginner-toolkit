@@ -186,8 +186,7 @@ def _run_interactive() -> int:
     }
     tools = TOOL_REGISTRY.list_tools()
     while True:
-        print(f"
-{DEFAULT_CONFIG.name}")
+        print(f"\n{DEFAULT_CONFIG.name}")
         for index, tool in enumerate(tools, start=1):
             print(f"{index}. {tool.name}")
         exit_option = len(tools) + 1
@@ -195,8 +194,7 @@ def _run_interactive() -> int:
         try:
             choice = input(f"Choose an option (1-{exit_option}): ").strip()
         except (EOFError, KeyboardInterrupt):
-            print("
-Goodbye!")
+            print("\nGoodbye!")
             return 0
         if choice == str(exit_option):
             print("Goodbye!")
@@ -258,6 +256,13 @@ def main(argv: Sequence[str] | None = None) -> int:
                 result = statistics_functions[args.metric](args.values)
         elif args.command == "geometry":
             result = _geometry_result(args.shape, args.dimensions)
+        elif args.command == "convert":
+            result = convert_units(args.value, args.source_unit, args.target_unit)
+        elif args.command == "units":
+            definitions = list_units(args.category)
+            for unit in definitions:
+                print(f"{unit.category}: {unit.symbol} - {unit.name}")
+            return 0
         elif args.command == "temperature":
             result = celsius_to_fahrenheit(args.celsius)
         elif args.command == "age":
@@ -272,6 +277,5 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0
         print(result)
     except ToolkitError as error:
-        parser.exit(2, f"Error: {error}
-")
+        parser.exit(2, f"Error: {error}\n")
     return 0
