@@ -66,7 +66,8 @@ def test_symlinks_are_not_followed(tmp_path: Path) -> None:
     except (OSError, NotImplementedError):
         pytest.skip("Symlink creation is unavailable on this runner.")
     assert inspect_path(link).is_symlink
-    assert find_files(tmp_path) == ()
+    matches = find_files(tmp_path)
+    assert [Path(item.path).name for item in matches] == ["target.txt"]
 
 
 def test_rename_preview_does_not_mutate_and_requires_confirmation(tmp_path: Path) -> None:
