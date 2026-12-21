@@ -41,7 +41,12 @@ from python_toolkit.modules.math_tools.ratios import simplify_ratio, split_total
 from python_toolkit.modules.text_tools.csv_tools import inspect_csv, select_csv_columns
 from python_toolkit.modules.text_tools.json_tools import format_json, validate_json
 from python_toolkit.modules.system_tools.system import collect_system_report
-from python_toolkit.modules.learning.learning import assess_answers, get_lesson, list_lessons
+from python_toolkit.modules.learning.learning import (
+    assess_answers,
+    available_lessons,
+    get_lesson,
+    list_lessons,
+)
 from python_toolkit.modules.learning.storage import ProgressStore, default_database_path
 from python_toolkit.modules.file_tools.files import (
     execute_file_operation,
@@ -235,6 +240,7 @@ def _build_parser() -> argparse.ArgumentParser:
     learn_sub = learn.add_subparsers(dest="learn_action", required=True)
     learn_sub.add_parser("list", help="List the learning curriculum.")
     learn_sub.add_parser("progress", help="Show saved learning progress.")
+    learn_sub.add_parser("next", help="Find the next lesson based on saved progress.")
     export_parser = learn_sub.add_parser("export", help="Export progress and settings to JSON.")
     export_parser.add_argument("destination")
     export_parser.add_argument("--overwrite", action="store_true")
@@ -538,6 +544,25 @@ def main(argv: Sequence[str] | None = None) -> int:
                           f"attempts={progress_item.attempts}, "
                           f"best={progress_item.best_score_percent:.1f}%, "
                           f"completed={completed}")
+                return 0
+            if args.learn_action == "next":
+                progress = ProgressStore(args.database).load_progress()
+                completed_ids = {
+                    item.lesson_id for item in progress.lessons if item.completed
+                }
+                next_lesson = next(
+                    (
+                        candidate
+                        for candidate in available_lessons(progress)
+                        if candidate.id not in completed_ids
+                    ),
+                    None,
+                )
+                if next_lesson is None:
+                    print("All available lessons are completed.")
+                else:
+                    print(f"Next lesson: {next_lesson.id} - {next_lesson.title}")
+                    print(f"Read it with: python -m python_toolkit learn lesson {next_lesson.id}")
                 return 0
             if args.learn_action == "export":
                 destination = ProgressStore(args.database).export_json(
