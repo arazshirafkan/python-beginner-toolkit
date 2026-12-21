@@ -7,16 +7,39 @@ import pytest
 from python_toolkit.core.errors import ValidationError
 from python_toolkit.modules.math_tools.arithmetic import power, root
 from python_toolkit.modules.math_tools.geometry import (
-    circle_area, circle_circumference, cuboid_surface_area, cuboid_volume,
-    cylinder_surface_area, cylinder_volume, rectangle_area, rectangle_perimeter,
-    sphere_surface_area, sphere_volume, square_area, square_perimeter, triangle_area,
+    circle_area,
+    circle_circumference,
+    cuboid_surface_area,
+    cuboid_volume,
+    cylinder_surface_area,
+    cylinder_volume,
+    rectangle_area,
+    rectangle_perimeter,
+    sphere_surface_area,
+    sphere_volume,
+    square_area,
+    square_perimeter,
+    triangle_area,
 )
-from python_toolkit.modules.math_tools.percentages import add_percentage, percentage_change, percentage_of
+from python_toolkit.modules.math_tools.percentages import (
+    add_percentage,
+    percentage_change,
+    percentage_of,
+)
 from python_toolkit.modules.math_tools.ratios import simplify_ratio, split_total
-from python_toolkit.modules.math_tools.statistics import mean, median, modes, standard_deviation, variance
+from python_toolkit.modules.math_tools.statistics import (
+    mean,
+    median,
+    modes,
+    standard_deviation,
+    variance,
+)
 
 
-@pytest.mark.parametrize(("base", "exponent", "expected"), [(2, 3, 8), (9, 0.5, 3), (2, -2, 0.25), (0, 0, 1)])
+@pytest.mark.parametrize(
+    ("base", "exponent", "expected"),
+    [(2, 3, 8), (9, 0.5, 3), (2, -2, 0.25), (0, 0, 1)],
+)
 def test_power(base: float, exponent: float, expected: float) -> None:
     assert power(base, exponent) == pytest.approx(expected)
 
@@ -28,15 +51,26 @@ def test_power_rejects_complex_and_zero_negative_exponent() -> None:
         power(0, -1)
 
 
-@pytest.mark.parametrize(("value", "degree", "expected"), [(27, 3, 3), (-27, 3, -3), (16, 2, 4), (0, 4, 0)])
+@pytest.mark.parametrize(
+    ("value", "degree", "expected"),
+    [(27, 3, 3), (-27, 3, -3), (16, 2, 4), (0, 4, 0)],
+)
 def test_root(value: float, degree: int, expected: float) -> None:
     assert root(value, degree) == pytest.approx(expected)
 
 
-@pytest.mark.parametrize(("value", "degree"), [(-4, 2), (4, 0), (4, 1.5)])
+@pytest.mark.parametrize(
+    ("value", "degree"),
+    [(-4, 2), (4, 0), (4, 1.5)],
+)
 def test_root_rejects_invalid_domain(value: float, degree: int) -> None:
     with pytest.raises(ValidationError):
         root(value, degree)  # type: ignore[arg-type]
+
+
+def test_root_rejects_zero_with_negative_degree() -> None:
+    with pytest.raises(ValidationError):
+        root(0, -2)
 
 
 def test_percentages() -> None:
@@ -52,13 +86,21 @@ def test_percentage_change_rejects_zero_original() -> None:
         percentage_change(0, 10)
 
 
+def test_math_rejects_huge_integer_conversion() -> None:
+    with pytest.raises(ValidationError):
+        power(10**10000, 1)
+
+
 def test_ratios() -> None:
     assert simplify_ratio(150, 100) == (3, 2)
     assert simplify_ratio(-6, 9) == (-2, 3)
     assert split_total(1, 3, 100) == (25, 75)
 
 
-@pytest.mark.parametrize(("first", "second"), [(0, 0), (1.5, 2), (True, 2)])
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [(0, 0), (1.5, 2), (True, 2)],
+)
 def test_ratio_validation(first: int, second: int) -> None:
     with pytest.raises(ValidationError):
         simplify_ratio(first, second)  # type: ignore[arg-type]
