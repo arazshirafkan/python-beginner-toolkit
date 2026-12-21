@@ -7,6 +7,7 @@ A cross-platform, terminal-first collection of beginner-friendly Python tools. T
 - Extended Math Toolkit: powers, roots, percentages, ratios, descriptive statistics, and 2D/3D geometry
 - Conversion Toolkit: offline temperature, length, mass, volume, area, speed, time, pressure, energy, and digital storage conversions
 - Text Toolkit: Unicode-aware statistics, normalization, search, replacement, comparison, strict JSON validation/formatting, and CSV inspection/column selection
+- File Toolkit: safe file/directory inspection, size reports, SHA-256 duplicate detection, filtered search, and preview-first rename/move
 - Four-operation calculator
 - Celsius-to-Fahrenheit conversion
 - Age estimate from a birth year
@@ -46,6 +47,11 @@ python -m python_toolkit convert 1 km mi
 python -m python_toolkit convert 32 F C
 python -m python_toolkit units length
 python -m python_toolkit text stats "سلام دنیا Hello"
+python -m python_toolkit file inspect ./downloads
+python -m python_toolkit file search ./downloads --extension pdf --min-size 1024
+python -m python_toolkit file duplicates ./downloads
+python -m python_toolkit file rename-preview ./draft.txt final.txt
+python -m python_toolkit file rename ./draft.txt final.txt --confirm
 python -m python_toolkit text normalize " Hello  WORLD " --casefold --collapse-whitespace
 python -m python_toolkit json validate '{"ok": true}'
 python -m python_toolkit temperature 25
@@ -72,6 +78,7 @@ pytest
 - [Math Toolkit formulas and usage](docs/math-toolkit.md)
 - [Conversion Toolkit units and usage](docs/conversion-toolkit.md)
 - [Text Toolkit operations and usage](docs/text-toolkit.md)
+- [File Toolkit operations and safety](docs/file-toolkit.md)
 - [Project roadmap](docs/roadmap.md)
 - [Development setup](docs/development/setup.md)
 - [Contribution guidelines](CONTRIBUTING.md)
