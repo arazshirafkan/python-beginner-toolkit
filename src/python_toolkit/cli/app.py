@@ -509,11 +509,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             lesson = get_lesson(args.lesson_id)
             if args.learn_action == "lesson":
                 print(f"{lesson.title} ({lesson.level})")
-                print(f"\\n{lesson.summary}\\n")
+                print(f"\n{lesson.summary}\n")
                 for index, section in enumerate(lesson.sections, start=1):
                     print(f"{index}. {section.heading}")
                     print(f"   {section.content}")
-                print("\\nExercises:")
+                print("\nExercises:")
                 for exercise in lesson.exercises:
                     print(f"- {exercise.id}: {exercise.prompt}")
                     for choice_key, choice_text in exercise.choices:
