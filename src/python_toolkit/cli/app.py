@@ -453,8 +453,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                         f"{preview.source} -> {preview.destination}"
                     )
                     return 0
-                result = execute_file_operation(preview, confirm=args.confirm)
-                print(f"Completed: {result}")
+                operation_result = execute_file_operation(preview, confirm=args.confirm)
+                print(f"Completed: {operation_result}")
                 return 0
             preview = preview_move(args.source, args.destination_directory)
             if args.file_action == "move-preview":
@@ -463,8 +463,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                     f"{preview.source} -> {preview.destination}"
                 )
                 return 0
-            result = execute_file_operation(preview, confirm=args.confirm)
-            print(f"Completed: {result}")
+            operation_result = execute_file_operation(preview, confirm=args.confirm)
+            print(f"Completed: {operation_result}")
             return 0
         elif args.command == "temperature":
             result = celsius_to_fahrenheit(args.celsius)
