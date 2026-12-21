@@ -53,6 +53,11 @@ class FileOperationPreview:
     destination: str
 
 
+def _raise_walk_error(error: OSError) -> None:
+    """Make os.walk permission and traversal failures visible to callers."""
+    raise error
+
+
 def _path(value: str | os.PathLike[str]) -> Path:
     try:
         return Path(value).expanduser()
@@ -106,7 +111,7 @@ def inspect_directory(
     total = 0
     try:
         if recursive:
-            for current, dirnames, filenames in os.walk(root, followlinks=False):
+            for current, dirnames, filenames in os.walk(root, followlinks=False, onerror=_raise_walk_error):
                 current_path = Path(current)
                 real_dirs = [
                     name for name in dirnames
@@ -148,7 +153,7 @@ def find_files(
     root = _existing(value)
     if root.is_symlink() or not root.is_dir():
         raise ValidationError("A real directory path is required.")
-    if not pattern or Path(pattern).name != pattern:
+    if not pattern or "/" in pattern or "\\\\" in pattern or Path(pattern).name != pattern:
         raise ValidationError("Pattern must be a non-empty filename pattern.")
     if min_size is not None and min_size < 0:
         raise ValidationError("Minimum size cannot be negative.")
@@ -162,7 +167,7 @@ def find_files(
     )
     found: list[FileInfo] = []
     try:
-        walker = os.walk(root, followlinks=False)
+        walker = os.walk(root, followlinks=False, onerror=_raise_walk_error)
         for current, dirnames, filenames in walker:
             current_path = Path(current)
             dirnames[:] = sorted(
@@ -202,7 +207,7 @@ def find_duplicates(value: str | os.PathLike[str]) -> tuple[DuplicateGroup, ...]
         raise ValidationError("A real directory path is required.")
     by_size: dict[int, list[Path]] = {}
     try:
-        for current, dirnames, filenames in os.walk(root, followlinks=False):
+        for current, dirnames, filenames in os.walk(root, followlinks=False, onerror=_raise_walk_error):
             current_path = Path(current)
             dirnames[:] = [
                 name for name in dirnames if not (current_path / name).is_symlink()
@@ -273,10 +278,14 @@ def execute_file_operation(
     """
     if not confirm:
         raise ValidationError("Explicit confirmation is required to modify files.")
+    if preview.operation not in {"rename", "move"}:
+        raise ValidationError("Unsupported file operation preview.")
     source = _existing(preview.source)
     destination = _path(preview.destination)
     if source.is_symlink() or not source.is_file():
         raise ValidationError("The source is no longer a regular file.")
+    if preview.operation == "rename" and destination.parent != source.parent:
+        raise ValidationError("A rename destination must remain in the source directory.")
     if destination.exists() or destination.is_symlink():
         raise ValidationError("The destination now exists; create a new preview.")
     if not destination.parent.is_dir():
