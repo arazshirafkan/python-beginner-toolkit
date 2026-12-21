@@ -106,6 +106,14 @@ def test_export_refuses_overwrite_unless_explicit(tmp_path) -> None:
             ],
             "attempts": [], "settings": {},
         },
+        {
+            "schema_version": 2,
+            "progress": [
+                {"lesson_id": "basics", "attempts": 1, "best_score_percent": 10**400,
+                 "completed": False}
+            ],
+            "attempts": [], "settings": {},
+        },
     ],
 )
 def test_import_rejects_invalid_payload_without_mutation(tmp_path, payload) -> None:
