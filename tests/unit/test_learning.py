@@ -29,7 +29,8 @@ def test_assessment_checks_choice_and_exact_answers() -> None:
     assert result.score_percent == 100.0
 
 def test_assessment_checks_numeric_answers() -> None:
-    result = assess_answers("operators", {"operators-1": 3, "operators-2": "a", "operators-3": "8.0"})
+    result = assess_answers("operators", {"operators-1": 3, "operators-2": "a",
+        "operators-3": "8.0"})
     assert result.passed
 
 def test_missing_answers_count_as_incorrect() -> None:
