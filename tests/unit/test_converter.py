@@ -75,7 +75,7 @@ def test_unknown_categories_are_rejected() -> None:
 
 
 def test_list_units_returns_catalogue_and_category_subset() -> None:
-    assert len(list_units()) == 63
+    assert len(list_units()) == 65
     assert len(list_units("length")) == 8
     assert "temperature" in list_categories()
 
