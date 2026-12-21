@@ -327,3 +327,15 @@ def test_import_rejects_non_strict_json(tmp_path, payload: str) -> None:
     source.write_text(payload, encoding="utf-8")
     with pytest.raises(ValidationError, match="valid UTF-8 JSON"):
         store.import_json(source)
+
+
+def test_database_path_rejects_symbolic_link(tmp_path) -> None:
+    real_database = tmp_path / "real-progress.db"
+    ProgressStore(real_database)
+    linked_database = tmp_path / "linked-progress.db"
+    try:
+        linked_database.symlink_to(real_database)
+    except (OSError, NotImplementedError):
+        pytest.skip("Symlink creation is unavailable on this runner.")
+    with pytest.raises(ValidationError, match="symbolic link"):
+        ProgressStore(linked_database)
