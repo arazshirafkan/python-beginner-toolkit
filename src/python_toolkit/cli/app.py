@@ -36,6 +36,15 @@ from python_toolkit.modules.math_tools.percentages import (
 from python_toolkit.modules.math_tools.ratios import simplify_ratio, split_total
 from python_toolkit.modules.text_tools.csv_tools import inspect_csv, select_csv_columns
 from python_toolkit.modules.text_tools.json_tools import format_json, validate_json
+from python_toolkit.modules.file_tools.files import (
+    execute_file_operation,
+    find_duplicates,
+    find_files,
+    inspect_directory,
+    inspect_path,
+    preview_move,
+    preview_rename,
+)
 from python_toolkit.modules.text_tools.text import (
     compare_text,
     find_occurrences,
@@ -172,6 +181,39 @@ def _build_parser() -> argparse.ArgumentParser:
     random_parser = subparsers.add_parser("random", help="Generate a random integer.")
     random_parser.add_argument("start", type=int)
     random_parser.add_argument("end", type=int)
+    file_parser = subparsers.add_parser("file", help="Inspect and safely organize files.")
+    file_sub = file_parser.add_subparsers(dest="file_action", required=True)
+    file_inspect = file_sub.add_parser("inspect", help="Inspect a file or directory.")
+    file_inspect.add_argument("path")
+    file_inspect.add_argument("--shallow", action="store_true")
+    file_search = file_sub.add_parser("search", help="Search files by name, extension, and size.")
+    file_search.add_argument("path")
+    file_search.add_argument("--pattern", default="*")
+    file_search.add_argument("--extension", action="append", default=[])
+    file_search.add_argument("--min-size", type=int)
+    file_search.add_argument("--max-size", type=int)
+    file_search.add_argument("--shallow", action="store_true")
+    file_duplicates = file_sub.add_parser("duplicates", help="Find identical files by SHA-256.")
+    file_duplicates.add_argument("path")
+    for action, help_text in (
+        ("rename-preview", "Preview a file rename without changing anything."),
+        ("rename", "Rename a file after explicit confirmation."),
+    ):
+        command = file_sub.add_parser(action, help=help_text)
+        command.add_argument("source")
+        command.add_argument("new_name")
+        if action == "rename":
+            command.add_argument("--confirm", action="store_true")
+    for action, help_text in (
+        ("move-preview", "Preview moving a file into a directory."),
+        ("move", "Move a file after explicit confirmation."),
+    ):
+        command = file_sub.add_parser(action, help=help_text)
+        command.add_argument("source")
+        command.add_argument("destination_directory")
+        if action == "move":
+            command.add_argument("--confirm", action="store_true")
+
     subparsers.add_parser("tools", help="List all registered tools.")
     return parser
 
@@ -364,6 +406,60 @@ def main(argv: Sequence[str] | None = None) -> int:
             result = select_csv_columns(
                 args.text, args.columns, delimiter=args.delimiter
             )
+        elif args.command == "file":
+            if args.file_action == "inspect":
+                info = inspect_path(args.path)
+                if info.is_directory:
+                    report = inspect_directory(args.path, recursive=not args.shallow)
+                    print(
+                        f"Directory: {report.path}\\nFiles: {report.file_count}\\n"
+                        f"Directories: {report.directory_count}\\n"
+                        f"Total bytes: {report.total_size_bytes}"
+                    )
+                else:
+                    print(
+                        f"Path: {info.path}\\nFile: {info.is_file}\\n"
+                        f"Directory: {info.is_directory}\\nSymlink: {info.is_symlink}\\n"
+                        f"Size bytes: {info.size_bytes}\\nExtension: {info.suffix}"
+                    )
+                return 0
+            if args.file_action == "search":
+                matches = find_files(
+                    args.path,
+                    pattern=args.pattern,
+                    extensions=tuple(args.extension),
+                    min_size=args.min_size,
+                    max_size=args.max_size,
+                    recursive=not args.shallow,
+                )
+                for item in matches:
+                    print(f"{item.size_bytes}\\t{item.path}")
+                print(f"Matches: {len(matches)}")
+                return 0
+            if args.file_action == "duplicates":
+                groups = find_duplicates(args.path)
+                for group in groups:
+                    print(f"SHA-256: {group.sha256}\\nSize: {group.size_bytes}")
+                    for item in group.paths:
+                        print(f"  {item}")
+                if not groups:
+                    print("No duplicates found.")
+                return 0
+            if args.file_action in {"rename-preview", "rename"}:
+                preview = preview_rename(args.source, args.new_name)
+                if args.file_action == "rename-preview":
+                    print(f"PREVIEW {preview.operation}: {preview.source} -> {preview.destination}")
+                    return 0
+                result = execute_file_operation(preview, confirm=args.confirm)
+                print(f"Completed: {result}")
+                return 0
+            preview = preview_move(args.source, args.destination_directory)
+            if args.file_action == "move-preview":
+                print(f"PREVIEW {preview.operation}: {preview.source} -> {preview.destination}")
+                return 0
+            result = execute_file_operation(preview, confirm=args.confirm)
+            print(f"Completed: {result}")
+            return 0
         elif args.command == "temperature":
             result = celsius_to_fahrenheit(args.celsius)
         elif args.command == "age":
