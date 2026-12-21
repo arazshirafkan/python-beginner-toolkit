@@ -12,20 +12,38 @@ from python_toolkit.modules.general_tools.random_number import random_integer
 from python_toolkit.modules.math_tools.arithmetic import power, root
 from python_toolkit.modules.math_tools.calculator import calculate
 from python_toolkit.modules.math_tools.geometry import (
-    circle_area, circle_circumference, cuboid_surface_area, cuboid_volume,
-    cylinder_surface_area, cylinder_volume, rectangle_area, rectangle_perimeter,
-    sphere_surface_area, sphere_volume, square_area, square_perimeter, triangle_area,
+    circle_area,
+    circle_circumference,
+    cuboid_surface_area,
+    cuboid_volume,
+    cylinder_surface_area,
+    cylinder_volume,
+    rectangle_area,
+    rectangle_perimeter,
+    sphere_surface_area,
+    sphere_volume,
+    square_area,
+    square_perimeter,
+    triangle_area,
 )
-from python_toolkit.modules.math_tools.percentages import add_percentage, percentage_change, percentage_of
+from python_toolkit.modules.math_tools.percentages import (
+    add_percentage,
+    percentage_change,
+    percentage_of,
+)
 from python_toolkit.modules.math_tools.ratios import simplify_ratio, split_total
-from python_toolkit.modules.math_tools.statistics import mean, median, modes, standard_deviation, variance
+from python_toolkit.modules.math_tools.statistics import (
+    mean,
+    median,
+    modes,
+    standard_deviation,
+    variance,
+)
 
 
 TOOL_REGISTRY = create_default_registry()
 TOOL_REGISTRY.register(
-    __import__("python_toolkit.core.registry", fromlist=["ToolDefinition"]).ToolDefinition(
-        "math", "Math Toolkit", "Powers, percentages, ratios, statistics, and geometry."
-    )
+    ToolDefinition("math", "Math Toolkit", "Powers, percentages, ratios, statistics, and geometry.")
 )
 
 
@@ -52,15 +70,15 @@ def _build_parser() -> argparse.ArgumentParser:
 
     percent = subparsers.add_parser("percent", help="Percentage calculations.")
     percent_sub = percent.add_subparsers(dest="percent_action", required=True)
-    percent_of = percent_sub.add_parser("of", help="Calculate a percentage of a value.")
-    percent_of.add_argument("value", type=float)
-    percent_of.add_argument("rate", type=float)
-    percent_change = percent_sub.add_parser("change", help="Calculate percentage change.")
-    percent_change.add_argument("original", type=float)
-    percent_change.add_argument("new", type=float)
-    percent_add = percent_sub.add_parser("add", help="Increase a value by a percentage.")
-    percent_add.add_argument("value", type=float)
-    percent_add.add_argument("rate", type=float)
+    percent_of_parser = percent_sub.add_parser("of", help="Calculate a percentage of a value.")
+    percent_of_parser.add_argument("value", type=float)
+    percent_of_parser.add_argument("rate", type=float)
+    percent_change_parser = percent_sub.add_parser("change", help="Calculate percentage change.")
+    percent_change_parser.add_argument("original", type=float)
+    percent_change_parser.add_argument("new", type=float)
+    percent_add_parser = percent_sub.add_parser("add", help="Increase a value by a percentage.")
+    percent_add_parser.add_argument("value", type=float)
+    percent_add_parser.add_argument("rate", type=float)
 
     ratio = subparsers.add_parser("ratio", help="Simplify or split a ratio.")
     ratio_sub = ratio.add_subparsers(dest="ratio_action", required=True)
@@ -216,14 +234,17 @@ def main(argv: Sequence[str] | None = None) -> int:
                 else split_total(args.first, args.second, args.total)
             )
         elif args.command == "stats":
-            functions: dict[str, Callable[..., object]] = {
-                "mean": mean, "median": median, "mode": modes,
-                "variance": variance, "stddev": standard_deviation,
+            statistics_functions: dict[str, Callable[..., object]] = {
+                "mean": mean,
+                "median": median,
+                "mode": modes,
+                "variance": variance,
+                "stddev": standard_deviation,
             }
             if args.metric in {"variance", "stddev"}:
-                result = functions[args.metric](args.values, sample=args.sample)
+                result = statistics_functions[args.metric](args.values, sample=args.sample)
             else:
-                result = functions[args.metric](args.values)
+                result = statistics_functions[args.metric](args.values)
         elif args.command == "geometry":
             result = _geometry_result(args.shape, args.dimensions)
         elif args.command == "temperature":
