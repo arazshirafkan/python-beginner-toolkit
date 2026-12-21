@@ -412,15 +412,15 @@ def main(argv: Sequence[str] | None = None) -> int:
                 if info.is_directory:
                     report = inspect_directory(args.path, recursive=not args.shallow)
                     print(
-                        f"Directory: {report.path}\\nFiles: {report.file_count}\\n"
-                        f"Directories: {report.directory_count}\\n"
+                        f"Directory: {report.path}\nFiles: {report.file_count}\n"
+                        f"Directories: {report.directory_count}\n"
                         f"Total bytes: {report.total_size_bytes}"
                     )
                 else:
                     print(
-                        f"Path: {info.path}\\nFile: {info.is_file}\\n"
-                        f"Directory: {info.is_directory}\\nSymlink: {info.is_symlink}\\n"
-                        f"Size bytes: {info.size_bytes}\\nExtension: {info.suffix}"
+                        f"Path: {info.path}\nFile: {info.is_file}\n"
+                        f"Directory: {info.is_directory}\nSymlink: {info.is_symlink}\n"
+                        f"Size bytes: {info.size_bytes}\nExtension: {info.suffix}"
                     )
                 return 0
             if args.file_action == "search":
@@ -433,13 +433,13 @@ def main(argv: Sequence[str] | None = None) -> int:
                     recursive=not args.shallow,
                 )
                 for item in matches:
-                    print(f"{item.size_bytes}\\t{item.path}")
+                    print(f"{item.size_bytes}\t{item.path}")
                 print(f"Matches: {len(matches)}")
                 return 0
             if args.file_action == "duplicates":
                 groups = find_duplicates(args.path)
                 for group in groups:
-                    print(f"SHA-256: {group.sha256}\\nSize: {group.size_bytes}")
+                    print(f"SHA-256: {group.sha256}\nSize: {group.size_bytes}")
                     for item in group.paths:
                         print(f"  {item}")
                 if not groups:
@@ -448,14 +448,20 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.file_action in {"rename-preview", "rename"}:
                 preview = preview_rename(args.source, args.new_name)
                 if args.file_action == "rename-preview":
-                    print(f"PREVIEW {preview.operation}: {preview.source} -> {preview.destination}")
+                    print(
+                        f"PREVIEW {preview.operation}: "
+                        f"{preview.source} -> {preview.destination}"
+                    )
                     return 0
                 result = execute_file_operation(preview, confirm=args.confirm)
                 print(f"Completed: {result}")
                 return 0
             preview = preview_move(args.source, args.destination_directory)
             if args.file_action == "move-preview":
-                print(f"PREVIEW {preview.operation}: {preview.source} -> {preview.destination}")
+                print(
+                    f"PREVIEW {preview.operation}: "
+                    f"{preview.source} -> {preview.destination}"
+                )
                 return 0
             result = execute_file_operation(preview, confirm=args.confirm)
             print(f"Completed: {result}")
