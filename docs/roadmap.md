@@ -186,7 +186,8 @@ Assessment scope: this phase checks submitted answers, not arbitrary Python prog
 - [x] Verify successful wheel and source distribution installation in separate clean virtual environments; both CLI version and calculation smoke tests passed.
 - [x] Upload validated wheel and source archives as GitHub Actions artifact `17485227958`.
 - [x] Squash-merge PR #17 into `main`; merge commit: `69643f51c954257dc51d0ce3a83b49afcce23b7e`.
-- [ ] Create and verify the `v1.0.0` Git tag and GitHub Release.
+- [x] Add a manually triggered GitHub Actions release workflow that builds distributions, creates the `v1.0.0` tag, and attaches wheel/source archives.
+- [ ] Trigger the release workflow and verify the `v1.0.0` Git tag and GitHub Release.
 - [ ] Publish to PyPI only after package identity, ownership, and release credentials are safely configured.
 
 **CI evidence:** PR workflow run `50910543342` completed successfully with 10/10 jobs. The uploaded distribution artifact is retained until 2027-01-20.
