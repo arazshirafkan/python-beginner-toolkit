@@ -105,10 +105,18 @@ Implementation note: confirmed moves use exclusive hard-link creation followed b
 
 ## Phase 6 — System Toolkit
 
-- Read-only OS, CPU, memory, disk, and network diagnostics.
-- Standard-library implementation first; optional platform-specific data sources only where necessary.
-- Clear unsupported-platform behavior.
-- Acceptance: graceful behavior across Windows, Linux, and macOS CI.
+**Status: Implemented in PR #11; pending CI and merge.**
+
+- [x] Read-only operating-system and Python runtime information.
+- [x] CPU architecture, processor label, and logical-core count.
+- [x] RAM and swap totals/availability using platform-appropriate standard-library interfaces; unavailable metrics are reported as null.
+- [x] Disk usage for discovered mounted volumes, with inaccessible mounts skipped safely.
+- [x] Hostname and network interface names without probing, scanning, or changing the network.
+- [x] JSON and human-readable CLI output with section filtering.
+- [x] Graceful handling of unsupported or unavailable platform metrics.
+- [x] Unit and CLI integration tests; no third-party runtime dependencies.
+- [ ] Cross-platform CI acceptance and PR merge.
+
 
 ## Phase 7 — Python Learning Lab
 

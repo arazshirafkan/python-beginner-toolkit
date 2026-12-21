@@ -8,6 +8,7 @@ A cross-platform, terminal-first collection of beginner-friendly Python tools. T
 - Conversion Toolkit: offline temperature, length, mass, volume, area, speed, time, pressure, energy, and digital storage conversions
 - Text Toolkit: Unicode-aware statistics, normalization, search, replacement, comparison, strict JSON validation/formatting, and CSV inspection/column selection
 - File Toolkit: safe file/directory inspection, size reports, SHA-256 duplicate detection, filtered search, and preview-first rename/move
+- System Toolkit: read-only operating-system, CPU, memory, disk, and network diagnostics
 - Four-operation calculator
 - Celsius-to-Fahrenheit conversion
 - Age estimate from a birth year
@@ -47,6 +48,8 @@ python -m python_toolkit convert 1 km mi
 python -m python_toolkit convert 32 F C
 python -m python_toolkit units length
 python -m python_toolkit text stats "سلام دنیا Hello"
+python -m python_toolkit system
+python -m python_toolkit system --section memory --json
 python -m python_toolkit file inspect ./downloads
 python -m python_toolkit file search ./downloads --extension pdf --min-size 1024
 python -m python_toolkit file duplicates ./downloads
@@ -79,6 +82,7 @@ pytest
 - [Conversion Toolkit units and usage](docs/conversion-toolkit.md)
 - [Text Toolkit operations and usage](docs/text-toolkit.md)
 - [File Toolkit operations and safety](docs/file-toolkit.md)
+- [System Toolkit diagnostics](docs/system-toolkit.md)
 - [Project roadmap](docs/roadmap.md)
 - [Development setup](docs/development/setup.md)
 - [Contribution guidelines](CONTRIBUTING.md)

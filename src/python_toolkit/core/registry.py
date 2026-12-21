@@ -55,6 +55,13 @@ def create_default_registry() -> ToolRegistry:
     registry.register(ToolDefinition("random", "Random number", "Generate an integer in a range."))
     registry.register(
         ToolDefinition(
+            "system",
+            "System diagnostics",
+            "Read-only OS, CPU, memory, disk, and network information.",
+        )
+    )
+    registry.register(
+        ToolDefinition(
             "math",
             "Math Toolkit",
             "Powers, percentages, ratios, statistics, and geometry.",
