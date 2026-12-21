@@ -3,6 +3,7 @@
 import argparse
 import json
 from dataclasses import asdict
+from pprint import pprint
 from collections.abc import Callable, Sequence
 
 from python_toolkit.core.config import DEFAULT_CONFIG
@@ -483,7 +484,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.json:
                 print(json.dumps(selected, ensure_ascii=False, indent=2))
             else:
-                print(json.dumps(selected, ensure_ascii=False, indent=2))
+                pprint(selected, sort_dicts=False)
             return 0
         elif args.command == "temperature":
             result = celsius_to_fahrenheit(args.celsius)

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import platform
+import shutil
 import socket
 import sys
 from dataclasses import asdict, dataclass
@@ -75,7 +76,7 @@ def _linux_memory() -> MemoryInfo | None:
             parts = raw.split()
             if parts:
                 values[key] = int(parts[0]) * (1024 if len(parts) > 1 and parts[1] == "kB" else 1)
-    except (OSError, ValueError):
+    except (OSError, UnicodeError, ValueError):
         return None
     total = values.get("MemTotal")
     available = values.get("MemAvailable", values.get("MemFree"))
@@ -190,7 +191,7 @@ def collect_disk_info() -> tuple[DiskInfo, ...]:
     results: list[DiskInfo] = []
     for mountpoint in _mountpoints():
         try:
-            usage = __import__("shutil").disk_usage(mountpoint)
+            usage = shutil.disk_usage(mountpoint)
         except (OSError, ValueError):
             continue
         percent = usage.used / usage.total * 100 if usage.total else 0.0
