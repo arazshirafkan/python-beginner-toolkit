@@ -33,7 +33,7 @@ class ProgressStore:
     def __init__(self, database_path: str | Path) -> None:
         self.database_path = Path(database_path).expanduser()
         self.database_path.parent.mkdir(parents=True, exist_ok=True)
-        if self.database_path.exists() and self.database_path.is_symlink():
+        if self.database_path.is_symlink():
             raise ValidationError("The database path must not be a symbolic link.")
         self._migrate()
 
@@ -266,11 +266,15 @@ def _validate_export(payload: Any) -> tuple[list[dict[str, Any]], dict[str, Any]
         attempts = row.get("attempts")
         score = row.get("best_score_percent")
         completed = row.get("completed")
-        if lesson_id not in _LESSON_IDS or lesson_id in seen:
+        if not isinstance(lesson_id, str) or lesson_id not in _LESSON_IDS:
+            raise ValidationError("Export contains an unknown or duplicate lesson ID.")
+        if lesson_id in seen:
             raise ValidationError("Export contains an unknown or duplicate lesson ID.")
         if type(attempts) is not int or not 0 <= attempts <= 1_000_000:
             raise ValidationError("Progress attempts must be an integer from 0 to 1,000,000.")
-        if type(score) not in (int, float) or not 0 <= score <= 100:
+        if isinstance(score, bool) or not isinstance(score, (int, float)):
+            raise ValidationError("Best score must be a number from 0 to 100.")
+        if not 0 <= score <= 100:
             raise ValidationError("Best score must be a number from 0 to 100.")
         if type(completed) is not bool:
             raise ValidationError("Progress completion must be a Boolean.")
