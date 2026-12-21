@@ -71,6 +71,7 @@ python -m python_toolkit age 2000
 python -m python_toolkit random 1 10
 python -m python_toolkit tools
 python -m python_toolkit tools --search memory
+python -m python_toolkit tools --search memory
 python -m python_toolkit --version
 ~~~
 
