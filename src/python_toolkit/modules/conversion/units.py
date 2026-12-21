@@ -19,7 +19,9 @@ class UnitDefinition:
 
 UNIT_DEFINITIONS: tuple[UnitDefinition, ...] = (
     UnitDefinition("temperature", "Celsius", "C", 1.0, 273.15, ("celsius", "°c")),
-    UnitDefinition("temperature", "Fahrenheit", "F", 5 / 9, 255.3722222222222, ("fahrenheit", "°f")),
+    UnitDefinition(
+        "temperature", "Fahrenheit", "F", 5 / 9, 255.3722222222222, ("fahrenheit", "°f")
+    ),
     UnitDefinition("temperature", "Kelvin", "K", 1.0, 0.0, ("kelvin",)),
     UnitDefinition("length", "Millimetre", "mm", 0.001, aliases=("millimeter", "millimeters")),
     UnitDefinition("length", "Centimetre", "cm", 0.01, aliases=("centimeter", "centimeters")),
@@ -42,10 +44,18 @@ UNIT_DEFINITIONS: tuple[UnitDefinition, ...] = (
     UnitDefinition("volume", "US tablespoon", "tbsp", 0.00001478676478125, aliases=("tablespoon",)),
     UnitDefinition("volume", "US cup", "cup", 0.0002365882365, aliases=("cups",)),
     UnitDefinition("volume", "US gallon", "gal", 0.003785411784, aliases=("gallon", "gallons")),
-    UnitDefinition("area", "Square millimetre", "mm2", 0.000001, aliases=("mm²", "square_millimetre")),
-    UnitDefinition("area", "Square centimetre", "cm2", 0.0001, aliases=("cm²", "square_centimetre")),
-    UnitDefinition("area", "Square metre", "m2", 1.0, aliases=("m²", "square_meter", "square_metre")),
-    UnitDefinition("area", "Square kilometre", "km2", 1_000_000.0, aliases=("km²", "square_kilometre")),
+    UnitDefinition(
+        "area", "Square millimetre", "mm2", 0.000001, aliases=("mm²", "square_millimetre")
+    ),
+    UnitDefinition(
+        "area", "Square centimetre", "cm2", 0.0001, aliases=("cm²", "square_centimetre")
+    ),
+    UnitDefinition(
+        "area", "Square metre", "m2", 1.0, aliases=("m²", "square_meter", "square_metre")
+    ),
+    UnitDefinition(
+        "area", "Square kilometre", "km2", 1_000_000.0, aliases=("km²", "square_kilometre")
+    ),
     UnitDefinition("area", "Hectare", "ha", 10_000.0, aliases=("hectares",)),
     UnitDefinition("area", "Acre", "acre", 4046.8564224, aliases=("acres",)),
     UnitDefinition("area", "Square foot", "ft2", 0.09290304, aliases=("ft²", "square_feet")),
