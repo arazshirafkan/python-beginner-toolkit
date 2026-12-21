@@ -174,7 +174,7 @@ Assessment scope: this phase checks submitted answers, not arbitrary Python prog
 
 ## Phase 10 — Version 1.0 release
 
-**Status: Release preparation merged to `main`; GitHub tag and Release publication remain pending.**
+**Status: Release preparation and automated publishing workflow merged to `main`; the manual `v1.0.0` publication trigger remains pending.**
 
 - [x] Complete installation, quick-start, and documentation index.
 - [x] Confirm MIT license and repository license metadata.
@@ -192,7 +192,9 @@ Assessment scope: this phase checks submitted answers, not arbitrary Python prog
 
 **CI evidence:** PR workflow run `50910543342` completed successfully with 10/10 jobs. The uploaded distribution artifact is retained until 2027-01-20.
 
-**Acceptance:** package preparation and clean-artifact installation are verified. The public GitHub release acceptance remains open until the `v1.0.0` tag and GitHub Release are created and verified. PyPI publication is a separate optional distribution step and is not attempted without the required account configuration.
+**Additional merge evidence:** PR #18 was squash-merged into `main`; merge commit: `2fe44cb362acac477d9b8d29aba022356d97c777`. Its CI run `50911242855` completed successfully with 10/10 jobs.
+
+**Acceptance:** package preparation, clean-artifact installation, and the repeatable release workflow are verified. Public release acceptance remains open until the manual workflow run creates and verifies the `v1.0.0` tag and GitHub Release. PyPI publication is a separate optional distribution step and is not attempted without the required account configuration.
 
 ## Delivery rules
 
