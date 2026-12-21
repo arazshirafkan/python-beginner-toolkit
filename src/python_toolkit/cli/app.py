@@ -1,6 +1,8 @@
 """Command-line interface and interactive menu."""
 
 import argparse
+import json
+from dataclasses import asdict
 from collections.abc import Callable, Sequence
 
 from python_toolkit.core.config import DEFAULT_CONFIG
@@ -36,6 +38,7 @@ from python_toolkit.modules.math_tools.percentages import (
 from python_toolkit.modules.math_tools.ratios import simplify_ratio, split_total
 from python_toolkit.modules.text_tools.csv_tools import inspect_csv, select_csv_columns
 from python_toolkit.modules.text_tools.json_tools import format_json, validate_json
+from python_toolkit.modules.system_tools.system import collect_system_report
 from python_toolkit.modules.file_tools.files import (
     execute_file_operation,
     find_duplicates,
@@ -214,6 +217,10 @@ def _build_parser() -> argparse.ArgumentParser:
         if action == "move":
             command.add_argument("--confirm", action="store_true")
 
+    system = subparsers.add_parser("system", help="Show read-only system diagnostics.")
+    system.add_argument("--section", choices=("all", "os", "cpu", "memory", "disk", "network"), default="all")
+    system.add_argument("--json", action="store_true", help="Print machine-readable JSON.")
+
     subparsers.add_parser("tools", help="List all registered tools.")
     return parser
 
@@ -276,6 +283,7 @@ def _run_interactive() -> int:
         "age": _interactive_age,
         "random": _interactive_random,
         "math": _interactive_math,
+        "system": lambda: print(collect_system_report()),
     }
     tools = TOOL_REGISTRY.list_tools()
     while True:
@@ -465,6 +473,17 @@ def main(argv: Sequence[str] | None = None) -> int:
                 return 0
             operation_result = execute_file_operation(preview, confirm=args.confirm)
             print(f"Completed: {operation_result}")
+            return 0
+        elif args.command == "system":
+            report = collect_system_report()
+            if args.section == "all":
+                selected = asdict(report)
+            else:
+                selected = asdict(report)[args.section]
+            if args.json:
+                print(json.dumps(selected, ensure_ascii=False, indent=2))
+            else:
+                print(json.dumps(selected, ensure_ascii=False, indent=2))
             return 0
         elif args.command == "temperature":
             result = celsius_to_fahrenheit(args.celsius)
