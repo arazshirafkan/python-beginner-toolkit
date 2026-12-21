@@ -530,9 +530,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             assessment = assess_answers(lesson.id, answers)
             print(f"Score: {assessment.score_percent:.1f}%")
             print(f"Correct: {assessment.correct_count}/{assessment.total_count}")
-            for item in assessment.items:
-                status = "correct" if item.is_correct else "incorrect"
-                print(f"- {item.exercise_id}: {status}")
+            for assessment_item in assessment.items:
+                status = "correct" if assessment_item.is_correct else "incorrect"
+                print(f"- {assessment_item.exercise_id}: {status}")
             print("Lesson completed." if assessment.passed else "Review the lesson and try again.")
             return 0
         elif args.command == "temperature":
