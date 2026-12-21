@@ -6,6 +6,8 @@ import json
 import os
 import sqlite3
 import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -44,8 +46,17 @@ class ProgressStore:
         connection.execute("PRAGMA busy_timeout = 10000")
         return connection
 
+    @contextmanager
+    def _session(self) -> Iterator[sqlite3.Connection]:
+        connection = self._connect()
+        try:
+            with connection:
+                yield connection
+        finally:
+            connection.close()
+
     def _migrate(self) -> None:
-        with self._connect() as connection:
+        with self._session() as connection:
             version = int(connection.execute("PRAGMA user_version").fetchone()[0])
             if version > 1:
                 raise ValidationError(
@@ -85,7 +96,7 @@ class ProgressStore:
                 )
 
     def load_progress(self) -> LearningProgress:
-        with self._connect() as connection:
+        with self._session() as connection:
             rows = connection.execute(
                 "SELECT lesson_id, attempts, best_score_percent, completed "
                 "FROM learning_progress"
@@ -112,7 +123,7 @@ class ProgressStore:
         score = float(result.score_percent)
         if not 0 <= score <= 100:
             raise ValidationError("Assessment score must be between 0 and 100.")
-        with self._connect() as connection:
+        with self._session() as connection:
             connection.execute("BEGIN IMMEDIATE")
             connection.execute(
                 """
@@ -145,7 +156,7 @@ class ProgressStore:
         return self.load_progress()
 
     def get_settings(self) -> dict[str, Any]:
-        with self._connect() as connection:
+        with self._session() as connection:
             rows = connection.execute("SELECT key, value_json FROM settings").fetchall()
         return {row["key"]: json.loads(row["value_json"]) for row in rows}
 
@@ -158,7 +169,7 @@ class ProgressStore:
             raise ValidationError("Setting values must be finite JSON-compatible data.") from error
         if len(encoded.encode("utf-8")) > MAX_SETTING_BYTES:
             raise ValidationError("Setting value exceeds the 16 KiB limit.")
-        with self._connect() as connection:
+        with self._session() as connection:
             connection.execute(
                 "INSERT INTO settings(key, value_json) VALUES (?, ?) "
                 "ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json",
@@ -214,7 +225,7 @@ class ProgressStore:
         except (OSError, UnicodeError, json.JSONDecodeError) as error:
             raise ValidationError("Import file must contain valid UTF-8 JSON.") from error
         progress_rows, settings = _validate_export(payload)
-        with self._connect() as connection:
+        with self._session() as connection:
             connection.execute("BEGIN IMMEDIATE")
             if replace:
                 connection.execute("DELETE FROM learning_attempts")
