@@ -264,7 +264,10 @@ def _build_parser() -> argparse.ArgumentParser:
         "--answers", required=True, help="JSON object mapping exercise IDs to answers."
     )
 
-    subparsers.add_parser("tools", help="List all registered tools.")
+    tools_parser = subparsers.add_parser("tools", help="Search or list registered tools.")
+    tools_parser.add_argument(
+        "--search", help="Filter tools by keyword in their key, name, or description."
+    )
     return parser
 
 
@@ -624,7 +627,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         elif args.command == "random":
             result = random_integer(args.start, args.end)
         elif args.command == "tools":
-            for tool in TOOL_REGISTRY.list_tools():
+            tools = TOOL_REGISTRY.list_tools()
+            if args.search:
+                query = args.search.casefold()
+                tools = tuple(
+                    tool
+                    for tool in tools
+                    if query in tool.key.casefold()
+                    or query in tool.name.casefold()
+                    or query in tool.description.casefold()
+                )
+            if not tools:
+                print("No matching tools found.")
+                return 0
+            for tool in tools:
                 print(f"{tool.key}: {tool.name} - {tool.description}")
             return 0
         else:
