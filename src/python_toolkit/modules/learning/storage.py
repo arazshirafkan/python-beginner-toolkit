@@ -7,6 +7,7 @@ import math
 import os
 import sqlite3
 import tempfile
+import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -19,7 +20,7 @@ from python_toolkit.modules.learning.learning import (
     LessonProgress,
 )
 
-EXPORT_VERSION = 1
+EXPORT_VERSION = 2
 MAX_EXPORT_BYTES = 1_000_000
 MAX_SETTING_BYTES = 16_384
 _LESSON_IDS = {lesson.id for lesson in LESSONS}
@@ -77,6 +78,7 @@ class ProgressStore:
                     );
                     CREATE TABLE learning_attempts (
                         id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        attempt_uid TEXT NOT NULL UNIQUE,
                         lesson_id TEXT NOT NULL REFERENCES learning_progress(lesson_id)
                             ON DELETE CASCADE,
                         score_percent REAL NOT NULL
@@ -144,10 +146,11 @@ class ProgressStore:
             connection.execute(
                 """
                 INSERT INTO learning_attempts
-                    (lesson_id, score_percent, correct_count, total_count, passed)
-                VALUES (?, ?, ?, ?, ?)
+                    (attempt_uid, lesson_id, score_percent, correct_count, total_count, passed)
+                VALUES (?, ?, ?, ?, ?, ?)
                 """,
                 (
+                    uuid.uuid4().hex,
                     result.lesson_id,
                     score,
                     result.correct_count,
@@ -185,6 +188,11 @@ class ProgressStore:
         if target.exists() and not overwrite:
             raise ValidationError("Export destination already exists; use --overwrite.")
         progress = self.load_progress()
+        with self._session() as connection:
+            attempt_rows = connection.execute(
+                "SELECT attempt_uid, lesson_id, score_percent, correct_count, "
+                "total_count, passed, created_at FROM learning_attempts ORDER BY id"
+            ).fetchall()
         payload = {
             "schema_version": EXPORT_VERSION,
             "progress": [
@@ -195,6 +203,18 @@ class ProgressStore:
                     "completed": item.completed,
                 }
                 for item in progress.lessons
+            ],
+            "attempts": [
+                {
+                    "attempt_uid": row["attempt_uid"],
+                    "lesson_id": row["lesson_id"],
+                    "score_percent": row["score_percent"],
+                    "correct_count": row["correct_count"],
+                    "total_count": row["total_count"],
+                    "passed": bool(row["passed"]),
+                    "created_at": row["created_at"],
+                }
+                for row in attempt_rows
             ],
             "settings": self.get_settings(),
         }
@@ -241,7 +261,7 @@ class ProgressStore:
             payload = json.loads(raw_payload)
         except (OSError, UnicodeError, json.JSONDecodeError) as error:
             raise ValidationError("Import file must contain valid UTF-8 JSON.") from error
-        progress_rows, settings = _validate_export(payload)
+        progress_rows, attempt_rows, settings = _validate_export(payload)
         with self._session() as connection:
             connection.execute("BEGIN IMMEDIATE")
             if replace:
@@ -266,7 +286,72 @@ class ProgressStore:
                         int(item["completed"]),
                     ),
                 )
-            for key, value in settings.items():
+            for item in attempt_rows:
+                connection.execute(
+                    """
+                    INSERT OR IGNORE INTO learning_attempts
+                        (attempt_uid, lesson_id, score_percent, correct_count,
+                         total_count, passed, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        item["attempt_uid"], item["lesson_id"], item["score_percent"],
+                        item["correct_count"], item["total_count"], int(item["passed"]),
+                        item["created_at"],
+                    ),
+                )
+            validated_attempts: list[dict[str, Any]] = []
+    attempt_ids: set[str] = set()
+    for attempt in attempts:
+        if not isinstance(attempt, dict):
+            raise ValidationError("Each attempt entry must be an object.")
+        attempt_uid = attempt.get("attempt_uid")
+        lesson_id = attempt.get("lesson_id")
+        score = attempt.get("score_percent")
+        correct_count = attempt.get("correct_count")
+        total_count = attempt.get("total_count")
+        passed = attempt.get("passed")
+        created_at = attempt.get("created_at")
+        if (
+            not isinstance(attempt_uid, str)
+            or len(attempt_uid) != 32
+            or any(character not in "0123456789abcdef" for character in attempt_uid)
+            or attempt_uid in attempt_ids
+        ):
+            raise ValidationError("Export contains an invalid or duplicate attempt ID.")
+        if not isinstance(lesson_id, str) or lesson_id not in seen:
+            raise ValidationError("Attempt references a lesson without progress.")
+        if (
+            isinstance(score, bool)
+            or not isinstance(score, (int, float))
+            or not math.isfinite(float(score))
+            or not 0 <= score <= 100
+        ):
+            raise ValidationError("Attempt score must be a finite number from 0 to 100.")
+        if (
+            type(correct_count) is not int
+            or type(total_count) is not int
+            or total_count <= 0
+            or not 0 <= correct_count <= total_count
+        ):
+            raise ValidationError("Attempt answer counts are invalid.")
+        if type(passed) is not bool or passed != (correct_count == total_count):
+            raise ValidationError("Attempt completion flag is inconsistent with its score.")
+        if not isinstance(created_at, str) or len(created_at) > 32:
+            raise ValidationError("Attempt timestamp is invalid.")
+        attempt_ids.add(attempt_uid)
+        validated_attempts.append(
+            {
+                "attempt_uid": attempt_uid,
+                "lesson_id": lesson_id,
+                "score_percent": float(score),
+                "correct_count": correct_count,
+                "total_count": total_count,
+                "passed": passed,
+                "created_at": created_at,
+            }
+        )
+    for key, value in settings.items():
                 encoded = json.dumps(value, ensure_ascii=False, allow_nan=False)
                 connection.execute(
                     "INSERT INTO settings(key, value_json) VALUES (?, ?) "
@@ -276,7 +361,9 @@ class ProgressStore:
         return self.load_progress()
 
 
-def _validate_export(payload: Any) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+def _validate_export(
+    payload: Any,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
     if (
         not isinstance(payload, dict)
         or type(payload.get("schema_version")) is not int
@@ -284,9 +371,12 @@ def _validate_export(payload: Any) -> tuple[list[dict[str, Any]], dict[str, Any]
     ):
         raise ValidationError("Unsupported or invalid export schema version.")
     rows = payload.get("progress")
+    attempts = payload.get("attempts")
     settings = payload.get("settings")
     if not isinstance(rows, list) or len(rows) > len(LESSONS):
         raise ValidationError("Export progress must be a bounded list.")
+    if not isinstance(attempts, list) or len(attempts) > 10_000:
+        raise ValidationError("Export attempts must be a bounded list of at most 10,000 entries.")
     if not isinstance(settings, dict) or len(settings) > 100:
         raise ValidationError("Export settings must be an object with at most 100 entries.")
     validated: list[dict[str, Any]] = []
@@ -328,4 +418,4 @@ def _validate_export(payload: Any) -> tuple[list[dict[str, Any]], dict[str, Any]
             raise ValidationError("Export settings must contain finite JSON data.") from error
         if len(encoded.encode("utf-8")) > MAX_SETTING_BYTES:
             raise ValidationError("An exported setting exceeds the 16 KiB limit.")
-    return validated, settings
+    return validated, validated_attempts, settings
