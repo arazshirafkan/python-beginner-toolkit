@@ -480,11 +480,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"Completed: {operation_result}")
             return 0
         elif args.command == "system":
-            report = collect_system_report()
+            system_report = collect_system_report()
             if args.section == "all":
-                selected = asdict(report)
+                selected = asdict(system_report)
             else:
-                selected = asdict(report)[args.section]
+                selected = asdict(system_report)[args.section]
             if args.json:
                 print(json.dumps(selected, ensure_ascii=False, indent=2))
             else:

@@ -111,9 +111,12 @@ def _windows_memory() -> MemoryInfo | None:
                 ("ullAvailExtendedVirtual", ctypes.c_ulonglong),
             ]
 
+        windll = getattr(ctypes, "windll", None)
+        if windll is None:
+            return None
         status = MemoryStatus()
         status.dwLength = ctypes.sizeof(MemoryStatus)
-        if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+        if not windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
             return None
         total = int(status.ullTotalPhys)
         available = int(status.ullAvailPhys)
@@ -163,7 +166,11 @@ def _mountpoints() -> tuple[str, ...]:
         try:
             import ctypes
 
-            mask = int(ctypes.windll.kernel32.GetLogicalDrives())
+            windll = getattr(ctypes, "windll", None)
+            if windll is not None:
+                mask = int(windll.kernel32.GetLogicalDrives())
+            else:
+                mask = 0
             for index in range(26):
                 if mask & (1 << index):
                     candidates.add(f"{chr(65 + index)}:\\")
