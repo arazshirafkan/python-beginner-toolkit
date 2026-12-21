@@ -36,7 +36,7 @@ def rectangle_perimeter(length: float, width: float) -> float:
 
 def circle_area(radius: float) -> float:
     """Return the area of a circle."""
-    return _result(math.pi * _positive(radius, "radius") ** 2)
+    value = _positive(radius, "radius")\n    return _result(math.pi * value * value)
 
 
 def circle_circumference(radius: float) -> float:
@@ -68,17 +68,17 @@ def cuboid_surface_area(length: float, width: float, height: float) -> float:
 
 def sphere_volume(radius: float) -> float:
     """Return sphere volume."""
-    return _result(4 * math.pi * _positive(radius, "radius") ** 3 / 3)
+    value = _positive(radius, "radius")\n    return _result(4 * math.pi * value * value * value / 3)
 
 
 def sphere_surface_area(radius: float) -> float:
     """Return sphere surface area."""
-    return _result(4 * math.pi * _positive(radius, "radius") ** 2)
+    value = _positive(radius, "radius")\n    return _result(4 * math.pi * value * value)
 
 
 def cylinder_volume(radius: float, height: float) -> float:
     """Return cylinder volume."""
-    return _result(math.pi * _positive(radius, "radius") ** 2 * _positive(height, "height"))
+    r, h = _positive(radius, "radius"), _positive(height, "height")\n    return _result(math.pi * r * r * h)
 
 
 def cylinder_surface_area(radius: float, height: float) -> float:
