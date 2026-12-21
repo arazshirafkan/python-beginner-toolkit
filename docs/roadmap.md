@@ -105,7 +105,7 @@ Implementation note: confirmed moves use exclusive hard-link creation followed b
 
 ## Phase 6 — System Toolkit
 
-**Status: Implemented in PR #11; pending CI and merge.**
+**Status: Complete. PR #11 was squash-merged after all 9 CI jobs passed.**
 
 - [x] Read-only operating-system and Python runtime information.
 - [x] CPU architecture, processor label, and logical-core count.
@@ -115,7 +115,7 @@ Implementation note: confirmed moves use exclusive hard-link creation followed b
 - [x] JSON and human-readable CLI output with section filtering.
 - [x] Graceful handling of unsupported or unavailable platform metrics.
 - [x] Unit and CLI integration tests; no third-party runtime dependencies.
-- [ ] Cross-platform CI acceptance and PR merge.
+- [x] Cross-platform CI acceptance and PR merge (Ubuntu and Windows, Python 3.11–3.14; macOS Intel, Python 3.11).
 
 
 ## Phase 7 — Python Learning Lab
