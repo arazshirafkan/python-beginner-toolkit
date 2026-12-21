@@ -55,6 +55,13 @@ def create_default_registry() -> ToolRegistry:
     registry.register(ToolDefinition("random", "Random number", "Generate an integer in a range."))
     registry.register(
         ToolDefinition(
+            "learn",
+            "Python Learning Lab",
+            "Structured lessons, practice exercises, and safe answer assessment.",
+        )
+    )
+    registry.register(
+        ToolDefinition(
             "system",
             "System diagnostics",
             "Read-only OS, CPU, memory, disk, and network information.",

@@ -9,6 +9,7 @@ A cross-platform, terminal-first collection of beginner-friendly Python tools. T
 - Text Toolkit: Unicode-aware statistics, normalization, search, replacement, comparison, strict JSON validation/formatting, and CSV inspection/column selection
 - File Toolkit: safe file/directory inspection, size reports, SHA-256 duplicate detection, filtered search, and preview-first rename/move
 - System Toolkit: read-only operating-system, CPU, memory, disk, and network diagnostics
+- Python Learning Lab: structured beginner-to-intermediate lessons, exercises, quizzes, and safe answer checking
 - Four-operation calculator
 - Celsius-to-Fahrenheit conversion
 - Age estimate from a birth year
@@ -48,6 +49,9 @@ python -m python_toolkit convert 1 km mi
 python -m python_toolkit convert 32 F C
 python -m python_toolkit units length
 python -m python_toolkit text stats "سلام دنیا Hello"
+python -m python_toolkit learn list
+python -m python_toolkit learn lesson basics
+python -m python_toolkit learn quiz basics --answers '{"basics-1":"b","basics-2":"#"}'
 python -m python_toolkit system
 python -m python_toolkit system --section memory --json
 python -m python_toolkit file inspect ./downloads
@@ -83,6 +87,7 @@ pytest
 - [Text Toolkit operations and usage](docs/text-toolkit.md)
 - [File Toolkit operations and safety](docs/file-toolkit.md)
 - [System Toolkit diagnostics](docs/system-toolkit.md)
+- [Python Learning Lab curriculum and usage](docs/python-learning-lab.md)
 - [Project roadmap](docs/roadmap.md)
 - [Development setup](docs/development/setup.md)
 - [Contribution guidelines](CONTRIBUTING.md)

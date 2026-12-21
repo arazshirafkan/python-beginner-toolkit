@@ -40,6 +40,7 @@ from python_toolkit.modules.math_tools.ratios import simplify_ratio, split_total
 from python_toolkit.modules.text_tools.csv_tools import inspect_csv, select_csv_columns
 from python_toolkit.modules.text_tools.json_tools import format_json, validate_json
 from python_toolkit.modules.system_tools.system import collect_system_report
+from python_toolkit.modules.learning.learning import assess_answers, get_lesson, list_lessons
 from python_toolkit.modules.file_tools.files import (
     execute_file_operation,
     find_duplicates,
@@ -225,6 +226,19 @@ def _build_parser() -> argparse.ArgumentParser:
         default="all",
     )
     system.add_argument("--json", action="store_true", help="Print machine-readable JSON.")
+
+    learn = subparsers.add_parser("learn", help="Explore structured Python lessons and quizzes.")
+    learn_sub = learn.add_subparsers(dest="learn_action", required=True)
+    learn_sub.add_parser("list", help="List the learning curriculum.")
+    lesson_parser = learn_sub.add_parser("lesson", help="Read a lesson and its exercises.")
+    lesson_parser.add_argument("lesson_id")
+    quiz_parser = learn_sub.add_parser(
+        "quiz", help="Check answers without executing submitted code."
+    )
+    quiz_parser.add_argument("lesson_id")
+    quiz_parser.add_argument(
+        "--answers", required=True, help="JSON object mapping exercise IDs to answers."
+    )
 
     subparsers.add_parser("tools", help="List all registered tools.")
     return parser
@@ -489,6 +503,37 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(json.dumps(selected, ensure_ascii=False, indent=2))
             else:
                 pprint(selected, sort_dicts=False)
+            return 0
+        elif args.command == "learn":
+            if args.learn_action == "list":
+                for lesson in list_lessons():
+                    print(f"{lesson.id}: {lesson.title} [{lesson.level}]")
+                    print(f"  {lesson.summary}")
+                return 0
+            lesson = get_lesson(args.lesson_id)
+            if args.learn_action == "lesson":
+                print(f"{lesson.title} ({lesson.level})")
+                print(f"\n{lesson.summary}\n")
+                for index, section in enumerate(lesson.sections, start=1):
+                    print(f"{index}. {section.heading}")
+                    print(f"   {section.content}")
+                print("\nExercises:")
+                for exercise in lesson.exercises:
+                    print(f"- {exercise.id}: {exercise.prompt}")
+                    for choice_key, choice_text in exercise.choices:
+                        print(f"    {choice_key}) {choice_text}")
+                return 0
+            try:
+                answers = json.loads(args.answers)
+            except json.JSONDecodeError as error:
+                raise ValidationError("Answers must be a valid JSON object.") from error
+            assessment = assess_answers(lesson.id, answers)
+            print(f"Score: {assessment.score_percent:.1f}%")
+            print(f"Correct: {assessment.correct_count}/{assessment.total_count}")
+            for assessment_item in assessment.items:
+                status = "correct" if assessment_item.is_correct else "incorrect"
+                print(f"- {assessment_item.exercise_id}: {status}")
+            print("Lesson completed." if assessment.passed else "Review the lesson and try again.")
             return 0
         elif args.command == "temperature":
             result = celsius_to_fahrenheit(args.celsius)
