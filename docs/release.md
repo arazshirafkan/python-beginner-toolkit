@@ -15,4 +15,4 @@ The workflow is currently restricted to `v1.0.0` so it cannot accidentally publi
 
 ## PyPI
 
-PyPI publication is deliberately separate. Before publishing there, configure a trusted publisher for this repository and workflow in the package's PyPI project settings, or use a properly scoped publishing credential stored in GitHub Actions. Do not commit credentials or paste them into workflow files. After ownership and trusted-publisher configuration are verified, add a separate PyPI publishing job and test it against TestPyPI first.
+PyPI publication is a separate, manually triggered workflow and uses Trusted Publishing (GitHub Actions OIDC), not long-lived API tokens. Follow [the PyPI publishing guide](pypi-publishing.md) to verify package-name ownership, configure TestPyPI and PyPI trusted publishers, create protected GitHub environments, test on TestPyPI, and then publish to PyPI.
