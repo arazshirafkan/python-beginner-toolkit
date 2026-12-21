@@ -203,12 +203,11 @@ class ProgressStore:
             raise ValidationError("Setting keys must contain 1 to 80 characters.")
         try:
             encoded = json.dumps(value, ensure_ascii=False, allow_nan=False)
-        except (TypeError, ValueError, RecursionError) as error:
+        except (TypeError, ValueError) as error:
             raise ValidationError("Setting values must be finite JSON-compatible data.") from error
         if len(encoded.encode("utf-8")) > MAX_SETTING_BYTES:
             raise ValidationError("Setting value exceeds the 16 KiB limit.")
         with self._session() as connection:
-            connection.execute("BEGIN IMMEDIATE")
             setting_count = int(connection.execute(
                 "SELECT COUNT(*) FROM settings"
             ).fetchone()[0])
@@ -383,7 +382,9 @@ class ProgressStore:
                         item["created_at"],
                     )
                     if existing_values != incoming_values:
-                        raise ValidationError("An imported attempt ID conflicts with stored history.")
+                        raise ValidationError(
+                            "An imported attempt ID conflicts with stored history."
+                        )
                     continue
                 connection.execute(
                     """
