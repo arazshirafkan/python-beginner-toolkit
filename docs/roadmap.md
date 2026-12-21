@@ -174,7 +174,7 @@ Assessment scope: this phase checks submitted answers, not arbitrary Python prog
 
 ## Phase 10 — Version 1.0 release
 
-**Status: In progress on `release/1.0.0`; completion requires merged CI evidence and a published GitHub release/tag.**
+**Status: Release preparation merged to `main`; GitHub tag and Release publication remain pending.**
 
 - [x] Complete installation, quick-start, and documentation index.
 - [x] Confirm MIT license and repository license metadata.
@@ -182,12 +182,16 @@ Assessment scope: this phase checks submitted answers, not arbitrary Python prog
 - [x] Keep CLI `--version` tied to the same version source and update its integration test.
 - [x] Add a user-facing changelog for the stable release.
 - [x] Configure CI to build, validate, install, and smoke-test wheel and source distributions.
-- [ ] Verify all cross-platform CI jobs and release artifacts on the PR.
-- [ ] Merge the release preparation to `main`.
+- [x] Verify all 10 CI jobs on PR #17, including Ubuntu/Windows Python 3.11–3.14, macOS Intel Python 3.11, and the security/build/artifact job.
+- [x] Verify successful wheel and source distribution installation in separate clean virtual environments; both CLI version and calculation smoke tests passed.
+- [x] Upload validated wheel and source archives as GitHub Actions artifact `17485227958`.
+- [x] Squash-merge PR #17 into `main`; merge commit: `69643f51c954257dc51d0ce3a83b49afcce23b7e`.
 - [ ] Create and verify the `v1.0.0` Git tag and GitHub Release.
 - [ ] Publish to PyPI only after package identity, ownership, and release credentials are safely configured.
 
-**Acceptance:** a clean environment can install both built distributions and run the documented CLI commands; release notes, tag, and artifacts point to the same commit and version.
+**CI evidence:** PR workflow run `50910543342` completed successfully with 10/10 jobs. The uploaded distribution artifact is retained until 2027-01-20.
+
+**Acceptance:** package preparation and clean-artifact installation are verified. The public GitHub release acceptance remains open until the `v1.0.0` tag and GitHub Release are created and verified. PyPI publication is a separate optional distribution step and is not attempted without the required account configuration.
 
 ## Delivery rules
 
