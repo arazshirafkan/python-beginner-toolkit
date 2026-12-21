@@ -4,15 +4,29 @@ import argparse
 from collections.abc import Callable, Sequence
 
 from python_toolkit.core.config import DEFAULT_CONFIG
-from python_toolkit.core.errors import ToolkitError
+from python_toolkit.core.errors import ToolkitError, ValidationError
 from python_toolkit.core.registry import create_default_registry
 from python_toolkit.modules.conversion.temperature import celsius_to_fahrenheit
 from python_toolkit.modules.general_tools.age import estimate_age
 from python_toolkit.modules.general_tools.random_number import random_integer
+from python_toolkit.modules.math_tools.arithmetic import power, root
 from python_toolkit.modules.math_tools.calculator import calculate
+from python_toolkit.modules.math_tools.geometry import (
+    circle_area, circle_circumference, cuboid_surface_area, cuboid_volume,
+    cylinder_surface_area, cylinder_volume, rectangle_area, rectangle_perimeter,
+    sphere_surface_area, sphere_volume, square_area, square_perimeter, triangle_area,
+)
+from python_toolkit.modules.math_tools.percentages import add_percentage, percentage_change, percentage_of
+from python_toolkit.modules.math_tools.ratios import simplify_ratio, split_total
+from python_toolkit.modules.math_tools.statistics import mean, median, modes, standard_deviation, variance
 
 
 TOOL_REGISTRY = create_default_registry()
+TOOL_REGISTRY.register(
+    __import__("python_toolkit.core.registry", fromlist=["ToolDefinition"]).ToolDefinition(
+        "math", "Math Toolkit", "Powers, percentages, ratios, statistics, and geometry."
+    )
+)
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -20,11 +34,7 @@ def _build_parser() -> argparse.ArgumentParser:
         prog=DEFAULT_CONFIG.command_name,
         description=DEFAULT_CONFIG.description,
     )
-    parser.add_argument(
-        "--version",
-        action="version",
-        version=f"%(prog)s {DEFAULT_CONFIG.version}",
-    )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {DEFAULT_CONFIG.version}")
     subparsers = parser.add_subparsers(dest="command")
 
     calc = subparsers.add_parser("calc", help="Calculate an arithmetic operation.")
@@ -32,20 +42,84 @@ def _build_parser() -> argparse.ArgumentParser:
     calc.add_argument("operator", choices=("+", "-", "*", "/"))
     calc.add_argument("second", type=float)
 
-    temperature = subparsers.add_parser(
-        "temperature", help="Convert Celsius to Fahrenheit."
-    )
-    temperature.add_argument("celsius", type=float)
+    power_parser = subparsers.add_parser("power", help="Raise a number to a power.")
+    power_parser.add_argument("base", type=float)
+    power_parser.add_argument("exponent", type=float)
 
+    root_parser = subparsers.add_parser("root", help="Calculate a real nth root.")
+    root_parser.add_argument("value", type=float)
+    root_parser.add_argument("--degree", type=int, default=2)
+
+    percent = subparsers.add_parser("percent", help="Percentage calculations.")
+    percent_sub = percent.add_subparsers(dest="percent_action", required=True)
+    percent_of = percent_sub.add_parser("of", help="Calculate a percentage of a value.")
+    percent_of.add_argument("value", type=float)
+    percent_of.add_argument("rate", type=float)
+    percent_change = percent_sub.add_parser("change", help="Calculate percentage change.")
+    percent_change.add_argument("original", type=float)
+    percent_change.add_argument("new", type=float)
+    percent_add = percent_sub.add_parser("add", help="Increase a value by a percentage.")
+    percent_add.add_argument("value", type=float)
+    percent_add.add_argument("rate", type=float)
+
+    ratio = subparsers.add_parser("ratio", help="Simplify or split a ratio.")
+    ratio_sub = ratio.add_subparsers(dest="ratio_action", required=True)
+    simplify = ratio_sub.add_parser("simplify", help="Simplify an integer ratio.")
+    simplify.add_argument("first", type=int)
+    simplify.add_argument("second", type=int)
+    split = ratio_sub.add_parser("split", help="Split a total by a ratio.")
+    split.add_argument("first", type=float)
+    split.add_argument("second", type=float)
+    split.add_argument("total", type=float)
+
+    stats = subparsers.add_parser("stats", help="Calculate descriptive statistics.")
+    stats.add_argument("metric", choices=("mean", "median", "mode", "variance", "stddev"))
+    stats.add_argument("values", nargs="+", type=float)
+    stats.add_argument("--sample", action="store_true", help="Use sample variance or deviation.")
+
+    geometry = subparsers.add_parser("geometry", help="Calculate common geometry measurements.")
+    geometry.add_argument(
+        "shape",
+        choices=(
+            "square-area", "square-perimeter", "rectangle-area", "rectangle-perimeter",
+            "circle-area", "circle-circumference", "triangle-area", "cuboid-volume",
+            "cuboid-surface", "sphere-volume", "sphere-surface", "cylinder-volume",
+            "cylinder-surface",
+        ),
+    )
+    geometry.add_argument("dimensions", nargs="+", type=float)
+
+    temperature = subparsers.add_parser("temperature", help="Convert Celsius to Fahrenheit.")
+    temperature.add_argument("celsius", type=float)
     age = subparsers.add_parser("age", help="Estimate age from a birth year.")
     age.add_argument("birth_year", type=int)
-
     random_parser = subparsers.add_parser("random", help="Generate a random integer.")
     random_parser.add_argument("start", type=int)
     random_parser.add_argument("end", type=int)
-
     subparsers.add_parser("tools", help="List all registered tools.")
     return parser
+
+
+def _geometry_result(shape: str, dimensions: list[float]) -> float:
+    operations: dict[str, tuple[Callable[..., float], int]] = {
+        "square-area": (square_area, 1),
+        "square-perimeter": (square_perimeter, 1),
+        "rectangle-area": (rectangle_area, 2),
+        "rectangle-perimeter": (rectangle_perimeter, 2),
+        "circle-area": (circle_area, 1),
+        "circle-circumference": (circle_circumference, 1),
+        "triangle-area": (triangle_area, 2),
+        "cuboid-volume": (cuboid_volume, 3),
+        "cuboid-surface": (cuboid_surface_area, 3),
+        "sphere-volume": (sphere_volume, 1),
+        "sphere-surface": (sphere_surface_area, 1),
+        "cylinder-volume": (cylinder_volume, 2),
+        "cylinder-surface": (cylinder_surface_area, 2),
+    }
+    operation, expected = operations[shape]
+    if len(dimensions) != expected:
+        raise ValidationError(f"{shape} requires exactly {expected} dimension value(s).")
+    return operation(*dimensions)
 
 
 def _interactive_calculator() -> None:
@@ -71,16 +145,22 @@ def _interactive_random() -> None:
     print("Random number:", random_integer(start, end))
 
 
+def _interactive_math() -> None:
+    print("Use direct commands: power, root, percent, ratio, stats, geometry.")
+    print("Run 'python -m python_toolkit --help' to see their arguments.")
+
+
 def _run_interactive() -> int:
     actions: dict[str, Callable[[], None]] = {
         "calc": _interactive_calculator,
         "temperature": _interactive_temperature,
         "age": _interactive_age,
         "random": _interactive_random,
+        "math": _interactive_math,
     }
     tools = TOOL_REGISTRY.list_tools()
     while True:
-        print(f"\n{DEFAULT_CONFIG.name}")
+        print(f"\\n{DEFAULT_CONFIG.name}")
         for index, tool in enumerate(tools, start=1):
             print(f"{index}. {tool.name}")
         exit_option = len(tools) + 1
@@ -88,13 +168,11 @@ def _run_interactive() -> int:
         try:
             choice = input(f"Choose an option (1-{exit_option}): ").strip()
         except (EOFError, KeyboardInterrupt):
-            print("\nGoodbye!")
+            print("\\nGoodbye!")
             return 0
-
         if choice == str(exit_option):
             print("Goodbye!")
             return 0
-
         try:
             selected_index = int(choice) - 1
         except ValueError:
@@ -103,10 +181,8 @@ def _run_interactive() -> int:
         if not 0 <= selected_index < len(tools):
             print(f"Invalid choice. Please choose a number from 1 to {exit_option}.")
             continue
-
-        tool = tools[selected_index]
         try:
-            actions[tool.key]()
+            actions[tools[selected_index].key]()
         except ToolkitError as error:
             print(f"Error: {error}")
         except (ValueError, OverflowError):
@@ -119,19 +195,50 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command is None:
         return _run_interactive()
-
     try:
         if args.command == "calc":
-            print(calculate(args.first, args.operator, args.second))
+            result = calculate(args.first, args.operator, args.second)
+        elif args.command == "power":
+            result = power(args.base, args.exponent)
+        elif args.command == "root":
+            result = root(args.value, args.degree)
+        elif args.command == "percent":
+            if args.percent_action == "of":
+                result = percentage_of(args.value, args.rate)
+            elif args.percent_action == "change":
+                result = percentage_change(args.original, args.new)
+            else:
+                result = add_percentage(args.value, args.rate)
+        elif args.command == "ratio":
+            result = (
+                simplify_ratio(args.first, args.second)
+                if args.ratio_action == "simplify"
+                else split_total(args.first, args.second, args.total)
+            )
+        elif args.command == "stats":
+            functions: dict[str, Callable[..., object]] = {
+                "mean": mean, "median": median, "mode": modes,
+                "variance": variance, "stddev": standard_deviation,
+            }
+            if args.metric in {"variance", "stddev"}:
+                result = functions[args.metric](args.values, sample=args.sample)
+            else:
+                result = functions[args.metric](args.values)
+        elif args.command == "geometry":
+            result = _geometry_result(args.shape, args.dimensions)
         elif args.command == "temperature":
-            print(celsius_to_fahrenheit(args.celsius))
+            result = celsius_to_fahrenheit(args.celsius)
         elif args.command == "age":
-            print(estimate_age(args.birth_year))
+            result = estimate_age(args.birth_year)
         elif args.command == "random":
-            print(random_integer(args.start, args.end))
+            result = random_integer(args.start, args.end)
         elif args.command == "tools":
             for tool in TOOL_REGISTRY.list_tools():
                 print(f"{tool.key}: {tool.name} - {tool.description}")
+            return 0
+        else:
+            return 0
+        print(result)
     except ToolkitError as error:
-        parser.exit(2, f"Error: {error}\n")
+        parser.exit(2, f"Error: {error}\\n")
     return 0
