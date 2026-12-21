@@ -48,7 +48,7 @@ def normalize_text(
 ) -> str:
     """Normalize Unicode and optionally case-fold and collapse whitespace."""
     value = _validate_text(text)
-    if unicode_form not in {"NFC", "NFD", "NFKC", "NFKD"}:
+    if not isinstance(unicode_form, str) or unicode_form not in {"NFC", "NFD", "NFKC", "NFKD"}:
         raise ValidationError("Unicode form must be NFC, NFD, NFKC, or NFKD.")
     result = unicodedata.normalize(unicode_form, value)
     if casefold:
