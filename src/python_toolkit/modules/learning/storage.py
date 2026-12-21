@@ -416,6 +416,11 @@ class ProgressStore:
                     ), 0)
                 """
             )
+            existing_setting_keys = {
+                row["key"] for row in connection.execute("SELECT key FROM settings").fetchall()
+            }
+            if len(existing_setting_keys | set(settings)) > MAX_SETTINGS:
+                raise ValidationError("Import would exceed the 100-setting limit.")
             for key, value in settings.items():
                 encoded = json.dumps(value, ensure_ascii=False, allow_nan=False)
                 connection.execute(
