@@ -6,6 +6,7 @@ from collections.abc import Callable, Sequence
 from python_toolkit.core.config import DEFAULT_CONFIG
 from python_toolkit.core.errors import ToolkitError, ValidationError
 from python_toolkit.core.registry import create_default_registry
+from python_toolkit.modules.conversion.converter import convert_units, list_units
 from python_toolkit.modules.conversion.temperature import celsius_to_fahrenheit
 from python_toolkit.modules.general_tools.age import estimate_age
 from python_toolkit.modules.general_tools.random_number import random_integer
@@ -105,6 +106,13 @@ def _build_parser() -> argparse.ArgumentParser:
         ),
     )
     geometry.add_argument("dimensions", nargs="+", type=float)
+
+    conversion = subparsers.add_parser("convert", help="Convert between supported units offline.")
+    conversion.add_argument("value", type=float)
+    conversion.add_argument("source_unit")
+    conversion.add_argument("target_unit")
+    unit_list = subparsers.add_parser("units", help="List supported conversion units.")
+    unit_list.add_argument("category", nargs="?")
 
     temperature = subparsers.add_parser("temperature", help="Convert Celsius to Fahrenheit.")
     temperature.add_argument("celsius", type=float)
@@ -248,6 +256,13 @@ def main(argv: Sequence[str] | None = None) -> int:
                 result = statistics_functions[args.metric](args.values)
         elif args.command == "geometry":
             result = _geometry_result(args.shape, args.dimensions)
+        elif args.command == "convert":
+            result = convert_units(args.value, args.source_unit, args.target_unit)
+        elif args.command == "units":
+            definitions = list_units(args.category)
+            for unit in definitions:
+                print(f"{unit.category}: {unit.symbol} - {unit.name}")
+            return 0
         elif args.command == "temperature":
             result = celsius_to_fahrenheit(args.celsius)
         elif args.command == "age":

@@ -91,3 +91,21 @@ def test_geometry_cli_validates_dimension_count() -> None:
     with pytest.raises(SystemExit) as result:
         main(["geometry", "rectangle-area", "2"])
     assert result.value.code == 2
+
+
+def test_convert_command(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["convert", "1", "km", "m"]) == 0
+    assert capsys.readouterr().out.strip() == "1000.0"
+
+
+def test_units_command_lists_a_category(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["units", "length"]) == 0
+    output = capsys.readouterr().out
+    assert "length: km - Kilometre" in output
+    assert "mass:" not in output
+
+
+def test_convert_command_rejects_incompatible_units() -> None:
+    with pytest.raises(SystemExit) as result:
+        main(["convert", "1", "km", "kg"])
+    assert result.value.code == 2
