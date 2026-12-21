@@ -376,7 +376,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0
         else:
             return 0
-        if isinstance(result, str) and result.endswith("\\n"):
+        if isinstance(result, str) and result.endswith("\n"):
             print(result, end="")
         else:
             print(result)
