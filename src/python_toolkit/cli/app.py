@@ -318,10 +318,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.text_action == "stats":
                 result = text_statistics(args.text)
                 print(
-                    f"Characters: {result.character_count}\\n"
-                    f"Non-whitespace characters: {result.characters_without_whitespace}\\n"
-                    f"Words: {result.word_count}\\n"
-                    f"Lines: {result.line_count}\\n"
+                    f"Characters: {result.character_count}\n"
+                    f"Non-whitespace characters: {result.characters_without_whitespace}\n"
+                    f"Words: {result.word_count}\n"
+                    f"Lines: {result.line_count}\n"
                     f"Unique words: {result.unique_word_count}"
                 )
                 return 0
@@ -356,8 +356,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.csv_action == "inspect":
                 summary = inspect_csv(args.text, delimiter=args.delimiter)
                 print(
-                    f"Rows: {summary.row_count}\\n"
-                    f"Columns: {summary.column_count}\\n"
+                    f"Rows: {summary.row_count}\n"
+                    f"Columns: {summary.column_count}\n"
                     f"Headers: {', '.join(summary.headers)}"
                 )
                 return 0
