@@ -5,7 +5,7 @@ from collections.abc import Callable, Sequence
 
 from python_toolkit.core.config import DEFAULT_CONFIG
 from python_toolkit.core.errors import ToolkitError, ValidationError
-from python_toolkit.core.registry import ToolDefinition, create_default_registry
+from python_toolkit.core.registry import create_default_registry
 from python_toolkit.modules.conversion.temperature import celsius_to_fahrenheit
 from python_toolkit.modules.general_tools.age import estimate_age
 from python_toolkit.modules.general_tools.random_number import random_integer
@@ -43,9 +43,6 @@ from python_toolkit.modules.math_tools.statistics import (
 
 
 TOOL_REGISTRY = create_default_registry()
-TOOL_REGISTRY.register(
-    ToolDefinition("math", "Math Toolkit", "Powers, percentages, ratios, statistics, and geometry.")
-)
 
 
 def _build_parser() -> argparse.ArgumentParser:
