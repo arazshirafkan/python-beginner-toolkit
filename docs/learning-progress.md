@@ -61,8 +61,9 @@ python -m python_toolkit learn import ./learning-backup.json --replace
 ```
 
 Import validates the complete document before opening a write transaction. The default mode
-merges records without lowering attempt counts, best scores, or completion state. Attempt
-records use stable IDs, so importing the same backup repeatedly does not duplicate history.
+merges unique attempt records and recalculates aggregate attempt counts from the deduplicated
+history. Best scores and completion state cannot regress. Attempt records use stable IDs, so
+importing the same backup repeatedly does not duplicate history.
 Settings from the backup update matching keys. `--replace` explicitly clears existing
 aggregate progress, attempt history, and preferences before importing. Import files must be
 regular non-symlink files
