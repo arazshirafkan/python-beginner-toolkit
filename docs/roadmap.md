@@ -141,8 +141,10 @@ Assessment scope: this phase checks submitted answers, not arbitrary Python prog
 - [x] Persist learning attempts, best scores, completion state, and JSON-compatible local preferences.
 - [x] Keep lesson listing and reading independent of database creation.
 - [x] Add progress summary, next-lesson guidance, preference management with safe defaults, backup export, and validated import CLI commands.
+- [x] Add case-insensitive keyword search across tool keys, names, and descriptions.
 - [x] Write exports through a temporary file with atomic replacement and protect existing destinations by default.
-- [x] Validate import schema, lesson IDs, duplicate entries, value types, numeric bounds, setting limits, and file size before transactional writes.
+- [x] Validate import schema, lesson IDs, duplicate entries, value types, numeric bounds, setting limits, attempt-history consistency, and file size before transactional writes.
+- [x] Preserve quiz attempt history in versioned JSON backups with stable IDs and idempotent imports.
 - [x] Add unit and CLI integration tests using temporary directories.
 - [x] Document database location, schema, migrations, preferences, and backup/restore.
 - [ ] Verify Ruff, strict mypy, the complete test suite, and all CI matrix jobs before merge.
