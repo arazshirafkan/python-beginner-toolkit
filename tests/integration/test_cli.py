@@ -42,7 +42,7 @@ def test_version_command(capsys: pytest.CaptureFixture[str]) -> None:
 def test_interactive_exit(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setattr("builtins.input", lambda _prompt: "7")
+    monkeypatch.setattr("builtins.input", lambda _prompt: "8")
     assert main([]) == 0
     assert "Goodbye!" in capsys.readouterr().out
 
@@ -50,7 +50,7 @@ def test_interactive_exit(
 def test_invalid_menu_choices(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    answers = iter(["invalid", "0", "7"])
+    answers = iter(["invalid", "0", "8"])
     monkeypatch.setattr("builtins.input", lambda _prompt: next(answers))
     assert main([]) == 0
     assert capsys.readouterr().out.count("Invalid choice") == 2
