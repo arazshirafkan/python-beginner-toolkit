@@ -319,6 +319,23 @@ class ProgressStore:
                         item["created_at"],
                     ),
                 )
+            connection.execute(
+                """
+                UPDATE learning_progress
+                SET attempts = (
+                        SELECT COUNT(*) FROM learning_attempts
+                        WHERE learning_attempts.lesson_id = learning_progress.lesson_id
+                    ),
+                    best_score_percent = COALESCE((
+                        SELECT MAX(score_percent) FROM learning_attempts
+                        WHERE learning_attempts.lesson_id = learning_progress.lesson_id
+                    ), 0.0),
+                    completed = COALESCE((
+                        SELECT MAX(passed) FROM learning_attempts
+                        WHERE learning_attempts.lesson_id = learning_progress.lesson_id
+                    ), 0)
+                """
+            )
             for key, value in settings.items():
                 encoded = json.dumps(value, ensure_ascii=False, allow_nan=False)
                 connection.execute(
