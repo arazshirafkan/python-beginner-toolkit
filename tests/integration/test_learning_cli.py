@@ -59,6 +59,8 @@ def test_learning_progress_export_import_and_settings_cli(
 
     assert main(["learn", "--database", database, "progress"]) == 0
     assert "basics: attempts=1" in capsys.readouterr().out
+    assert main(["learn", "--database", database, "next"]) == 0
+    assert "Next lesson: variables" in capsys.readouterr().out
     assert main(["learn", "--database", database, "settings", "set",
                  "language", '"fa"']) == 0
     assert main(["learn", "--database", database, "export", backup]) == 0
