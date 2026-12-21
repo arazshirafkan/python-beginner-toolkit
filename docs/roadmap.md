@@ -99,6 +99,8 @@ Currency conversion remains an optional future online adapter; it is not require
 - [x] PR #10 squash-merged into `main`.
 - [ ] macOS Intel Python 3.11 smoke job remains queued on GitHub-hosted runner capacity; verify when a runner is assigned.
 
+**Test result:** 178 tests passed on every Ubuntu/Windows matrix job. Ruff and strict mypy passed.
+
 Implementation note: confirmed moves use exclusive hard-link creation followed by source removal. Cross-filesystem moves are rejected safely; no implicit copy fallback is attempted.
 
 ## Phase 6 — System Toolkit
