@@ -22,4 +22,5 @@ Welcome to the Python Beginner Toolkit documentation.
 - [Security, quality, and compatibility](security-quality.md)
 - [Contributing](../CONTRIBUTING.md)
 - [Changelog](../CHANGELOG.md)
+- [Publishing the v1.0.0 GitHub Release](release.md)
 - [MIT License](../LICENSE)
