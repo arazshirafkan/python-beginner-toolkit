@@ -20,6 +20,7 @@ from python_toolkit.modules.math_tools.geometry import (
     square_area,
     square_perimeter,
     triangle_area,
+    triangle_perimeter,
 )
 from python_toolkit.modules.math_tools.percentages import (
     add_percentage,
