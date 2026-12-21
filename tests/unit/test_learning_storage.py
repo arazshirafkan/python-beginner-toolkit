@@ -63,6 +63,11 @@ def test_export_import_round_trip(tmp_path) -> None:
     destination = ProgressStore(tmp_path / "destination.db")
     destination.import_json(export_path)
     assert destination.load_progress() == source.load_progress()
+    with sqlite3.connect(tmp_path / "destination.db") as connection:
+        assert connection.execute("SELECT COUNT(*) FROM learning_attempts").fetchone()[0] == 1
+    destination.import_json(export_path)
+    with sqlite3.connect(tmp_path / "destination.db") as connection:
+        assert connection.execute("SELECT COUNT(*) FROM learning_attempts").fetchone()[0] == 1
     assert destination.get_settings() == {
         "language": "fa", "show_hints": True
     }
@@ -76,7 +81,7 @@ def test_export_refuses_overwrite_unless_explicit(tmp_path) -> None:
         store.export_json(target)
     assert target.read_text(encoding="utf-8") == "keep me"
     store.export_json(target, overwrite=True)
-    assert json.loads(target.read_text(encoding="utf-8"))["schema_version"] == 1
+    assert json.loads(target.read_text(encoding="utf-8"))["schema_version"] == 2
 
 
 @pytest.mark.parametrize(
@@ -84,22 +89,22 @@ def test_export_refuses_overwrite_unless_explicit(tmp_path) -> None:
     [
         {},
         {"schema_version": 2, "progress": [], "settings": {}},
-        {"schema_version": 1, "progress": [{"lesson_id": "missing"}], "settings": {}},
+        {"schema_version": 2, "progress": [{"lesson_id": "missing"}], "settings": {}},
         {
-            "schema_version": 1,
+            "schema_version": 2,
             "progress": [
                 {"lesson_id": "basics", "attempts": True, "best_score_percent": 10,
                  "completed": False}
             ],
-            "settings": {},
+            "attempts": [], "settings": {},
         },
         {
-            "schema_version": 1,
+            "schema_version": 2,
             "progress": [
                 {"lesson_id": "basics", "attempts": 1, "best_score_percent": 101,
                  "completed": False}
             ],
-            "settings": {},
+            "attempts": [], "settings": {},
         },
     ],
 )
@@ -121,7 +126,7 @@ def test_import_merge_and_explicit_replace(tmp_path) -> None:
     incoming.write_text(
         json.dumps(
             {
-                "schema_version": 1,
+                "schema_version": 2,
                 "progress": [
                     {"lesson_id": "variables", "attempts": 2,
                      "best_score_percent": 50, "completed": False}
@@ -152,7 +157,7 @@ def test_future_database_schema_is_rejected(tmp_path) -> None:
 
 def test_import_rejects_symlink_source(tmp_path) -> None:
     real = tmp_path / "real.json"
-    real.write_text('{"schema_version":1,"progress":[],"settings":{}}', encoding="utf-8")
+    real.write_text('{"schema_version":2,"progress":[],"attempts":[],"settings":{}}', encoding="utf-8")
     link = tmp_path / "link.json"
     try:
         link.symlink_to(real)
