@@ -21,3 +21,9 @@ python main.py
 ```
 
 If your system uses `python3` as the command, run `python3 main.py` instead. Choose an item from the menu and follow the prompts. Choose option 5 to exit.
+
+## Project documentation
+
+- [Phase 0 repository assessment](docs/phase-0-assessment.md)
+- [Architecture overview](docs/architecture/overview.md)
+- [Project roadmap](docs/roadmap.md)
