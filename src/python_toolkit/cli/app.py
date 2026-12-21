@@ -178,7 +178,7 @@ def _run_interactive() -> int:
     }
     tools = TOOL_REGISTRY.list_tools()
     while True:
-        print(f"\\n{DEFAULT_CONFIG.name}")
+        print(f"\n{DEFAULT_CONFIG.name}")
         for index, tool in enumerate(tools, start=1):
             print(f"{index}. {tool.name}")
         exit_option = len(tools) + 1
@@ -186,7 +186,7 @@ def _run_interactive() -> int:
         try:
             choice = input(f"Choose an option (1-{exit_option}): ").strip()
         except (EOFError, KeyboardInterrupt):
-            print("\\nGoodbye!")
+            print("\nGoodbye!")
             return 0
         if choice == str(exit_option):
             print("Goodbye!")
@@ -261,5 +261,5 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0
         print(result)
     except ToolkitError as error:
-        parser.exit(2, f"Error: {error}\\n")
+        parser.exit(2, f"Error: {error}\n")
     return 0
