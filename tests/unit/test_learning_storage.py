@@ -290,3 +290,20 @@ def test_import_merge_combines_distinct_attempt_history_idempotently(tmp_path) -
             "SELECT COUNT(*) FROM learning_attempts"
         ).fetchone()[0] == 2
 
+def test_import_rejects_conflicting_reused_attempt_id(tmp_path) -> None:
+    store = ProgressStore(tmp_path / "progress.db")
+    store.record_assessment(assess_answers("basics", {"basics-1": "a"}))
+    backup = tmp_path / "backup.json"
+    store.export_json(backup)
+    payload = json.loads(backup.read_text(encoding="utf-8"))
+    payload["progress"][0]["best_score_percent"] = 50
+    payload["attempts"][0]["score_percent"] = 50
+    payload["attempts"][0]["correct_count"] = 1
+    backup.write_text(json.dumps(payload), encoding="utf-8")
+
+    with pytest.raises(ValidationError, match="conflicts"):
+        store.import_json(backup)
+    assert store.load_progress().lessons[0].best_score_percent == 0
+    with sqlite3.connect(tmp_path / "progress.db") as connection:
+        assert connection.execute("SELECT COUNT(*) FROM learning_attempts").fetchone()[0] == 1
+
