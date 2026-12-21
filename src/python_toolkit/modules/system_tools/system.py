@@ -133,10 +133,13 @@ def _windows_memory() -> MemoryInfo | None:
 
 
 def _sysconf_memory() -> MemoryInfo | None:
+    sysconf = getattr(os, "sysconf", None)
+    if sysconf is None:
+        return None
     try:
-        page_size = int(os.sysconf("SC_PAGE_SIZE"))
-        total_pages = int(os.sysconf("SC_PHYS_PAGES"))
-        available_pages = int(os.sysconf("SC_AVPHYS_PAGES"))
+        page_size = int(sysconf("SC_PAGE_SIZE"))
+        total_pages = int(sysconf("SC_PHYS_PAGES"))
+        available_pages = int(sysconf("SC_AVPHYS_PAGES"))
     except (AttributeError, OSError, ValueError):
         return None
     if page_size <= 0 or total_pages <= 0 or available_pages < 0:
