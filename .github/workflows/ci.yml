@@ -112,7 +112,7 @@ jobs:
         shell: bash
 
       - name: Upload release distributions
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: python-beginner-toolkit-distributions
           path: dist/*
