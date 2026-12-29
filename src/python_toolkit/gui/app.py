@@ -125,7 +125,7 @@ def main() -> int:
     )
     language_picker.pack(side="left")
 
-    tool_search = ttk.Entry(tools_page)
+    tool_search = tk.Entry(tools_page)
     tool_search.pack(fill="x", pady=(0, 10))
     tool_body = ttk.Frame(tools_page)
     tool_body.pack(fill="both", expand=True)
