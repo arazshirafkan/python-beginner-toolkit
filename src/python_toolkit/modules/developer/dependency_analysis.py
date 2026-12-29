@@ -9,9 +9,9 @@ import platform
 import re
 import tomllib
 from dataclasses import dataclass
-from collections.abc import AbstractSet, Mapping
+from collections.abc import Mapping
 from pathlib import Path
-from typing import cast
+from typing import AbstractSet, cast
 
 from python_toolkit.core.errors import ValidationError
 
