@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import re
 from importlib import import_module
-import xml.etree.ElementTree as ET
 from pathlib import Path
 from dataclasses import dataclass
 
@@ -45,9 +44,17 @@ def inspect_xml(text: str) -> XMLSummary:
     if re.search(r"<!\s*(DOCTYPE|ENTITY)\b", text, flags=re.IGNORECASE):
         raise ValidationError("XML DTD and entity declarations are not supported.")
     try:
-        root = ET.fromstring(text)
-    except ET.ParseError as error:
-        raise ValidationError(f"Invalid XML: {error}") from error
+        defused_et = import_module("defusedxml.ElementTree")
+        defused_common = import_module("defusedxml.common")
+    except ImportError as error:
+        raise ValidationError(
+            "XML support requires the optional 'xml' extra: "
+            "pip install python-beginner-toolkit[xml]."
+        ) from error
+    try:
+        root = defused_et.fromstring(text)
+    except (defused_et.ParseError, defused_common.DefusedXmlException) as error:
+        raise ValidationError(f"Invalid or unsafe XML: {error}") from error
     elements = list(root.iter())
     if len(elements) > MAX_XML_ELEMENTS:
         raise ValidationError("XML document exceeds the element-count limit.")
