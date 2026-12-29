@@ -81,7 +81,7 @@ from python_toolkit.modules.automation import (
     snapshot_folder,
 )
 from python_toolkit.cli.parser import build_parser as _build_parser
-from python_toolkit.cli.localization import translate
+from python_toolkit.cli.localization import translate, translate_output
 from python_toolkit.cli.presentation import color_enabled, directional_text, style_text
 from python_toolkit.modules.file_tools.files import (
     execute_file_operation,
@@ -268,7 +268,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     def emit(*values: object, sep: str = " ", end: str = "\n") -> None:
-        rendered = directional_text(sep.join(str(value) for value in values), args.language)
+        rendered = translate_output(sep.join(str(value) for value in values), args.language)
+        rendered = directional_text(rendered, args.language)
         sys.stdout.write(rendered + end)
     if args.command is None:
         return _run_interactive(args.language, args.color)
