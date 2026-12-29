@@ -644,8 +644,10 @@ class ProgressStore:
             internal_setting_count = sum(
                 _is_internal_setting(key) for key in merged_setting_keys
             )
-            if user_setting_count > MAX_SETTINGS or internal_setting_count > 2 * len(LESSONS):
-                raise ValidationError("Import would exceed the local setting limits.")
+            if user_setting_count > MAX_SETTINGS:
+                raise ValidationError("Import would exceed the 100-setting limit.")
+            if internal_setting_count > 2 * len(LESSONS):
+                raise ValidationError("Import would exceed the adaptive setting limit.")
             for key, value in settings.items():
                 encoded = json.dumps(value, ensure_ascii=False, allow_nan=False)
                 connection.execute(
