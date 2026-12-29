@@ -9,9 +9,9 @@ import platform
 import re
 import tomllib
 from dataclasses import dataclass
-from collections.abc import Mapping
+from collections.abc import Mapping, Set
 from pathlib import Path
-from typing import AbstractSet, cast
+from typing import cast
 
 from python_toolkit.core.errors import ValidationError
 
@@ -272,7 +272,7 @@ def check_installed_compatibility(
             ))
             continue
         if requirement.marker is not None and not requirement.marker.evaluate(
-            cast(Mapping[str, str | AbstractSet[str]], environment)
+            cast(Mapping[str, str | Set[str]], environment)
         ):
             checked.append(DependencyCompatibility(
                 dependency.name, dependency.constraint, None, None,
