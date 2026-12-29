@@ -214,7 +214,7 @@ def test_dev_inspect_command_reports_python_structure(
     tmp_path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     source = tmp_path / "example.py"
-    source.write_text("def greet(name):\\n    return name\\n", encoding="utf-8")
+    source.write_text("def greet(name):\n    return name\n", encoding="utf-8")
     assert main(["dev", "inspect", str(source)]) == 0
     output = capsys.readouterr().out
     assert '"function_names": [' in output
@@ -225,9 +225,9 @@ def test_dev_tree_command_skips_generated_directories(
     tmp_path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     (tmp_path / "src").mkdir()
-    (tmp_path / "src" / "app.py").write_text("value = 1\\n", encoding="utf-8")
+    (tmp_path / "src" / "app.py").write_text("value = 1\n", encoding="utf-8")
     (tmp_path / ".venv").mkdir()
-    (tmp_path / ".venv" / "ignored.py").write_text("value = 2\\n", encoding="utf-8")
+    (tmp_path / ".venv" / "ignored.py").write_text("value = 2\n", encoding="utf-8")
     assert main(["dev", "tree", str(tmp_path)]) == 0
     output = capsys.readouterr().out
     assert "src/app.py" in output
@@ -236,7 +236,7 @@ def test_dev_tree_command_skips_generated_directories(
 
 def test_automation_csv_profile_command(tmp_path, capsys: pytest.CaptureFixture[str]) -> None:
     source = tmp_path / "numbers.csv"
-    source.write_text("label,value\\na,4\\nb,8\\n", encoding="utf-8")
+    source.write_text("label,value\na,4\nb,8\n", encoding="utf-8")
     assert main(["automation", "csv-profile", str(source)]) == 0
     output = capsys.readouterr().out
     assert '"row_count": 2' in output
@@ -282,7 +282,7 @@ def test_interactive_menu_can_force_ansi_color(
 ) -> None:
     monkeypatch.setattr("builtins.input", lambda _prompt: "10")
     assert main(["--color", "always"]) == 0
-    assert "\\x1b[1m" in capsys.readouterr().out
+    assert "\x1b[1m" in capsys.readouterr().out
 
 
 def test_dev_venvs_command_lists_virtual_environment_metadata(
@@ -290,7 +290,7 @@ def test_dev_venvs_command_lists_virtual_environment_metadata(
 ) -> None:
     environment = tmp_path / ".venv"
     environment.mkdir()
-    (environment / "pyvenv.cfg").write_text("version = 3.13.0\\n", encoding="utf-8")
+    (environment / "pyvenv.cfg").write_text("version = 3.13.0\n", encoding="utf-8")
     assert main(["dev", "venvs", str(tmp_path)]) == 0
     output = capsys.readouterr().out
     assert ".venv" in output
@@ -310,7 +310,7 @@ def test_dev_yaml_command_reports_optional_dependency_requirement(
 ) -> None:
     pytest.importorskip("yaml")
     source = tmp_path / "document.yaml"
-    source.write_text("name: toolkit\\n", encoding="utf-8")
+    source.write_text("name: toolkit\n", encoding="utf-8")
     assert main(["dev", "yaml", str(source)]) == 0
     assert "toolkit" in capsys.readouterr().out
 
