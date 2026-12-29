@@ -24,7 +24,7 @@ The following package-level interfaces are explicitly exported:
 - `python_toolkit.modules.automation`: bounded CSV profiling, batch rename, checksummed backup/restore, interval schedule calculations, folder snapshots/change detection, and fixed read-only pipelines.
 - `python_toolkit.modules.ai`: provider-neutral request/response contracts, consent-enforcing service boundary, Gemini adapter, and exact context-preview API.
 - `python_toolkit.core.extensions`: metadata-only extension manifests, explicit permission-gated registration, and Ed25519 signature verification through the optional `crypto` extra.
-- `python_toolkit.core.contracts`: versioned tool input/output schemas, permission declarations, standardized results, and minimum MAJOR.MINOR API compatibility negotiation.
+- `python_toolkit.core.contracts`: versioned tool input/output schemas, permission declarations, standardized results, minimum MAJOR.MINOR API compatibility negotiation, and explicit deprecation/removal notices.
 
 These exports are supported API additions. Internal implementation modules and private names remain unsupported unless explicitly documented.
 
@@ -38,7 +38,7 @@ These exports are supported API additions. Internal implementation modules and p
 
 - Additive changes are preferred.
 - Existing CLI commands and stable imports must retain behavior within a major version.
-- Deprecations require a warning, release note, and at least one minor-release migration window when feasible.
+- Deprecations require `deprecated_since` and `removal_in` metadata, a replacement hint where available, a release note, and at least one minor-release migration window when feasible. The contract helper reports when the removal version has been reached; it does not automatically remove or disable a tool.
 - Breaking changes require a major version, a migration guide, and explicit tests for the supported upgrade path.
 - SQLite schema changes require forward migrations and backup/restore tests. Never silently discard user progress.
 - Public API compatibility tests are part of CI.
