@@ -20,7 +20,7 @@ The following package-level interfaces are explicitly exported:
 
 - `python_toolkit.modules.learning`: lessons, exercises, deterministic assessment, prerequisite filtering, adaptive review scheduling, guided project briefs/rubrics, learning analytics, and `ProgressStore` review-state persistence.
 - `python_toolkit.cli`: `available_languages`, `translate`, `color_enabled`, and `style_text`.
-- `python_toolkit.modules.developer`: AST-only source inspection and bounded project structure reports.
+- `python_toolkit.modules.developer`: AST-only source inspection, dependency inventory, and offline installed-environment compatibility reports.
 - `python_toolkit.modules.automation`: bounded CSV profiling, batch rename, checksummed backup/restore, interval schedule calculations, folder snapshots/change detection, and fixed read-only pipelines.
 - `python_toolkit.modules.ai`: provider-neutral request/response contracts, consent-enforcing service boundary, Gemini adapter, and exact context-preview API.
 - `python_toolkit.core.extensions`: metadata-only extension manifests, explicit permission-gated registration, and Ed25519 signature verification through the optional `crypto` extra.
