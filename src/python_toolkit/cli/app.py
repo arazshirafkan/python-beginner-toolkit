@@ -486,9 +486,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             result = random_integer(args.start, args.end)
         elif args.command == "automation":
             if args.automation_action == "csv-profile":
-                report = profile_csv(args.path)
+                csv_report = profile_csv(args.path)
+                print(json.dumps(asdict(csv_report), ensure_ascii=False, indent=2))
+                return 0
             elif args.automation_action == "rename-preview":
-                report = preview_batch_rename(
+                rename_report = preview_batch_rename(
                     args.directory,
                     prefix=args.prefix,
                     suffix=args.suffix,
@@ -512,23 +514,27 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(f"Backup created: {result}")
                 return 0
             else:
-                report = preview_backup_restore(args.archive)
-            print(json.dumps(asdict(report), ensure_ascii=False, indent=2))
+                backup_report = preview_backup_restore(args.archive)
+                print(json.dumps(asdict(backup_report), ensure_ascii=False, indent=2))
+            if args.automation_action == "rename-preview":
+                print(json.dumps(
+                    [asdict(item) for item in rename_report], ensure_ascii=False, indent=2
+                ))
             return 0
         elif args.command == "dev":
             if args.developer_action == "inspect":
-                report = asdict(inspect_python_file(args.path))
-                print(json.dumps(report, ensure_ascii=False, indent=2))
+                dev_report = asdict(inspect_python_file(args.path))
+                print(json.dumps(dev_report, ensure_ascii=False, indent=2))
             elif args.developer_action == "tree":
-                report = asdict(analyze_project(args.path, max_files=args.max_files))
-                print(json.dumps(report, ensure_ascii=False, indent=2))
+                dev_report = asdict(analyze_project(args.path, max_files=args.max_files))
+                print(json.dumps(dev_report, ensure_ascii=False, indent=2))
             elif args.developer_action == "venvs":
-                report = [
+                dev_report = [
                     asdict(item) for item in find_virtual_environments(
                         args.path, max_depth=args.max_depth
                     )
                 ]
-                print(json.dumps(report, ensure_ascii=False, indent=2))
+                print(json.dumps(dev_report, ensure_ascii=False, indent=2))
             elif args.developer_action == "xml":
                 print(json.dumps(asdict(inspect_xml_file(args.path)), ensure_ascii=False, indent=2))
             else:
