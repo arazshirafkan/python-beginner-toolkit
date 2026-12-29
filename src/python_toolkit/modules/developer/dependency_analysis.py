@@ -78,18 +78,26 @@ def inspect_dependencies(project_root: str | Path) -> DependencyReport:
             python_requires = requires if isinstance(requires, str) else None
             dependencies = project.get("dependencies", [])
             if isinstance(dependencies, list):
-                items.extend(_parse_requirement(entry, "pyproject.toml") for entry in dependencies if isinstance(entry, str))
+                items.extend(
+                    _parse_requirement(entry, "pyproject.toml")
+                    for entry in dependencies if isinstance(entry, str)
+                )
             optional = project.get("optional-dependencies", {})
             if isinstance(optional, dict):
                 for group, values in optional.items():
                     optional_groups.add(str(group))
                     if isinstance(values, list):
-                        items.extend(_parse_requirement(entry, f"pyproject.toml:{group}") for entry in values if isinstance(entry, str))
+                        items.extend(
+                            _parse_requirement(entry, f"pyproject.toml:{group}")
+                            for entry in values if isinstance(entry, str)
+                        )
         tool = data.get("tool", {})
         poetry = tool.get("poetry", {}) if isinstance(tool, dict) else {}
         if isinstance(poetry, dict) and not items:
-            python_requires = python_requires or (poetry.get("dependencies", {}).get("python") if isinstance(poetry.get("dependencies"), dict) else None)
-            for name, spec in (poetry.get("dependencies", {}) if isinstance(poetry.get("dependencies"), dict) else {}).items():
+            poetry_dependencies = poetry.get("dependencies", {})
+            if isinstance(poetry_dependencies, dict):
+                python_requires = python_requires or poetry_dependencies.get("python")
+            for name, spec in (poetry_dependencies.items() if isinstance(poetry_dependencies, dict) else ()):
                 if name.lower() == "python":
                     continue
                 constraint = spec if isinstance(spec, str) else str(spec)
@@ -107,16 +115,24 @@ def inspect_dependencies(project_root: str | Path) -> DependencyReport:
                 items.append(_parse_requirement(line, requirements.name))
         except (OSError, UnicodeError) as error:
             raise ValidationError(f"Unable to read {requirements.name}: {error}") from error
-    lockfiles = tuple(name for name in _LOCKFILES if (root / name).is_file() and not (root / name).is_symlink())
+    lockfiles = tuple(
+        name for name in _LOCKFILES
+        if (root / name).is_file() and not (root / name).is_symlink()
+    )
     warnings: list[str] = []
     if not pyproject.exists() and not tuple(root.glob("requirements*.txt")):
         warnings.append("No supported dependency manifest was found.")
     if items and not lockfiles:
-        warnings.append("No recognized lockfile was found; declared ranges are not a reproducible resolution.")
+        warnings.append(
+            "No recognized lockfile was found; declared ranges are not a reproducible resolution."
+        )
     if python_requires is None:
         warnings.append("No Python version constraint was declared.")
     names = [item.name.casefold() for item in items]
     duplicates = sorted({name for name in names if names.count(name) > 1})
     if duplicates:
         warnings.append("Dependencies are declared more than once: " + ", ".join(duplicates))
-    return DependencyReport(str(root), python_requires, tuple(items), tuple(sorted(optional_groups)), lockfiles, tuple(warnings))
+    return DependencyReport(
+        str(root), python_requires, tuple(items), tuple(sorted(optional_groups)),
+        lockfiles, tuple(warnings),
+    )
