@@ -87,7 +87,10 @@ def _toml_packages(data: dict[str, Any], format_name: str) -> list[LockedPackage
             raise ValidationError("Lockfile contains a malformed package entry.")
         name = _canonical_name(raw.get("name"))
         version = _version(raw.get("version"))
-        dependencies = _dependency_names(raw.get("dependencies", []), format_name)
+        default_dependencies: object = {} if format_name == "poetry" else []
+        dependencies = _dependency_names(
+            raw.get("dependencies", default_dependencies), format_name
+        )
         source_data = raw.get("source")
         source: str | None = None
         if isinstance(source_data, dict):
