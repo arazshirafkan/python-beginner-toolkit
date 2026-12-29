@@ -402,23 +402,24 @@ def _run_interactive(language: str = "en", color_mode: str = "auto") -> int:
     }
     tools = TOOL_REGISTRY.list_tools()
     while True:
-        print(f"\n{DEFAULT_CONFIG.name}")
+        print()
+        print(present(translate("welcome", language)))
         for index, tool in enumerate(tools, start=1):
             print(f"{index}. {tool.name}")
         exit_option = len(tools) + 1
-        print(f"{exit_option}. Exit")
+        print(f"{exit_option}. {translate('exit', language)}")
         print("Type 's' to search tools or 'h' for help.")
         try:
             choice = input(f"{translate('choose_tool', language)} (1-{exit_option}): ").strip()
         except (EOFError, KeyboardInterrupt):
-            print("\nGoodbye!")
+            print()
+            print(translate("goodbye", language))
             return 0
         if choice == str(exit_option):
-            print("Goodbye!")
+            print(translate("goodbye", language))
             return 0
         if choice.casefold() == "h":
-            print("Select a numbered tool, type 's' to search, or choose Exit.")
-            print("For all commands and options, run 'python -m python_toolkit --help'.")
+            print(translate("menu_help", language))
             continue
         if choice.casefold() == "s":
             query = input(f"{translate('search_tools', language)}: ").strip().casefold()
@@ -438,7 +439,9 @@ def _run_interactive(language: str = "en", color_mode: str = "auto") -> int:
         try:
             selected_index = int(choice) - 1
         except ValueError:
-            print(f"Invalid choice. Please choose a number from 1 to {exit_option}.")
+            print(translate(
+                "invalid_choice", language, values={"maximum": exit_option}
+            ))
             continue
         if not 0 <= selected_index < len(tools):
             print(f"Invalid choice. Please choose a number from 1 to {exit_option}.")
@@ -448,7 +451,7 @@ def _run_interactive(language: str = "en", color_mode: str = "auto") -> int:
         except ToolkitError as error:
             print(f"Error: {error}")
         except (ValueError, OverflowError):
-            print("Please enter a valid value.")
+            print(translate("enter_valid_value", language))
 
 
 def main(argv: Sequence[str] | None = None) -> int:
