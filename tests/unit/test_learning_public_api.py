@@ -5,6 +5,16 @@ from python_toolkit.modules import learning
 
 def test_learning_package_exports_documented_public_api() -> None:
     expected = {
+        "GuidedProject",
+        "LearningAnalytics",
+        "ReviewState",
+        "RubricResult",
+        "analyze_learning",
+        "due_reviews",
+        "list_guided_projects",
+        "schedule_review",
+        "score_project_rubric",
+        "select_adaptive_exercises",
         "AssessmentItem",
         "AssessmentResult",
         "Exercise",
