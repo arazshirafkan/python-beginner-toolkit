@@ -66,9 +66,11 @@ def _normalize_poetry_constraint(value: str) -> str:
         match = re.fullmatch(r"\^(\d+)(?:\.(\d+))?(?:\.(\d+))?", raw)
         if match is None:
             raise ValidationError("Unsupported Poetry caret constraint.")
-        parts = match.groups()
-        major, minor, patch = (int(part or 0) for part in parts)
-        lower = ".".join(str(int(part or 0)) for part in parts if part is not None)
+        caret_parts = match.groups()
+        major, minor, patch = (int(part or 0) for part in caret_parts)
+        lower = ".".join(
+            str(int(part or 0)) for part in caret_parts if part is not None
+        )
         if major > 0 or minor is None:
             upper = f"{major + 1}.0.0"
         elif minor > 0 or patch is None:
@@ -79,14 +81,14 @@ def _normalize_poetry_constraint(value: str) -> str:
     if re.fullmatch(r"\d+(?:\.\d+){0,2}", raw):
         return "==" + raw
     if raw.startswith("~") and not raw.startswith("~="):
-        parts = raw[1:].split(".")
-        if not all(part.isdigit() for part in parts):
+        tilde_parts = raw[1:].split(".")
+        if not all(part.isdigit() for part in tilde_parts):
             raise ValidationError("Unsupported Poetry tilde constraint.")
-        lower = ".".join(parts)
-        if len(parts) == 1:
-            upper = f"{int(parts[0]) + 1}.0.0"
+        lower = ".".join(tilde_parts)
+        if len(tilde_parts) == 1:
+            upper = f"{int(tilde_parts[0]) + 1}.0.0"
         else:
-            upper = f"{parts[0]}.{int(parts[1]) + 1}.0"
+            upper = f"{tilde_parts[0]}.{int(tilde_parts[1]) + 1}.0"
         return f">={lower},<{upper}"
     return raw
 
@@ -267,7 +269,7 @@ def check_installed_compatibility(
                 "Direct URL dependency was not resolved.",
             ))
             continue
-        if requirement.marker is not None and not requirement.marker.evaluate(environment):
+        if requirement.marker is not None and not requirement.marker.evaluate(dict(environment)):
             checked.append(DependencyCompatibility(
                 dependency.name, dependency.constraint, None, None,
                 "Environment marker does not apply to this interpreter.",
