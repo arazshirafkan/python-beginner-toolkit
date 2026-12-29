@@ -368,3 +368,25 @@ def test_review_cards_can_be_saved_when_user_settings_quota_is_full(tmp_path) ->
     )
     store.save_review_state(state)
     assert store.load_review_states() == (state,)
+
+
+
+def test_export_import_preserves_adaptive_performance_without_exposing_internal_settings(
+    tmp_path,
+) -> None:
+    source = ProgressStore(tmp_path / "source.db")
+    source.record_assessment(
+        assess_answers("basics", {"basics-1": "b", "basics-2": "#"})
+    )
+    backup = tmp_path / "adaptive.json"
+    source.export_json(backup)
+
+    destination = ProgressStore(tmp_path / "destination.db")
+    destination.import_json(backup)
+    assert destination.load_exercise_performance("basics") == (
+        {"basics-1": 1, "basics-2": 1},
+        {"basics-1": 1, "basics-2": 1},
+    )
+    assert all(
+        not key.startswith("adaptive-") for key in destination.get_settings()
+    )
