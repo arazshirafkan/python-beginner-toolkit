@@ -313,3 +313,29 @@ def test_dev_yaml_command_reports_optional_dependency_requirement(
     source.write_text("name: toolkit\\n", encoding="utf-8")
     assert main(["dev", "yaml", str(source)]) == 0
     assert "toolkit" in capsys.readouterr().out
+
+
+def test_automation_rename_apply_requires_confirmed_flag(
+    tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = tmp_path / "draft.txt"
+    source.write_text("draft", encoding="utf-8")
+    with pytest.raises(SystemExit) as result:
+        main(["automation", "rename-apply", str(tmp_path), "--prefix", "final-"])
+    assert result.value.code == 2
+    assert source.exists()
+    assert "explicit confirmation" in capsys.readouterr().err
+
+
+def test_automation_rename_apply_changes_files_after_confirmation(
+    tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = tmp_path / "draft.txt"
+    source.write_text("draft", encoding="utf-8")
+    assert main([
+        "automation", "rename-apply", str(tmp_path), "--prefix", "final-", "--confirm"
+    ]) == 0
+    output = capsys.readouterr().out
+    assert "final-draft.txt" in output
+    assert not source.exists()
+    assert (tmp_path / "final-draft.txt").read_text(encoding="utf-8") == "draft"
