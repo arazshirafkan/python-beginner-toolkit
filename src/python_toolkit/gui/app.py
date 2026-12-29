@@ -30,6 +30,8 @@ def main() -> int:
     if "clam" in style.theme_names():
         style.theme_use("clam")
     style.configure("Toolkit.TLabel", padding=2)
+    default_background = style.lookup("TFrame", "background")
+    default_foreground = style.lookup("TLabel", "foreground")
     high_contrast = tk.BooleanVar(value=False)
 
     def apply_contrast() -> None:
@@ -40,11 +42,11 @@ def main() -> int:
             style.configure("TNotebook.Tab", background="#000000", foreground="#ffffff")
             style.map("TNotebook.Tab", background=[("selected", "#333333")])
         else:
-            root.configure(background="")
-            style.configure(".", background="", foreground="")
-            style.configure("TNotebook", background="")
-            style.configure("TNotebook.Tab", background="", foreground="")
-            style.map("TNotebook.Tab", background=[("selected", "")])
+            root.configure(background=default_background)
+            style.configure(".", background=default_background, foreground=default_foreground)
+            style.configure("TNotebook", background=default_background)
+            style.configure("TNotebook.Tab", background=default_background, foreground=default_foreground)
+            style.map("TNotebook.Tab", background=[("selected", default_background)])
 
 
     language = tk.StringVar(value="en")
@@ -145,9 +147,15 @@ def main() -> int:
         tool_details.delete("1.0", tk.END)
         tool_details.insert(
             tk.END,
-            f"{selected.name}\n\n{selected.description}\n\n"
-            f"Command: python -m python_toolkit {selected.key}\n"
-            f"Category: {selected.category}\nVersion: {selected.version}",
+            f"{selected.name}
+
+{selected.description}
+
+"
+            f"Command: python -m python_toolkit {selected.key}
+"
+            f"Category: {selected.category}
+Version: {selected.version}",
         )
         tool_details.configure(state="disabled")
 
@@ -199,7 +207,8 @@ def main() -> int:
             parts.extend(f"  {key}) {value}" for key, value in exercise.choices)
         lesson_content.configure(state="normal")
         lesson_content.delete("1.0", tk.END)
-        lesson_content.insert(tk.END, "\n".join(parts))
+        lesson_content.insert(tk.END, "
+".join(parts))
         lesson_content.configure(state="disabled")
         assessment_result.configure(text="")
 
