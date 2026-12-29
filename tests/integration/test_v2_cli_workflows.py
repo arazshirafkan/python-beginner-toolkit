@@ -96,10 +96,10 @@ def test_project_submission_cli_round_trip(tmp_path, capsys):
 
 def test_dependency_lock_audit_cli(tmp_path, capsys):
     (tmp_path / "uv.lock").write_text(
-        'version = 1\\n'
-        '[[package]]\\nname = "app"\\nversion = "1.0"\\n'
-        'dependencies = [{ name = "httpx" }]\\n'
-        '[[package]]\\nname = "httpx"\\nversion = "0.27.2"\\n',
+        'version = 1\n'
+        '[[package]]\nname = "app"\nversion = "1.0"\n'
+        'dependencies = [{ name = "httpx" }]\n'
+        '[[package]]\nname = "httpx"\nversion = "0.27.2"\n',
         encoding="utf-8",
     )
     assert main(["dev", "lock-audit", str(tmp_path)]) == 0
