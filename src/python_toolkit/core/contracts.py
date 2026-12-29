@@ -31,6 +31,21 @@ SUPPORTED_PERMISSIONS = frozenset(
 
 
 @dataclass(frozen=True, slots=True)
+class DeprecationNotice:
+    tool_key: str
+    deprecated_since: str
+    removal_in: str
+    replacement: str | None
+    removal_due: bool
+
+
+def _version_tuple(value: str) -> tuple[int, int, int]:
+    if not isinstance(value, str) or re.fullmatch(r"\d+\.\d+\.\d+", value) is None:
+        raise ValidationError("Version must use MAJOR.MINOR.PATCH format.")
+    return tuple(int(part) for part in value.split("."))  # type: ignore[return-value]
+
+
+@dataclass(frozen=True, slots=True)
 class ToolParameter:
     name: str
     value_type: str
@@ -55,6 +70,9 @@ class ToolContract:
     result_type: str
     permissions: tuple[str, ...] = ()
     destructive: bool = False
+    deprecated_since: str | None = None
+    removal_in: str | None = None
+    replacement: str | None = None
 
     def __post_init__(self) -> None:
         if not self.key.isidentifier():
@@ -76,6 +94,32 @@ class ToolContract:
             raise ValidationError("Tool contract destructive flag must be boolean.")
         if self.destructive and "write-files" not in self.permissions:
             raise ValidationError("Destructive tools must declare the write-files permission.")
+        if (self.deprecated_since is None) != (self.removal_in is None):
+            raise ValidationError("Deprecation metadata requires both deprecated_since and removal_in.")
+        if self.deprecated_since is not None and self.removal_in is not None:
+            if _version_tuple(self.removal_in) <= _version_tuple(self.deprecated_since):
+                raise ValidationError("Tool removal version must be later than its deprecation version.")
+        if self.replacement is not None and (
+            not isinstance(self.replacement, str) or not self.replacement.strip()
+        ):
+            raise ValidationError("Tool replacement must be a non-empty string when provided.")
+
+    def deprecation_notice(self, current_version: str) -> DeprecationNotice | None:
+        """Return lifecycle guidance when this tool is deprecated in current_version."""
+        current = _version_tuple(current_version)
+        if self.deprecated_since is None or self.removal_in is None:
+            return None
+        deprecated = _version_tuple(self.deprecated_since)
+        removal = _version_tuple(self.removal_in)
+        if current < deprecated:
+            return None
+        return DeprecationNotice(
+            self.key,
+            self.deprecated_since,
+            self.removal_in,
+            self.replacement,
+            current >= removal,
+        )
 
 
 @dataclass(frozen=True, slots=True)
