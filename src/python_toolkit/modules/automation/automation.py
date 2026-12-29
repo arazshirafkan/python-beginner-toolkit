@@ -312,29 +312,60 @@ def preview_backup_restore(archive_path: str | Path) -> BackupPreview:
                     or stat.S_ISLNK(mode)
                 ):
                     raise ValidationError("Backup archive contains an unsafe path or entry type.")
+            manifest_info = archive.getinfo(_MANIFEST_NAME)
+            if manifest_info.file_size > 1_000_000:
+                raise ValidationError("Backup manifest exceeds the 1 MB limit.")
             manifest = json.loads(archive.read(_MANIFEST_NAME))
             if not isinstance(manifest, dict) or manifest.get("format_version") != 1:
                 raise ValidationError("Unsupported backup manifest version.")
             records = manifest.get("files")
             if not isinstance(records, list):
                 raise ValidationError("Backup manifest file list is invalid.")
-            expected = {item["path"]: item for item in records}
-            if len(expected) != len(records):
-                raise ValidationError("Backup manifest contains duplicate file paths.")
+            if len(records) > MAX_BACKUP_FILES:
+                raise ValidationError("Backup exceeds the supported file-count limit.")
+            expected: dict[str, dict[str, Any]] = {}
+            declared_total = 0
+            for record in records:
+                if not isinstance(record, dict):
+                    raise ValidationError("Backup manifest contains an invalid file record.")
+                name = record.get("path")
+                size = record.get("size")
+                checksum = record.get("sha256")
+                if (
+                    not isinstance(name, str)
+                    or type(size) is not int
+                    or size < 0
+                    or not isinstance(checksum, str)
+                    or not re.fullmatch(r"[a-f0-9]{64}", checksum)
+                ):
+                    raise ValidationError("Backup manifest contains invalid file metadata.")
+                if name in expected:
+                    raise ValidationError("Backup manifest contains duplicate file paths.")
+                expected[name] = record
+                declared_total += size
+            if declared_total > MAX_BACKUP_BYTES:
+                raise ValidationError("Backup exceeds the 500 MB restore limit.")
             actual = set(names) - {_MANIFEST_NAME}
             if actual != set(expected):
                 raise ValidationError("Backup contents do not match the manifest.")
+            info_by_name = {info.filename: info for info in archive.infolist()}
+            if any(info_by_name[name].file_size != expected[name]["size"] for name in actual):
+                raise ValidationError("Backup file sizes do not match the manifest.")
             total = 0
             for name in sorted(actual):
                 record = expected[name]
-                data = archive.read(name)
-                if (
-                    len(data) != record.get("size")
-                    or hashlib.sha256(data).hexdigest() != record.get("sha256")
-                ):
+                digest = hashlib.sha256()
+                size = 0
+                with archive.open(name, "r") as handle:
+                    for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                        size += len(chunk)
+                        if size > record["size"] or size > MAX_BACKUP_BYTES:
+                            raise ValidationError(f"Backup integrity check failed for {name}.")
+                        digest.update(chunk)
+                if size != record["size"] or digest.hexdigest() != record["sha256"]:
                     raise ValidationError(f"Backup integrity check failed for {name}.")
-                total += len(data)
-            if len(actual) > MAX_BACKUP_FILES or total > MAX_BACKUP_BYTES:
+                total += size
+            if total > MAX_BACKUP_BYTES:
                 raise ValidationError("Backup exceeds supported restore limits.")
             return BackupPreview(str(target), len(actual), total, tuple(sorted(actual)))
     except (OSError, zipfile.BadZipFile, json.JSONDecodeError, KeyError, TypeError) as error:
