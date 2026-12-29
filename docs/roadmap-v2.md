@@ -75,15 +75,16 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 
 ## Phase 3 — Developer Toolkit
 
-**Status: Read-only Python inspection foundation implemented; remaining tools pending.**
+**Status: Read-only Python and local Git inspection implemented; GitHub integration and additional developer utilities remain.**
 
 - [x] Add AST-based Python source inspection without importing or executing source.
 - [x] Add bounded source-size checks and syntax-error reporting.
 - [x] Add read-only project structure analysis with symlink and generated-directory exclusions.
 - [x] Add bounded virtual environment discovery without modifying environments.
 - [x] Add XML inspection with DTD/entity declarations rejected and bounded YAML parsing via an optional safe-loader extra.
+- [x] Add read-only local Git repository inspection for branch, staged/unstaged/untracked changes, and recent commit summaries; no fetch, push, or network access.
 - [x] Expose `dev inspect`, `dev tree`, `dev venvs`, `dev xml`, and `dev yaml` CLI commands.
-- [ ] Add read-only Git repository status, history, diff summaries, and branch inspection.
+- [x] Add read-only Git repository status, recent history, and branch inspection. Diff summaries and upstream/ahead-behind reporting remain future enhancements.
 - [ ] Add GitHub integration through official CLI/API with explicit user authorization and least-privilege scopes.
 - [ ] Add complexity/readability hints and project convention checks.
 - [ ] Add project scaffolding with preview.
