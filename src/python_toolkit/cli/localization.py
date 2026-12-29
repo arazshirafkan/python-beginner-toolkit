@@ -69,6 +69,8 @@ _OUTPUT_EXACT: dict[str, dict[str, str]] = {
         "All available lessons are completed.": "همه درس‌های در دسترس تکمیل شده‌اند.",
         "Lesson completed.": "درس تکمیل شد.",
         "Review the lesson and try again.": "درس را مرور کنید و دوباره تلاش کنید.",
+        "No duplicates found.": "فایل تکراری پیدا نشد.",
+        "No duplicates found": "فایل تکراری پیدا نشد",
     }
 }
 
@@ -87,12 +89,27 @@ _OUTPUT_PREFIX: dict[str, dict[str, str]] = {
         "Characters: ": "نویسه‌ها: ",
         "Lines: ": "خطوط: ",
         "Unique words: ": "واژه‌های یکتا: ",
+        "Result: ": "نتیجه: ",
+        "Temperature in Fahrenheit: ": "دما بر حسب فارنهایت: ",
+        "Your age is about ": "سن تقریبی شما ",
+        "Random number: ": "عدد تصادفی: ",
+        "Matches: ": "تعداد تطبیق‌ها: ",
+        "SHA-256: ": "SHA-256: ",
+        "Size: ": "اندازه: ",
+        "Completed: ": "انجام شد: ",
+        "Exported progress to ": "پیشرفت در این مسیر صادر شد: ",
+        "Imported progress for ": "پیشرفت این تعداد درس وارد شد: ",
+        "Saved setting: ": "تنظیم ذخیره شد: ",
+        "PREVIEW ": "پیش‌نمایش ",
+        "Backup created: ": "نسخه پشتیبان ایجاد شد: ",
+        "functions": "تابع‌ها",
+        "classes": "کلاس‌ها",
     }
 }
 
 
 def translate_output(text: str, language: str = "en") -> str:
-    """Translate common direct-command status labels, preserving dynamic values."""
+    """Translate common direct-command labels while preserving dynamic values."""
     if not isinstance(text, str):
         raise TypeError("CLI output must be text.")
     if language not in _OUTPUT_EXACT:
