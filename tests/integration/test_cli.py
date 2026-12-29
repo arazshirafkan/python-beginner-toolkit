@@ -50,7 +50,7 @@ def test_interactive_exit(
 def test_invalid_menu_choices(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    answers = iter(["invalid", "0", "8"])
+    answers = iter(["invalid", "0", "10"])
     monkeypatch.setattr("builtins.input", lambda _prompt: next(answers))
     assert main([]) == 0
     assert capsys.readouterr().out.count("Invalid choice") == 2
