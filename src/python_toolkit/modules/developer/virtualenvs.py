@@ -60,7 +60,9 @@ def find_virtual_environments(
                     if separator:
                         values[key.strip().casefold()] = value.strip()
             except (OSError, UnicodeError) as error:
-                raise ValidationError(f"Unable to read virtual environment metadata: {error}") from error
+                raise ValidationError(
+                    f"Unable to read virtual environment metadata: {error}"
+                ) from error
             results.append(
                 VirtualEnvironmentInfo(
                     path=str(current_path),
