@@ -514,8 +514,10 @@ def restore_backup(
             raise ValidationError(
                 "Restore failed and rollback was incomplete: " + "; ".join(rollback_errors)
             ) from error
-        raise ValidationError(f"Unable to restore backup; changes were rolled back: {error}") from error
-    except ValidationError:
+        raise ValidationError(
+            f"Unable to restore backup; changes were rolled back: {error}"
+        ) from error
+    except ValidationError as error:
         rollback_errors = []
         for path in reversed(created_files):
             try:
@@ -535,5 +537,5 @@ def restore_backup(
         if rollback_errors:
             raise ValidationError(
                 "Restore failed and rollback was incomplete: " + "; ".join(rollback_errors)
-            )
+            ) from error
         raise

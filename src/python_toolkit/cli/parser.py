@@ -249,7 +249,9 @@ def build_parser() -> argparse.ArgumentParser:
     ):
         scaffold_parser = developer_sub.add_parser(action, help=description)
         scaffold_parser.add_argument("path")
-        scaffold_parser.add_argument("--template", choices=("script", "package", "cli"), default="package")
+        scaffold_parser.add_argument(
+            "--template", choices=("script", "package", "cli"), default="package"
+        )
         if action == "scaffold":
             scaffold_parser.add_argument("--confirm", action="store_true")
 

@@ -21,12 +21,21 @@ def _template_files(template: str, module: str) -> dict[str, str]:
     if template == "script":
         return {
             "README.md": "# Python script project\n\nRun python main.py.\n",
-            "main.py": 'def main() -> int:\n    print("Hello, Python!")\n    return 0\n\n\nif __name__ == "__main__":\n    raise SystemExit(main())\n',
+            "main.py": (
+                'def main() -> int:\n'
+                '    print("Hello, Python!")\n'
+                '    return 0\n\n\n'
+                'if __name__ == "__main__":\n'
+                '    raise SystemExit(main())\n'
+            ),
         }
     if template not in {"package", "cli"}:
         raise ValidationError(f"Unknown project template '{template}'.")
     files = {
-        "README.md": f"# {module}\n\nA small Python project. Install with python -m pip install -e .\n",
+        "README.md": (
+            f"# {module}\n\n"
+            "A small Python project. Install with python -m pip install -e .\n"
+        ),
         "pyproject.toml": (
             "[build-system]\nrequires = [\"setuptools>=68\"]\n"
             "build-backend = \"setuptools.build_meta\"\n\n"
@@ -112,7 +121,7 @@ def create_project_scaffold(
                 handle.write(content)
             created_files.append(destination)
         return tuple(str(target / name) for name in sorted(files))
-    except (OSError, UnicodeError) as error:
+    except (OSError, UnicodeError, ValidationError) as error:
         rollback_errors: list[str] = []
         for path in reversed(created_files):
             try:

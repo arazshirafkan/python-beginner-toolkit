@@ -69,6 +69,16 @@ After configuration, report only:
 
 Do not send screenshots containing private account details or any credentials. The agent can then run a non-production TestPyPI validation after the release workflow and all quality gates are ready.
 
+## Optional local GitHub CLI setup
+
+The Developer Toolkit's GitHub metadata command is read-only and uses the official GitHub CLI. It does not need to be configured for the package publishing workflow.
+
+1. Install GitHub CLI from [cli.github.com](https://cli.github.com/).
+2. Run gh auth login in a terminal and complete GitHub's browser-based sign-in.
+3. In a repository directory, run python -m python_toolkit dev github . .
+
+The toolkit never asks for or stores your GitHub token. The GitHub CLI owns authentication and token storage.
+
 ## Owner acceptance tests
 
 These are hands-on acceptance checks, not implementation tasks:

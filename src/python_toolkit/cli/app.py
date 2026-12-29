@@ -166,6 +166,7 @@ def _interactive_automation() -> None:
     print("Use: automation csv-profile <file>, automation rename-preview <directory>.")
     print("For changes, review the preview first, then use rename-apply --confirm.")
     print("Backups require automation backup <source> <archive> --confirm.")
+    print("Restore: automation restore <archive> <existing-destination> --confirm.")
 
 
 def _interactive_actions() -> dict[str, Callable[[], None]]:
