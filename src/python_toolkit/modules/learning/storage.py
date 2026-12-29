@@ -21,6 +21,7 @@ from python_toolkit.modules.learning.learning import (
     AssessmentResult,
     LearningProgress,
     LessonProgress,
+    get_lesson,
 )
 
 EXPORT_VERSION = 2
@@ -147,6 +148,27 @@ class ProgressStore:
             or not 0 <= result.correct_count <= result.total_count
         ):
             raise ValidationError("Assessment counts are invalid.")
+        lesson = get_lesson(result.lesson_id)
+        exercise_ids = {exercise.id for exercise in lesson.exercises}
+        if (
+            not isinstance(result.items, tuple)
+            or len(result.items) != len(exercise_ids)
+            or any(
+                not hasattr(item, "exercise_id")
+                or not isinstance(item.exercise_id, str)
+                or item.exercise_id not in exercise_ids
+                or type(item.is_correct) is not bool
+                for item in result.items
+            )
+            or {item.exercise_id for item in result.items} != exercise_ids
+        ):
+            raise ValidationError("Assessment exercise results are incomplete or invalid.")
+        item_correct_count = sum(item.is_correct for item in result.items)
+        if (
+            result.total_count != len(exercise_ids)
+            or result.correct_count != item_correct_count
+        ):
+            raise ValidationError("Assessment totals do not match exercise-level results.")
         score = float(result.score_percent)
         expected_score = result.correct_count / result.total_count * 100
         if (
@@ -188,7 +210,93 @@ class ProgressStore:
                     int(result.passed),
                 ),
             )
+            performance_key = "adaptive-performance:" + result.lesson_id
+            stored = connection.execute(
+                "SELECT value_json FROM settings WHERE key = ?", (performance_key,)
+            ).fetchone()
+            if stored is None:
+                correct_counts = {exercise_id: 0 for exercise_id in exercise_ids}
+                attempt_counts = {exercise_id: 0 for exercise_id in exercise_ids}
+            else:
+                try:
+                    performance = json.loads(stored["value_json"])
+                    correct_counts = performance["correct_counts"]
+                    attempt_counts = performance["attempt_counts"]
+                except (json.JSONDecodeError, KeyError, TypeError) as error:
+                    raise ValidationError(
+                        "Stored adaptive exercise performance is invalid."
+                    ) from error
+                if (
+                    not isinstance(correct_counts, dict)
+                    or not isinstance(attempt_counts, dict)
+                    or set(correct_counts) != exercise_ids
+                    or set(attempt_counts) != exercise_ids
+                    or any(
+                        type(attempt_counts[key]) is not int
+                        or not 0 <= attempt_counts[key] <= 1_000_000
+                        or type(correct_counts[key]) is not int
+                        or not 0 <= correct_counts[key] <= attempt_counts[key]
+                        for key in exercise_ids
+                    )
+                ):
+                    raise ValidationError(
+                        "Stored adaptive exercise performance is outside allowed bounds."
+                    )
+            for item in result.items:
+                attempt_counts[item.exercise_id] += 1
+                if item.is_correct:
+                    correct_counts[item.exercise_id] += 1
+            encoded_performance = json.dumps(
+                {"correct_counts": correct_counts, "attempt_counts": attempt_counts},
+                ensure_ascii=False,
+                allow_nan=False,
+            )
+            if len(encoded_performance.encode("utf-8")) > MAX_SETTING_BYTES:
+                raise ValidationError("Adaptive exercise performance exceeds the setting limit.")
+            if stored is None:
+                setting_count = int(
+                    connection.execute("SELECT COUNT(*) FROM settings").fetchone()[0]
+                )
+                if setting_count >= MAX_SETTINGS:
+                    raise ValidationError("At most 100 local settings can be stored.")
+            connection.execute(
+                "INSERT INTO settings(key, value_json) VALUES (?, ?) "
+                "ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json",
+                (performance_key, encoded_performance),
+            )
         return self.load_progress()
+
+    def load_exercise_performance(
+        self, lesson_id: str
+    ) -> tuple[dict[str, int], dict[str, int]]:
+        """Return persisted correct/attempt counts for each exercise in a lesson."""
+        lesson = get_lesson(lesson_id)
+        exercise_ids = {exercise.id for exercise in lesson.exercises}
+        key = "adaptive-performance:" + lesson_id
+        settings = self._get_stored_settings()
+        value = settings.get(key)
+        if value is None:
+            empty = {exercise_id: 0 for exercise_id in exercise_ids}
+            return empty.copy(), empty
+        if not isinstance(value, dict):
+            raise ValidationError("Stored adaptive exercise performance is invalid.")
+        correct = value.get("correct_counts")
+        attempts = value.get("attempt_counts")
+        if (
+            not isinstance(correct, dict)
+            or not isinstance(attempts, dict)
+            or set(correct) != exercise_ids
+            or set(attempts) != exercise_ids
+            or any(
+                type(attempts[item]) is not int
+                or not 0 <= attempts[item] <= 1_000_000
+                or type(correct[item]) is not int
+                or not 0 <= correct[item] <= attempts[item]
+                for item in exercise_ids
+            )
+        ):
+            raise ValidationError("Stored adaptive exercise performance is outside allowed bounds.")
+        return dict(correct), dict(attempts)
 
     def load_review_states(self) -> tuple[ReviewState, ...]:
         """Load validated adaptive-review cards from local settings storage."""
