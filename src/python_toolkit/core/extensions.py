@@ -34,7 +34,7 @@ class ExtensionManifest:
             raise ValidationError("Extension ID must be a lowercase slug of 2-64 characters.")
         if not self.name.strip():
             raise ValidationError("Extension name cannot be empty.")
-        if not re.fullmatch(r"\\d+\\.\\d+\\.\\d+", self.version):
+        if not re.fullmatch(r"\d+\.\d+\.\d+", self.version):
             raise ValidationError("Extension version must use MAJOR.MINOR.PATCH format.")
         if self.api_version != SUPPORTED_EXTENSION_API:
             raise ValidationError("Extension requires an unsupported toolkit API version.")
