@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from python_toolkit.core.errors import ValidationError
 
 try:
-    import regex as regex_engine
+    import regex as regex_engine  # type: ignore[import-untyped]
 except ImportError:  # pragma: no cover - exercised in minimal installations
     regex_engine = None
 
