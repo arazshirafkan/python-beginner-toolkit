@@ -3,6 +3,7 @@
 from python_toolkit.modules.learning.adaptive import (
     GuidedProject, LearningAnalytics, ReviewState, RubricResult,
     analyze_learning, due_reviews, list_guided_projects, schedule_review, score_project_rubric,
+    select_adaptive_exercises,
 )
 from python_toolkit.modules.learning.learning import (
     AssessmentItem,
@@ -33,6 +34,7 @@ __all__ = [
     "list_guided_projects",
     "schedule_review",
     "score_project_rubric",
+    "select_adaptive_exercises",
     "AssessmentItem",
     "AssessmentResult",
     "Exercise",
