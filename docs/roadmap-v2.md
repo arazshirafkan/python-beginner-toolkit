@@ -118,6 +118,7 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 - [x] Add version/category/capability/permission/confirmation metadata to tool definitions.
 - [x] Add metadata-only extension manifests with API-version validation and explicit enablement/permission grants.
 - [x] Ensure extension registration never imports or executes third-party code.
+- [x] Add public AST inspection, automation, and AI request/response contracts with compatibility documentation.
 - [ ] Add versioned input/output schemas and standardized tool result/error contracts.
 - [ ] Add extension provenance, signature/trust policy, compatibility negotiation, and deprecation tooling.
 - [ ] Add API compatibility checks across supported Python versions.
@@ -146,28 +147,37 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 
 ## Phase 7 — Optional AI capabilities
 
-- Provider-neutral assistant interface with explicit adapters.
-- Explain code and Python errors, propose debugging steps, and recommend exercises.
-- User-supplied credentials only; never bundle secrets or transmit source code without explicit consent.
+**Status: Consent-first provider contract implemented; no live provider adapter is enabled yet.**
+
+- [x] Define provider-neutral request, response, and adapter contracts.
+- [x] Restrict supported tasks to code explanation, error explanation, debugging guidance, and exercise suggestions.
+- [x] Require explicit per-request consent before a provider can receive context.
+- [x] Require caller-supplied credentials for each request; the service does not persist credentials.
+- [x] Bound prompt, context, and response sizes and verify provider identity.
+- [ ] Implement opt-in adapters for selected providers with secure transport and redacted diagnostics.
+- [ ] Show the exact context to be sent and provide UI confirmation before transmission.
+- [ ] Add provider failure/rate-limit handling and contract tests using provider sandboxes.
+- [ ] Keep AI suggestions advisory; never execute generated code automatically.
 - No provider is mandatory; local/offline workflows remain fully usable.
-- Redact secrets and sensitive paths from prompts/logs where possible.
-- Show what context is sent, provide a confirmation step, and handle provider failures/rate limits.
-- Keep AI suggestions advisory; never execute generated code automatically.
 
 **Exit gate:** privacy review, provider contract tests, opt-in controls, secret-handling review, and deterministic fallback behavior.
 
 ## Phase 8 — Quality, security, and v2 release
 
-- Full Windows, macOS Intel/Apple Silicon where runners are available, and Linux test matrix.
-- Supported Python-version matrix aligned with actual CI and GUI dependencies.
-- Unit, integration, CLI, GUI, accessibility, packaging, and upgrade/migration tests.
-- Security review for file operations, plugins, GitHub tokens, local scheduling, backups, AI data flows, and learner submissions.
-- Dependency/license audit and reproducible release build.
-- Performance and resource-usage budgets for large files and learning datasets.
-- Complete English/Persian docs, migration guide, API reference, threat model, and support policy.
-- TestPyPI first; production PyPI only after clean install, provenance, and approval checks.
-- GitHub Release with wheel/sdist and verified checksums/provenance.
-- Publish v2.0.0 only after all acceptance criteria pass; retain v1 compatibility or provide a tested migration path.
+**Status: Not release-ready. CI and full platform validation are still required.**
+
+- [x] Add focused unit/integration coverage for new learning, presentation, developer, automation, extension, AI-contract, and GUI-import behavior.
+- [ ] Run Ruff, strict mypy, all pytest tests, Bandit, pip-audit, package build, and wheel/sdist clean-install checks on the latest PR head.
+- [ ] Full Windows, macOS Intel/Apple Silicon where runners are available, and Linux test matrix.
+- [ ] Supported Python-version matrix aligned with actual CI and GUI dependencies.
+- [ ] GUI, accessibility, packaging, and upgrade/migration tests on supported operating systems.
+- [ ] Security review for file operations, plugins, GitHub tokens, local scheduling, backups, AI data flows, and learner submissions.
+- [ ] Dependency/license audit and reproducible release build.
+- [ ] Performance and resource-usage budgets for large files and learning datasets.
+- [ ] Complete English/Persian docs, migration guide, API reference, threat model, and support policy.
+- [ ] TestPyPI first; production PyPI only after clean install, provenance, and approval checks.
+- [ ] GitHub Release with wheel/sdist and verified checksums/provenance.
+- [ ] Publish v2.0.0 only after all acceptance criteria pass; retain v1 compatibility or provide a tested migration path.
 
 **Exit gate:** all required CI jobs green on the release commit; no unresolved critical/high security findings; clean install and upgrade tests pass; release artifacts and migration docs verified.
 
