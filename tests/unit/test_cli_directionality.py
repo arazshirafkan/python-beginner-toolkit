@@ -1,5 +1,6 @@
 """Tests for bilingual terminal presentation helpers."""
 from python_toolkit.cli.presentation import directional_text
+from python_toolkit.cli.localization import translate_output
 
 
 def test_directional_text_preserves_english_output():
@@ -18,3 +19,8 @@ def test_directional_text_rejects_non_text_values():
         assert "text" in str(error)
     else:
         raise AssertionError("non-text output should be rejected")
+
+
+def test_translate_output_translates_common_labels_and_preserves_newline():
+    assert translate_output("Valid JSON\n", "fa") == "JSON معتبر است\n"
+    assert translate_output("Score: 80%\n", "fa") == "امتیاز: 80%\n"
