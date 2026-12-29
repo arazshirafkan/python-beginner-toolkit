@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from importlib import import_module
 from pathlib import Path
-from dataclasses import dataclass
 
 from python_toolkit.core.errors import ValidationError
 
@@ -31,11 +31,9 @@ def validate_yaml(text: str) -> object:
             "YAML support requires the optional 'yaml' extra: "
             "pip install python-beginner-toolkit[yaml]."
         ) from error
-    safe_load = getattr(yaml, "safe_load")
-    yaml_error = getattr(yaml, "YAMLError")
     try:
-        return safe_load(text)
-    except yaml_error as error:
+        return yaml.safe_load(text)
+    except yaml.YAMLError as error:
         raise ValidationError(f"Invalid YAML: {error}") from error
 
 
@@ -53,12 +51,9 @@ def inspect_xml(text: str) -> XMLSummary:
             "XML support requires the optional 'xml' extra: "
             "pip install python-beginner-toolkit[xml]."
         ) from error
-    fromstring = getattr(defused_et, "fromstring")
-    parse_error = getattr(defused_et, "ParseError")
-    defused_error = getattr(defused_common, "DefusedXmlException")
     try:
-        root = fromstring(text)
-    except (parse_error, defused_error) as error:
+        root = defused_et.fromstring(text)
+    except (defused_et.ParseError, defused_common.DefusedXmlException) as error:
         raise ValidationError(f"Invalid XML or unsafe XML: {error}") from error
     elements = list(root.iter())
     if len(elements) > MAX_XML_ELEMENTS:
@@ -68,7 +63,6 @@ def inspect_xml(text: str) -> XMLSummary:
         element_count=len(elements),
         attribute_count=sum(len(item.attrib) for item in elements),
     )
-
 
 
 def _read_document(path: str | Path, kind: str) -> str:
