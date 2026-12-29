@@ -322,12 +322,18 @@ def _interactive_math() -> None:
     print("Run 'python -m python_toolkit --help' to see their arguments.")
 
 
+def _interactive_learn() -> None:
+    print("Use direct commands: learn list, learn lesson <id>, learn quiz <id> --answers '<json>'.")
+    print("Run 'python -m python_toolkit learn --help' for the complete learning command guide.")
+
+
 def _run_interactive() -> int:
     actions: dict[str, Callable[[], None]] = {
         "calc": _interactive_calculator,
         "temperature": _interactive_temperature,
         "age": _interactive_age,
         "random": _interactive_random,
+        "learn": _interactive_learn,
         "math": _interactive_math,
         "system": lambda: print(collect_system_report()),
     }
