@@ -65,7 +65,10 @@ def next_schedule(schedule: Schedule, *, now: datetime | None = None) -> Schedul
     """Advance a bounded interval schedule from its previous due time, avoiding drift."""
     if not schedule.schedule_id.strip() or len(schedule.schedule_id) > 80:
         raise ValidationError("Schedule ID must contain 1-80 characters.")
-    if type(schedule.interval_seconds) is not int or not 60 <= schedule.interval_seconds <= 31_536_000:
+    if (
+        type(schedule.interval_seconds) is not int
+        or not 60 <= schedule.interval_seconds <= 31_536_000
+    ):
         raise ValidationError("Schedule interval must be between 60 seconds and one year.")
     try:
         due = datetime.fromisoformat(schedule.next_run_at)
@@ -87,7 +90,9 @@ def next_schedule(schedule: Schedule, *, now: datetime | None = None) -> Schedul
         elapsed = (current - due).total_seconds()
         steps = int(elapsed // schedule.interval_seconds) + 1
         due += interval * steps
-    return Schedule(schedule.schedule_id, schedule.interval_seconds, due.isoformat(), schedule.enabled)
+    return Schedule(
+        schedule.schedule_id, schedule.interval_seconds, due.isoformat(), schedule.enabled
+    )
 
 
 def snapshot_folder(root: str | Path, *, max_files: int = MAX_WATCH_FILES) -> WatchSnapshot:
@@ -122,8 +127,15 @@ def snapshot_folder(root: str | Path, *, max_files: int = MAX_WATCH_FILES) -> Wa
                         raise ValidationError("A watched file exceeded the snapshot size limit.")
                     digest.update(chunk)
         except (OSError, ValueError) as error:
-            raise ValidationError(f"Unable to snapshot watched file '{path.name}': {error}") from error
-        entries.append(WatchEntry(path.relative_to(target).as_posix(), stat.st_size, stat.st_mtime_ns, digest.hexdigest()))
+            raise ValidationError(
+                f"Unable to snapshot watched file '{path.name}': {error}"
+            ) from error
+        entries.append(
+            WatchEntry(
+                path.relative_to(target).as_posix(), stat.st_size,
+                stat.st_mtime_ns, digest.hexdigest(),
+            )
+        )
     return WatchSnapshot(str(target), tuple(entries), truncated)
 
 
