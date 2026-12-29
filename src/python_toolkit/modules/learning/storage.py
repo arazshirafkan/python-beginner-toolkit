@@ -188,6 +188,68 @@ class ProgressStore:
             )
         return self.load_progress()
 
+    def load_review_states(self):
+        """Load validated adaptive-review cards from local settings storage."""
+        from python_toolkit.modules.learning.adaptive import ReviewState
+
+        settings = self._get_stored_settings()
+        states = []
+        for key, value in settings.items():
+            if not key.startswith("adaptive-review:"):
+                continue
+            if not isinstance(value, dict):
+                raise ValidationError("Stored adaptive review state is invalid.")
+            lesson_id = key.removeprefix("adaptive-review:")
+            try:
+                state = ReviewState(
+                    lesson_id=lesson_id,
+                    repetitions=value["repetitions"],
+                    interval_days=value["interval_days"],
+                    ease_factor=value["ease_factor"],
+                    due_at=value["due_at"],
+                    last_quality=value["last_quality"],
+                )
+            except (KeyError, TypeError) as error:
+                raise ValidationError("Stored adaptive review state is invalid.") from error
+            if (
+                type(state.repetitions) is not int or state.repetitions < 0
+                or type(state.interval_days) is not int or not 0 <= state.interval_days <= 365
+                or isinstance(state.ease_factor, bool)
+                or not isinstance(state.ease_factor, (int, float))
+                or not math.isfinite(float(state.ease_factor))
+                or not 1.3 <= state.ease_factor <= 3.0
+                or (state.last_quality is not None and (
+                    type(state.last_quality) is not int or not 0 <= state.last_quality <= 5
+                ))
+                or (state.due_at is not None and not isinstance(state.due_at, str))
+            ):
+                raise ValidationError("Stored adaptive review state is outside allowed bounds.")
+            states.append(state)
+        return tuple(sorted(states, key=lambda item: item.lesson_id))
+
+    def save_review_state(self, state: Any) -> None:
+        """Persist one validated adaptive-review card without a schema migration."""
+        from python_toolkit.modules.learning.adaptive import ReviewState, schedule_review
+
+        if not isinstance(state, ReviewState):
+            raise ValidationError("Review state must be a ReviewState value.")
+        # schedule_review performs domain and timestamp-independent range validation.
+        schedule_review(
+            ReviewState(state.lesson_id, state.repetitions, state.interval_days,
+                        state.ease_factor, None, state.last_quality),
+            3,
+        )
+        self.set_setting(
+            "adaptive-review:" + state.lesson_id,
+            {
+                "repetitions": state.repetitions,
+                "interval_days": state.interval_days,
+                "ease_factor": state.ease_factor,
+                "due_at": state.due_at,
+                "last_quality": state.last_quality,
+            },
+        )
+
     def _get_stored_settings(self) -> dict[str, Any]:
         with self._session() as connection:
             rows = connection.execute("SELECT key, value_json FROM settings").fetchall()
