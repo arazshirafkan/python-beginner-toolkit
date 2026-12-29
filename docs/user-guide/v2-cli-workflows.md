@@ -1,0 +1,66 @@
+# Version 2 CLI workflows
+
+All examples run locally. Add `--language fa` before the command to apply
+Persian bidirectional isolation to direct terminal output. The current CLI
+translation catalogue is not yet complete for every command/help string.
+
+## Learning Lab
+
+```bash
+python -m python_toolkit learn list
+python -m python_toolkit learn analytics
+python -m python_toolkit learn projects
+python -m python_toolkit learn review
+python -m python_toolkit learn review-rate basics 4
+```
+
+Review ratings use a 0-5 recall-quality scale. Review cards are stored in the
+local progress database. Guided project briefs unlock only after their lesson
+prerequisites are completed. Rubric scoring is available through the
+`python_toolkit.modules.learning` API.
+
+## Developer tools
+
+```bash
+python -m python_toolkit dev dependencies .
+python -m python_toolkit dev inspect src/example.py
+```
+
+Dependency inspection is static metadata inventory, not a package resolver.
+
+## Automation
+
+```bash
+python -m python_toolkit automation schedule-next daily 86400 2026-01-01T00:00:00+00:00
+python -m python_toolkit automation watch-snapshot ./data > before.json
+python -m python_toolkit automation watch-snapshot ./data > after.json
+python -m python_toolkit automation watch-diff before.json after.json
+```
+
+A pipeline configuration is a JSON array containing only fixed read-only steps:
+
+```json
+[
+  {"step_type": "file-hash", "path": "README.md"},
+  {"step_type": "python-inspect", "path": "src/example.py"}
+]
+```
+
+Run it with `python -m python_toolkit automation pipeline pipeline.json`.
+No shell commands or submitted scripts are executed. Scheduling currently
+calculates due times only; it does not register OS tasks or run a background
+service. Folder watching is snapshot polling, not a daemon.
+
+## Optional Gemini adapter
+
+Install the optional crypto extra only if using Ed25519 extension verification:
+
+```bash
+python -m pip install "python-beginner-toolkit[crypto]"
+```
+
+The Gemini adapter is a Python API. Create an `AIRequest`, inspect
+`preview_ai_context(request)`, obtain explicit user consent, then call
+`AIService(GeminiProvider()).ask(request, credential)`. Supply the key from a
+local secret manager or environment variable. The key is not stored by the
+toolkit. No live request is made by the CLI automatically.
