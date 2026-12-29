@@ -428,7 +428,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.json:
                 emit(json.dumps(selected, ensure_ascii=False, indent=2))
             else:
-                emit(pformat(selected, sort_dicts=False)
+                emit(pformat(selected, sort_dicts=False))
             return 0
         elif args.command == "learn":
             if args.learn_action == "list":
@@ -711,7 +711,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 created = create_project_scaffold(scaffold_plan, confirm=args.confirm)
                 emit(json.dumps({"created": created}, ensure_ascii=False, indent=2))
                 return 0
-            emit(pformat(validate_yaml_file(args.path), sort_dicts=False)
+            emit(pformat(validate_yaml_file(args.path), sort_dicts=False))
             return 0
         elif args.command == "tools":
             tools = TOOL_REGISTRY.list_tools()
