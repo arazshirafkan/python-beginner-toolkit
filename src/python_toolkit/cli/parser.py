@@ -286,6 +286,15 @@ def build_parser() -> argparse.ArgumentParser:
     lock_audit_parser.add_argument(
         "--lockfile", choices=("uv.lock", "poetry.lock", "pdm.lock", "Pipfile.lock")
     )
+    resolve_parser = developer_sub.add_parser(
+        "resolve", help="Preview a binary-wheel dependency resolution; network access requires --network."
+    )
+    resolve_parser.add_argument("path")
+    resolve_parser.add_argument(
+        "--network", action="store_true",
+        help="Explicitly allow a bounded query to the public PyPI index; nothing is installed.",
+    )
+    resolve_parser.add_argument("--timeout", type=int, default=60)
     github_parser = developer_sub.add_parser(
         "github", help="Read GitHub repository metadata using the official gh CLI."
     )
