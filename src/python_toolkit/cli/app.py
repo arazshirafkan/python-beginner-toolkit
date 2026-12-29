@@ -48,6 +48,7 @@ from python_toolkit.modules.learning.learning import (
     list_lessons,
 )
 from python_toolkit.modules.learning.storage import ProgressStore, default_database_path
+from python_toolkit.modules.developer import analyze_project, inspect_python_file
 from python_toolkit.modules.file_tools.files import (
     execute_file_operation,
     find_duplicates,
@@ -263,6 +264,18 @@ def _build_parser() -> argparse.ArgumentParser:
     quiz_parser.add_argument(
         "--answers", required=True, help="JSON object mapping exercise IDs to answers."
     )
+
+    developer = subparsers.add_parser("dev", help="Read-only developer inspection tools.")
+    developer_sub = developer.add_subparsers(dest="developer_action", required=True)
+    inspect_parser = developer_sub.add_parser(
+        "inspect", help="Inspect Python syntax and structure without executing source."
+    )
+    inspect_parser.add_argument("path")
+    tree_parser = developer_sub.add_parser(
+        "tree", help="Summarize Python files and directories in a project."
+    )
+    tree_parser.add_argument("path")
+    tree_parser.add_argument("--max-files", type=int, default=1000)
 
     tools_parser = subparsers.add_parser("tools", help="Search or list registered tools.")
     tools_parser.add_argument(
@@ -652,6 +665,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             result = estimate_age(args.birth_year)
         elif args.command == "random":
             result = random_integer(args.start, args.end)
+        elif args.command == "dev":
+            if args.developer_action == "inspect":
+                report = inspect_python_file(args.path)
+            else:
+                report = analyze_project(args.path, max_files=args.max_files)
+            print(json.dumps(asdict(report), ensure_ascii=False, indent=2))
+            return 0
         elif args.command == "tools":
             tools = TOOL_REGISTRY.list_tools()
             if args.search:
