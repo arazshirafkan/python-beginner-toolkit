@@ -83,7 +83,10 @@ def _normalize_poetry_constraint(value: str) -> str:
         if not all(part.isdigit() for part in parts):
             raise ValidationError("Unsupported Poetry tilde constraint.")
         lower = ".".join(parts)
-        upper = f"{int(parts[0]) + 1}.0.0" if len(parts) == 1 else f"{parts[0]}.{int(parts[1]) + 1}.0"
+        if len(parts) == 1:
+            upper = f"{int(parts[0]) + 1}.0.0"
+        else:
+            upper = f"{parts[0]}.{int(parts[1]) + 1}.0"
         return f">={lower},<{upper}"
     return raw
 
