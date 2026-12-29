@@ -489,14 +489,18 @@ def main(argv: Sequence[str] | None = None) -> int:
                 csv_report = profile_csv(args.path)
                 print(json.dumps(asdict(csv_report), ensure_ascii=False, indent=2))
                 return 0
-            elif args.automation_action == "rename-preview":
+            if args.automation_action == "rename-preview":
                 rename_report = preview_batch_rename(
                     args.directory,
                     prefix=args.prefix,
                     suffix=args.suffix,
                     extension=args.extension,
                 )
-            elif args.automation_action == "rename-apply":
+                print(json.dumps(
+                    [asdict(item) for item in rename_report], ensure_ascii=False, indent=2
+                ))
+                return 0
+            if args.automation_action == "rename-apply":
                 previews = preview_batch_rename(
                     args.directory,
                     prefix=args.prefix,
@@ -509,36 +513,39 @@ def main(argv: Sequence[str] | None = None) -> int:
                 applied = apply_batch_rename(previews, confirm=args.confirm)
                 print(json.dumps({"applied": applied}, ensure_ascii=False, indent=2))
                 return 0
-            elif args.automation_action == "backup":
-                result = create_backup(args.source, args.destination, confirm=args.confirm)
-                print(f"Backup created: {result}")
+            if args.automation_action == "backup":
+                backup_path = create_backup(
+                    args.source, args.destination, confirm=args.confirm
+                )
+                print(f"Backup created: {backup_path}")
                 return 0
-            else:
-                backup_report = preview_backup_restore(args.archive)
-                print(json.dumps(asdict(backup_report), ensure_ascii=False, indent=2))
-            if args.automation_action == "rename-preview":
-                print(json.dumps(
-                    [asdict(item) for item in rename_report], ensure_ascii=False, indent=2
-                ))
+            backup_report = preview_backup_restore(args.archive)
+            print(json.dumps(asdict(backup_report), ensure_ascii=False, indent=2))
             return 0
         elif args.command == "dev":
             if args.developer_action == "inspect":
-                dev_report = asdict(inspect_python_file(args.path))
-                print(json.dumps(dev_report, ensure_ascii=False, indent=2))
-            elif args.developer_action == "tree":
-                dev_report = asdict(analyze_project(args.path, max_files=args.max_files))
-                print(json.dumps(dev_report, ensure_ascii=False, indent=2))
-            elif args.developer_action == "venvs":
-                dev_report = [
+                inspection = asdict(inspect_python_file(args.path))
+                print(json.dumps(inspection, ensure_ascii=False, indent=2))
+                return 0
+            if args.developer_action == "tree":
+                project_report = asdict(
+                    analyze_project(args.path, max_files=args.max_files)
+                )
+                print(json.dumps(project_report, ensure_ascii=False, indent=2))
+                return 0
+            if args.developer_action == "venvs":
+                environments = [
                     asdict(item) for item in find_virtual_environments(
                         args.path, max_depth=args.max_depth
                     )
                 ]
-                print(json.dumps(dev_report, ensure_ascii=False, indent=2))
-            elif args.developer_action == "xml":
-                print(json.dumps(asdict(inspect_xml_file(args.path)), ensure_ascii=False, indent=2))
-            else:
-                pprint(validate_yaml_file(args.path), sort_dicts=False)
+                print(json.dumps(environments, ensure_ascii=False, indent=2))
+                return 0
+            if args.developer_action == "xml":
+                xml_report = asdict(inspect_xml_file(args.path))
+                print(json.dumps(xml_report, ensure_ascii=False, indent=2))
+                return 0
+            pprint(validate_yaml_file(args.path), sort_dicts=False)
             return 0
         elif args.command == "tools":
             tools = TOOL_REGISTRY.list_tools()
