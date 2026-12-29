@@ -95,7 +95,8 @@ def test_restore_preview_rejects_tampered_content(tmp_path) -> None:
     (source / "file.txt").write_text("original", encoding="utf-8")
     archive_path = create_backup(source, tmp_path / "backup.zip", confirm=True)
     with zipfile.ZipFile(archive_path, "a") as archive:
-        archive.writestr("file.txt", "tampered")
+        with pytest.warns(UserWarning, match="Duplicate name"):
+            archive.writestr("file.txt", "tampered")
     with pytest.raises(ValidationError):
         preview_backup_restore(archive_path)
 

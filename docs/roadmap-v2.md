@@ -75,7 +75,7 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 
 ## Phase 3 — Developer Toolkit
 
-**Status: Read-only Python and local Git inspection implemented; GitHub integration and additional developer utilities remain.**
+**Status: Read-only Python/Git/GitHub inspection, bounded regex testing, and preview-first project scaffolding implemented; dependency analysis and additional developer utilities remain.**
 
 - [x] Add AST-based Python source inspection without importing or executing source.
 - [x] Add bounded source-size checks and syntax-error reporting.
@@ -85,10 +85,10 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 - [x] Add read-only local Git repository inspection for branch, staged/unstaged/untracked changes, and recent commit summaries; no fetch, push, or network access.
 - [x] Expose `dev inspect`, `dev tree`, `dev venvs`, `dev xml`, and `dev yaml` CLI commands.
 - [x] Add read-only Git repository status, recent history, and branch inspection. Diff summaries and upstream/ahead-behind reporting remain future enhancements.
-- [ ] Add GitHub integration through official CLI/API with explicit user authorization and least-privilege scopes.
+- [x] Add read-only GitHub repository metadata inspection through the official GitHub CLI; it uses gh's own authentication and accepts no arbitrary command arguments.
 - [ ] Add complexity/readability hints and project convention checks.
-- [ ] Add project scaffolding with preview.
-- [ ] Add a safe regex tester with bounded execution and catastrophic-backtracking warnings.
+- [x] Add fixed script/package/CLI project scaffolds with preview, explicit confirmation, stale-plan checks, and no-overwrite creation.
+- [x] Add a regex tester with strict input bounds, match limits, and a 50 ms timeout using the optional regex extra.
 - [ ] Add virtual environment discovery and creation; never silently delete or overwrite environments.
 - [ ] Add JSON/YAML/XML inspection and validation; YAML parser remains an optional extra.
 - [ ] Add dependency inventory, compatibility checks, and safe update previews; no silent package installation or mutation.
@@ -97,7 +97,7 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 
 ## Phase 4 — Automation Toolkit
 
-**Status: Initial safe automation utilities implemented; apply/scheduling workflows pending.**
+**Status: CSV profiling, preview/apply batch rename, checksummed backup verification, and confirmed no-overwrite restore implemented; scheduling and folder workflows remain.**
 
 - [x] Add streaming CSV profiling with file-size and row-count limits.
 - [x] Add non-recursive batch-rename previews; preview never mutates files.
@@ -111,7 +111,7 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 - [ ] Add folder rules and bounded watch operations; no always-running background daemon by default.
 - [ ] Add local scheduling adapters with OS-specific documentation and clear ownership of scheduled tasks.
 - [ ] Add streaming data transformation pipelines and reusable report templates.
-- [ ] Add safe restore execution with preview, confirmation, and rollback.
+- [x] Add verified restore execution with preflight collision checks, explicit confirmation, streaming checksum verification, no-overwrite publication, and rollback.
 - [ ] Add safe cancellation, logs, and recovery behavior for interrupted operations.
 
 **Exit gate:** idempotency, cancellation, rollback/recovery, path safety, and cross-platform behavior are tested. Destructive operations always require explicit approval.

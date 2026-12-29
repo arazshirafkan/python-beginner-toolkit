@@ -6,7 +6,7 @@ This guide covers the first public package-index release of Python Beginner Tool
 
 Use PyPI Trusted Publishing with GitHub Actions OIDC. Do not create a long-lived API token, add credentials to GitHub Secrets, or commit credentials to the repository. The publishing job requests only the short-lived OIDC identity it needs.
 
-The workflow is `.github/workflows/pypi-publish.yml`. It is manually triggered, checks out an existing release tag, verifies that the tag matches the package version, builds fresh distributions, and validates them with Twine. It is restricted to `v1.0.0` until a later release explicitly updates the guard.
+The workflow is `.github/workflows/pypi-publish.yml`. It is manually triggered from `main`, checks that the selected version tag points to a commit reachable from `main`, verifies the tag matches the package version, builds distributions once, validates them, records SHA-256 checksums, and publishes those same immutable artifacts. Only the publishing job receives OIDC permission. The production `pypi` environment must require manual approval.
 
 ## One-time account setup
 
@@ -35,31 +35,31 @@ If the project does not exist yet, register the publisher as a pending publisher
 
 1. Open the repository's Actions tab and select **Publish to Python Package Index**.
 2. Run the workflow from `main`.
-3. Select target `testpypi` and tag `v1.0.0`.
+3. Select target `testpypi` and enter the approved release tag. The tag must already exist and match the package version.
 4. Wait for the job to complete successfully.
-5. Confirm that version `1.0.0` appears on TestPyPI.
+5. Confirm that the selected version appears on TestPyPI.
 6. In a clean environment with Python 3.11 or newer, install and smoke-test it:
 
 ```bash
-python -m pip install --index-url https://test.pypi.org/simple/ --no-deps python-beginner-toolkit==1.0.0
+python -m pip install --index-url https://test.pypi.org/simple/ --no-deps python-beginner-toolkit==YOUR_VERSION
 python -m python_toolkit --version
 python -m python_toolkit calc 12 + 8
 ```
 
-Expected output includes `python-toolkit 1.0.0` and `20.0` for the calculation.
+Expected output includes the selected package version and `20.0` for the calculation.
 
 ## Production publication
 
 Only after the TestPyPI upload and clean-environment installation pass:
 
 1. Confirm the PyPI project name and Trusted Publisher settings.
-2. Run the same workflow with target `pypi` and tag `v1.0.0`.
+2. Run the same workflow with target `pypi` and the same approved tag.
 3. Approve the `pypi` environment deployment when GitHub requests approval.
 4. Verify the PyPI project page and uploaded files.
 5. Test installation from the production index in a clean environment:
 
 ```bash
-python -m pip install python-beginner-toolkit==1.0.0
+python -m pip install python-beginner-toolkit==YOUR_VERSION
 python -m python_toolkit --version
 python -m python_toolkit calc 12 + 8
 ```
@@ -68,4 +68,4 @@ Do not rerun an upload for a version that already exists on the target index. Py
 
 ## Later releases
 
-Before publishing a later version, update the workflow's explicit `v1.0.0` guard and default tag, update the changelog and package version, create and verify the corresponding GitHub Release, then test on TestPyPI before production PyPI.
+Before publishing a later version, update the package version and changelog, create and verify the corresponding GitHub Release, then test the exact immutable artifacts on TestPyPI before production PyPI. Never rerun an upload for a version already present on an index.

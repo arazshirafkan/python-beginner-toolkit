@@ -40,7 +40,7 @@ For pypi, configure required reviewers/manual approval and restrict deployments 
 
 ### 3. Register Trusted Publishers
 
-Wait until the development agent confirms the final release workflow filename. The planned filename is publish.yml; do not register a different filename.
+Wait until the development agent confirms the final release workflow filename. The repository already contains .github/workflows/pypi-publish.yml and the v2 branch is upgrading it. Use pypi-publish.yml exactly.
 
 For each index, configure a GitHub Actions Trusted Publisher with:
 
@@ -48,7 +48,7 @@ For each index, configure a GitHub Actions Trusted Publisher with:
 |---|---|
 | Owner | arazshirafkan |
 | Repository | python-beginner-toolkit |
-| Workflow filename | publish.yml |
+| Workflow filename | pypi-publish.yml |
 | Environment | testpypi on TestPyPI; pypi on PyPI |
 | Project name | python-beginner-toolkit |
 
@@ -75,7 +75,7 @@ The Developer Toolkit's GitHub metadata command is read-only and uses the offici
 
 1. Install GitHub CLI from [cli.github.com](https://cli.github.com/).
 2. Run gh auth login in a terminal and complete GitHub's browser-based sign-in.
-3. In a repository directory, run python -m python_toolkit dev github . .
+3. In a repository directory, run python -m python_toolkit dev github .
 
 The toolkit never asks for or stores your GitHub token. The GitHub CLI owns authentication and token storage.
 

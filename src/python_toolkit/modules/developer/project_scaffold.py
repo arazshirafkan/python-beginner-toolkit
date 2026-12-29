@@ -1,5 +1,6 @@
 """Preview-first Python project scaffolding with fixed templates."""
 from __future__ import annotations
+import keyword
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -15,7 +16,9 @@ class ProjectScaffoldPreview:
 
 def _module_name(directory_name: str) -> str:
     name = re.sub(r"[^A-Za-z0-9_]+", "_", directory_name).strip("_").lower() or "my_project"
-    return f"project_{name}" if name[0].isdigit() else name
+    if name[0].isdigit() or keyword.iskeyword(name):
+        return f"project_{name}"
+    return name
 
 def _template_files(template: str, module: str) -> dict[str, str]:
     if template == "script":
@@ -44,6 +47,8 @@ def _template_files(template: str, module: str) -> dict[str, str]:
             'version = "0.1.0"\n'
             'description = "A Python project."\n'
             'requires-python = ">=3.11"\n\n'
+            "[project.optional-dependencies]\n"
+            'dev = ["pytest>=8.3"]\n\n'
             "[tool.setuptools.packages.find]\nwhere = [\"src\"]\n"
         ),
         f"src/{module}/__init__.py": '"""Project package."""\n\n__version__ = "0.1.0"\n',
