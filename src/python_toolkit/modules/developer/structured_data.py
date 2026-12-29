@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import xml.etree.ElementTree as ET
+from pathlib import Path
 from dataclasses import dataclass
 
 from python_toolkit.core.errors import ValidationError
@@ -53,3 +54,26 @@ def inspect_xml(text: str) -> XMLSummary:
         element_count=len(elements),
         attribute_count=sum(len(item.attrib) for item in elements),
     )
+
+
+
+def _read_document(path: str | Path, kind: str) -> str:
+    target = Path(path).expanduser()
+    if target.is_symlink() or not target.is_file():
+        raise ValidationError(f"{kind} path must be an existing non-symlink file.")
+    if target.stat().st_size > MAX_DOCUMENT_BYTES:
+        raise ValidationError(f"{kind} document exceeds the 1 MB inspection limit.")
+    try:
+        return target.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as error:
+        raise ValidationError(f"Unable to read {kind} document: {error}") from error
+
+
+def inspect_xml_file(path: str | Path) -> XMLSummary:
+    """Read and inspect an XML file without resolving DTD or entity declarations."""
+    return inspect_xml(_read_document(path, "XML"))
+
+
+def validate_yaml_file(path: str | Path) -> object:
+    """Read and safely parse a YAML file using the optional YAML extra."""
+    return validate_yaml(_read_document(path, "YAML"))
