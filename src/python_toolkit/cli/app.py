@@ -72,7 +72,7 @@ from python_toolkit.modules.automation import (
 )
 from python_toolkit.cli.parser import build_parser as _build_parser
 from python_toolkit.cli.localization import translate
-from python_toolkit.cli.presentation import color_enabled, style_text
+from python_toolkit.cli.presentation import color_enabled, directional_text, style_text
 from python_toolkit.modules.file_tools.files import (
     execute_file_operation,
     find_duplicates,
@@ -258,9 +258,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     def emit(*values: object, sep: str = " ", end: str = "\n") -> None:
-        rendered = sep.join(str(value) for value in values)
-        if args.language == "fa":
-            rendered = "\n".join("\u2067" + line + "\u2069" for line in rendered.splitlines())
+        rendered = directional_text(sep.join(str(value) for value in values), args.language)
         sys.stdout.write(rendered + end)
     if args.command is None:
         return _run_interactive(args.language, args.color)
