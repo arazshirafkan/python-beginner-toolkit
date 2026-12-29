@@ -171,3 +171,15 @@ def test_tools_command_reports_no_search_matches(
     assert main(["tools", "--search", "not-a-tool"]) == 0
     assert capsys.readouterr().out.strip() == "No matching tools found."
 
+
+
+def test_interactive_learning_menu_item_is_handled(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    answers = iter(["5", "8"])
+    monkeypatch.setattr("builtins.input", lambda _prompt: next(answers))
+
+    assert main([]) == 0
+    output = capsys.readouterr().out
+    assert "learn list" in output
+    assert "Goodbye!" in output
