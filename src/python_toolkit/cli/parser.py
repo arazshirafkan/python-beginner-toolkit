@@ -246,6 +246,10 @@ def build_parser() -> argparse.ArgumentParser:
     regex_parser.add_argument("text")
     regex_parser.add_argument("--ignore-case", action="store_true")
     regex_parser.add_argument("--max-matches", type=int, default=100)
+    dependency_parser = developer_sub.add_parser(
+        "dependencies", help="Inventory declared project dependencies and version constraints."
+    )
+    dependency_parser.add_argument("path")
     github_parser = developer_sub.add_parser(
         "github", help="Read GitHub repository metadata using the official gh CLI."
     )
