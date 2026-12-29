@@ -44,7 +44,9 @@ def _parse_requirement(value: str, source: str) -> DependencyItem:
     match = _REQUIREMENT.fullmatch(raw)
     if match is None:
         raise ValidationError(f"Unsupported or invalid dependency declaration: {raw!r}")
-    name, extras, tail = match.groups()
+    name = match.group(1)
+    extras = match.group(2)
+    tail = match.group(3)
     if any(char in tail for char in (";", "\n", "\r")):
         # Markers are retained verbatim; multiline entries are not accepted.
         if "\n" in tail or "\r" in tail:
