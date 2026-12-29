@@ -151,11 +151,11 @@ def compare_snapshots(previous: WatchSnapshot, current: WatchSnapshot) -> tuple[
     old = {item.relative_path: item for item in previous.entries}
     new = {item.relative_path: item for item in current.entries}
     events: list[WatchEvent] = []
-    for name in sorted(new.keys() - old.keys()):
-        events.append(WatchEvent("created", name, None, new[name].sha256))
     for name in sorted(old.keys() & new.keys()):
         if old[name].sha256 != new[name].sha256:
             events.append(WatchEvent("modified", name, old[name].sha256, new[name].sha256))
+    for name in sorted(new.keys() - old.keys()):
+        events.append(WatchEvent("created", name, None, new[name].sha256))
     for name in sorted(old.keys() - new.keys()):
         events.append(WatchEvent("deleted", name, old[name].sha256, None))
     return tuple(events)
