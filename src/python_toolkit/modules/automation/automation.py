@@ -329,20 +329,20 @@ def preview_backup_restore(archive_path: str | Path) -> BackupPreview:
             for record in records:
                 if not isinstance(record, dict):
                     raise ValidationError("Backup manifest contains an invalid file record.")
-                name = record.get("path")
+                record_path = record.get("path")
                 size = record.get("size")
                 checksum = record.get("sha256")
                 if (
-                    not isinstance(name, str)
+                    not isinstance(record_path, str)
                     or type(size) is not int
                     or size < 0
                     or not isinstance(checksum, str)
                     or not re.fullmatch(r"[a-f0-9]{64}", checksum)
                 ):
                     raise ValidationError("Backup manifest contains invalid file metadata.")
-                if name in expected:
+                if record_path in expected:
                     raise ValidationError("Backup manifest contains duplicate file paths.")
-                expected[name] = record
+                expected[record_path] = record
                 declared_total += size
             if declared_total > MAX_BACKUP_BYTES:
                 raise ValidationError("Backup exceeds the 500 MB restore limit.")
