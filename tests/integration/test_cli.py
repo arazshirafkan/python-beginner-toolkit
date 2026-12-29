@@ -206,5 +206,5 @@ def test_interactive_menu_help(
 
     assert main([]) == 0
     output = capsys.readouterr().out
-    assert "type 's' to search" in output
+    assert "Type 's' to search" in output
     assert "Goodbye!" in output
