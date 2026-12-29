@@ -19,7 +19,7 @@ _MAX_LOCK_BYTES = 8_000_000
 _MAX_PACKAGES = 50_000
 _MAX_EDGES = 250_000
 _LOCK_NAMES = ("uv.lock", "poetry.lock", "pdm.lock", "Pipfile.lock")
-_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$")
+_NAME = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9._-]{0,198}[A-Za-z0-9])?$")
 _VERSION = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.!+_-]{0,199}$")
 
 
