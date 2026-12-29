@@ -1,6 +1,5 @@
 """Tests for the Gemini adapter without making live network requests."""
 import json
-from io import BytesIO
 from urllib.error import URLError
 
 import pytest
