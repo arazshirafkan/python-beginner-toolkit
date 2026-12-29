@@ -208,8 +208,8 @@ def select_adaptive_exercises(
     exercise_ids = {exercise.id for exercise in lesson.exercises}
     if set(correct_counts) - exercise_ids or set(attempt_counts) - exercise_ids:
         raise ValidationError("Adaptive performance contains an unknown exercise ID.")
-    if type(limit) is not int or not 1 <= limit <= len(lesson.exercises):
-        raise ValidationError("Adaptive exercise limit is outside the lesson's exercise count.")
+    if type(limit) is not int or not 1 <= limit <= 100:
+        raise ValidationError("Adaptive exercise limit must be between 1 and 100.")
     ranking: list[tuple[float, int, str, Exercise]] = []
     for exercise in lesson.exercises:
         attempts = attempt_counts.get(exercise.id, 0)
@@ -222,4 +222,4 @@ def select_adaptive_exercises(
         accuracy = correct / attempts if attempts else 0.0
         ranking.append((accuracy, -attempts, exercise.id, exercise))
     ranking.sort(key=lambda item: (item[0], item[1], item[2]))
-    return tuple(item[3] for item in ranking[:limit])
+    return tuple(item[3] for item in ranking[:min(limit, len(ranking))])
