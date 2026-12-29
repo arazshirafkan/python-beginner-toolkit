@@ -175,7 +175,7 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 - [x] Add focused unit/integration coverage for new learning, presentation, developer, automation, extension, AI-contract, and GUI-import behavior.
 - [ ] Run Ruff, strict mypy, all pytest tests, Bandit, pip-audit, package build, and wheel/sdist clean-install checks on the latest PR head.
 - [x] Inspect first v2 CI attempt and identify/fix its Ruff E501 and unused-import failures.
-- [ ] Re-run CI and resolve all remaining lint, type, test, security, and build failures.
+- [ ] Re-run CI after the first lint fixes and resolve all remaining lint, type, test, security, and build failures.
 - [ ] Full Windows, macOS Intel/Apple Silicon where runners are available, and Linux test matrix.
 - [ ] Supported Python-version matrix aligned with actual CI and GUI dependencies.
 - [ ] GUI, accessibility, packaging, and upgrade/migration tests on supported operating systems.
