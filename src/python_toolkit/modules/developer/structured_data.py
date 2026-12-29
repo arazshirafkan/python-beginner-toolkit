@@ -61,9 +61,9 @@ def _read_document(path: str | Path, kind: str) -> str:
     target = Path(path).expanduser()
     if target.is_symlink() or not target.is_file():
         raise ValidationError(f"{kind} path must be an existing non-symlink file.")
-    if target.stat().st_size > MAX_DOCUMENT_BYTES:
-        raise ValidationError(f"{kind} document exceeds the 1 MB inspection limit.")
     try:
+        if target.stat().st_size > MAX_DOCUMENT_BYTES:
+            raise ValidationError(f"{kind} document exceeds the 1 MB inspection limit.")
         return target.read_text(encoding="utf-8")
     except (OSError, UnicodeError) as error:
         raise ValidationError(f"Unable to read {kind} document: {error}") from error
