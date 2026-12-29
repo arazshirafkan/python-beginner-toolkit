@@ -1,5 +1,9 @@
 """Developer tools for read-only Python source and project inspection."""
 
+from python_toolkit.modules.developer.github_inspection import (
+    GitHubRepositoryReport,
+    inspect_github_repository,
+)
 from python_toolkit.modules.developer.git_inspection import (
     GitCommitSummary,
     GitRepositoryReport,
@@ -27,6 +31,7 @@ from python_toolkit.modules.developer.virtualenvs import (
 
 __all__ = [
     "GitCommitSummary",
+    "GitHubRepositoryReport",
     "GitRepositoryReport",
     "ProjectStructureReport",
     "RegexMatch",
@@ -37,6 +42,7 @@ __all__ = [
     "analyze_project",
     "find_virtual_environments",
     "inspect_git_repository",
+    "inspect_github_repository",
     "test_regex",
     "inspect_xml",
     "inspect_xml_file",

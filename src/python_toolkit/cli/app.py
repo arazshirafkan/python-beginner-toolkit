@@ -50,6 +50,7 @@ from python_toolkit.modules.developer import (
     analyze_project,
     find_virtual_environments,
     inspect_git_repository,
+    inspect_github_repository,
     inspect_python_file,
     test_regex,
     inspect_xml_file,
@@ -155,6 +156,7 @@ def _interactive_developer() -> None:
     print("Structured data: dev xml <file> and dev yaml <file> (optional yaml extra).")
     print("Git: dev git <repository-path> (local, read-only; no fetch or network access).")
     print("Regex: dev regex <pattern> <text> (requires the optional [regex] extra).")
+    print("GitHub: dev github <repository> (requires the official gh CLI and gh auth login).")
 
 
 def _interactive_automation() -> None:
@@ -589,6 +591,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                     )
                 )
                 print(json.dumps(regex_report, ensure_ascii=False, indent=2))
+                return 0
+            if args.developer_action == "github":
+                github_report = asdict(inspect_github_repository(args.path))
+                print(json.dumps(github_report, ensure_ascii=False, indent=2))
                 return 0
             pprint(validate_yaml_file(args.path), sort_dicts=False)
             return 0
