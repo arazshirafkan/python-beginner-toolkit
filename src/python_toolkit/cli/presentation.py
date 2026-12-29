@@ -54,3 +54,12 @@ def style_text(
     if not active:
         return text
     return f"{_ANSI[style]}{text}{_ANSI['reset']}"
+
+
+def directional_text(text: str, language: str = "en") -> str:
+    """Apply Unicode bidi isolation per line for stable mixed-script terminal output."""
+    if not isinstance(text, str):
+        raise TypeError("Terminal output must be text.")
+    if language == "fa":
+        return "\n".join("\u2067" + line + "\u2069" for line in text.split("\n"))
+    return text
