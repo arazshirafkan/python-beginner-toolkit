@@ -18,13 +18,13 @@ The source-checkout launcher `python main.py` remains a compatibility convenienc
 
 The following package-level interfaces are explicitly exported:
 
-- `python_toolkit.modules.learning`: lessons, exercises, assessment result types, curriculum lookup, prerequisite filtering, deterministic answer assessment, progress model, and `ProgressStore`.
+- `python_toolkit.modules.learning`: lessons, exercises, deterministic assessment, prerequisite filtering, adaptive review scheduling, guided project briefs/rubrics, learning analytics, and `ProgressStore` review-state persistence.
 - `python_toolkit.cli`: `available_languages`, `translate`, `color_enabled`, and `style_text`.
 - `python_toolkit.modules.developer`: AST-only source inspection and bounded project structure reports.
-- `python_toolkit.modules.automation`: bounded CSV profiling, batch rename previews, explicit-confirmation backup creation, and backup integrity previews.
-- `python_toolkit.modules.ai`: provider-neutral request/response contracts and consent-enforcing service boundary.
-- `python_toolkit.core.extensions`: metadata-only extension manifests and explicit permission-gated registration.
-- `python_toolkit.core.contracts`: versioned tool input/output schemas, permission declarations, and standardized results.
+- `python_toolkit.modules.automation`: bounded CSV profiling, batch rename, checksummed backup/restore, interval schedule calculations, folder snapshots/change detection, and fixed read-only pipelines.
+- `python_toolkit.modules.ai`: provider-neutral request/response contracts, consent-enforcing service boundary, Gemini adapter, and exact context-preview API.
+- `python_toolkit.core.extensions`: metadata-only extension manifests, explicit permission-gated registration, and Ed25519 signature verification through the optional `crypto` extra.
+- `python_toolkit.core.contracts`: versioned tool input/output schemas, permission declarations, standardized results, and minimum MAJOR.MINOR API compatibility negotiation.
 
 These exports are supported API additions. Internal implementation modules and private names remain unsupported unless explicitly documented.
 
