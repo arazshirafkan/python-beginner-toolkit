@@ -86,12 +86,13 @@ class ExtensionTrustPolicy:
         try:
             from cryptography.exceptions import InvalidSignature
             from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
-            key = Ed25519PublicKey.from_public_bytes(public_key)
-            key.verify(signature, self.signing_payload(signed.manifest))
         except ImportError as error:
             raise ValidationError(
                 "Ed25519 verification requires the optional 'crypto' extra."
             ) from error
+        try:
+            key = Ed25519PublicKey.from_public_bytes(public_key)
+            key.verify(signature, self.signing_payload(signed.manifest))
         except (ValueError, InvalidSignature):
             return TrustDecision(False, signed.key_id, "Ed25519 signature verification failed.")
         if signed.manifest.api_version != SUPPORTED_EXTENSION_API:
