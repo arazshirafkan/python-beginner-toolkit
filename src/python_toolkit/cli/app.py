@@ -49,6 +49,12 @@ from python_toolkit.modules.learning.learning import (
 )
 from python_toolkit.modules.learning.storage import ProgressStore, default_database_path
 from python_toolkit.modules.developer import analyze_project, inspect_python_file
+from python_toolkit.modules.automation import (
+    create_backup,
+    preview_backup_restore,
+    preview_batch_rename,
+    profile_csv,
+)
 from python_toolkit.modules.file_tools.files import (
     execute_file_operation,
     find_duplicates,
@@ -276,6 +282,30 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     tree_parser.add_argument("path")
     tree_parser.add_argument("--max-files", type=int, default=1000)
+
+    automation = subparsers.add_parser("automation", help="Local-first data and file automation.")
+    automation_sub = automation.add_subparsers(dest="automation_action", required=True)
+    csv_profile = automation_sub.add_parser(
+        "csv-profile", help="Stream and summarize a CSV file."
+    )
+    csv_profile.add_argument("path")
+    rename_preview = automation_sub.add_parser(
+        "rename-preview", help="Preview a batch rename without changing files."
+    )
+    rename_preview.add_argument("directory")
+    rename_preview.add_argument("--prefix", default="")
+    rename_preview.add_argument("--suffix", default="")
+    rename_preview.add_argument("--extension")
+    backup = automation_sub.add_parser(
+        "backup", help="Create a checksummed ZIP backup after explicit confirmation."
+    )
+    backup.add_argument("source")
+    backup.add_argument("destination")
+    backup.add_argument("--confirm", action="store_true")
+    backup_verify = automation_sub.add_parser(
+        "backup-verify", help="Validate a backup archive without extracting it."
+    )
+    backup_verify.add_argument("archive")
 
     tools_parser = subparsers.add_parser("tools", help="Search or list registered tools.")
     tools_parser.add_argument(
@@ -665,6 +695,24 @@ def main(argv: Sequence[str] | None = None) -> int:
             result = estimate_age(args.birth_year)
         elif args.command == "random":
             result = random_integer(args.start, args.end)
+        elif args.command == "automation":
+            if args.automation_action == "csv-profile":
+                report = profile_csv(args.path)
+            elif args.automation_action == "rename-preview":
+                report = preview_batch_rename(
+                    args.directory,
+                    prefix=args.prefix,
+                    suffix=args.suffix,
+                    extension=args.extension,
+                )
+            elif args.automation_action == "backup":
+                result = create_backup(args.source, args.destination, confirm=args.confirm)
+                print(f"Backup created: {result}")
+                return 0
+            else:
+                report = preview_backup_restore(args.archive)
+            print(json.dumps(asdict(report), ensure_ascii=False, indent=2))
+            return 0
         elif args.command == "dev":
             if args.developer_action == "inspect":
                 report = inspect_python_file(args.path)
