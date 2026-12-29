@@ -35,7 +35,12 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 
 ## Phase 1 — Professional CLI experience
 
-- Modularize CLI command groups without changing command semantics.
+**Status: In progress.**
+
+- [x] Add an interactive menu help shortcut and case-insensitive tool search.
+- [x] Add an interactive Learning Lab menu handler so every currently registered menu item has a dispatch action.
+- [ ] Run the new interactive CLI regression tests and full CI matrix on the updated PR head.
+- [ ] Modularize CLI command groups without changing command semantics.
 - Fix the interactive registry/action mismatch and enforce dispatch completeness in tests.
 - Add fast, case-insensitive tool/command discovery and contextual help.
 - Add consistent terminal presentation: tables, progress, errors, color and no-color modes.
