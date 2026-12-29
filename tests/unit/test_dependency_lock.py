@@ -78,8 +78,8 @@ def test_rejects_symlink_lockfile(tmp_path):
 
 def test_rejects_malformed_package_names(tmp_path):
     (tmp_path / "uv.lock").write_text(
-        'version = 1\\n'
-        '[[package]]\\nname = "invalid-"\\nversion = "1.0"\\n',
+        'version = 1\n'
+        '[[package]]\nname = "invalid-"\nversion = "1.0"\n',
         encoding="utf-8",
     )
     with pytest.raises(ValidationError, match="invalid package name"):
