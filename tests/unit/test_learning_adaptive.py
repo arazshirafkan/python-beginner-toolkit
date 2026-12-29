@@ -1,5 +1,5 @@
 """Tests for adaptive review and learning project analytics."""
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -12,7 +12,7 @@ from python_toolkit.modules.learning.learning import LearningProgress, LessonPro
 
 
 def test_review_intervals_and_lapse_reset_are_deterministic():
-    now = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    now = datetime(2026, 1, 1, tzinfo=UTC)
     first = schedule_review(ReviewState("basics"), 5, now=now)
     assert first.interval_days == 1 and first.repetitions == 1
     second = schedule_review(first, 4, now=now)
@@ -22,7 +22,7 @@ def test_review_intervals_and_lapse_reset_are_deterministic():
 
 
 def test_due_reviews_reject_naive_clock_and_sort():
-    now = datetime(2026, 1, 2, tzinfo=timezone.utc)
+    now = datetime(2026, 1, 2, tzinfo=UTC)
     later = schedule_review(ReviewState("basics"), 5, now=now)
     assert due_reviews((later,), now=now) == ()
     with pytest.raises(ValidationError, match="timezone-aware"):
