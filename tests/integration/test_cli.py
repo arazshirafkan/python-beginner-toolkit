@@ -42,7 +42,7 @@ def test_version_command(capsys: pytest.CaptureFixture[str]) -> None:
 def test_interactive_exit(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setattr("builtins.input", lambda _prompt: "8")
+    monkeypatch.setattr("builtins.input", lambda _prompt: "10")
     assert main([]) == 0
     assert "Goodbye!" in capsys.readouterr().out
 
@@ -176,7 +176,7 @@ def test_tools_command_reports_no_search_matches(
 def test_interactive_learning_menu_item_is_handled(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    answers = iter(["5", "8"])
+    answers = iter(["5", "10"])
     monkeypatch.setattr("builtins.input", lambda _prompt: next(answers))
 
     assert main([]) == 0
@@ -188,7 +188,7 @@ def test_interactive_learning_menu_item_is_handled(
 def test_interactive_menu_searches_tools(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    answers = iter(["s", "MEMORY", "8"])
+    answers = iter(["s", "MEMORY", "10"])
     monkeypatch.setattr("builtins.input", lambda _prompt: next(answers))
 
     assert main([]) == 0
@@ -201,7 +201,7 @@ def test_interactive_menu_searches_tools(
 def test_interactive_menu_help(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    answers = iter(["h", "8"])
+    answers = iter(["h", "10"])
     monkeypatch.setattr("builtins.input", lambda _prompt: next(answers))
 
     assert main([]) == 0
@@ -269,7 +269,7 @@ def test_automation_backup_requires_confirmation(
 def test_interactive_menu_supports_persian_language(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setattr("builtins.input", lambda _prompt: "8")
+    monkeypatch.setattr("builtins.input", lambda _prompt: "10")
     assert main(["--language", "fa", "--color", "never"]) == 0
     output = capsys.readouterr().out
     assert "پایتون" in output
@@ -280,7 +280,7 @@ def test_interactive_menu_supports_persian_language(
 def test_interactive_menu_can_force_ansi_color(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setattr("builtins.input", lambda _prompt: "8")
+    monkeypatch.setattr("builtins.input", lambda _prompt: "10")
     assert main(["--color", "always"]) == 0
     assert "\\x1b[1m" in capsys.readouterr().out
 
