@@ -232,3 +232,35 @@ def test_dev_tree_command_skips_generated_directories(
     output = capsys.readouterr().out
     assert "src/app.py" in output
     assert "ignored.py" not in output
+
+
+def test_automation_csv_profile_command(tmp_path, capsys: pytest.CaptureFixture[str]) -> None:
+    source = tmp_path / "numbers.csv"
+    source.write_text("label,value\\na,4\\nb,8\\n", encoding="utf-8")
+    assert main(["automation", "csv-profile", str(source)]) == 0
+    output = capsys.readouterr().out
+    assert '"row_count": 2' in output
+    assert '"mean": 6.0' in output
+
+
+def test_automation_rename_preview_does_not_mutate_files(
+    tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = tmp_path / "notes.txt"
+    source.write_text("keep", encoding="utf-8")
+    assert main(["automation", "rename-preview", str(tmp_path), "--prefix", "new-"]) == 0
+    output = capsys.readouterr().out
+    assert "new-notes.txt" in output
+    assert source.exists()
+    assert not (tmp_path / "new-notes.txt").exists()
+
+
+def test_automation_backup_requires_confirmation(
+    tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = tmp_path / "source"
+    source.mkdir()
+    with pytest.raises(SystemExit) as result:
+        main(["automation", "backup", str(source), str(tmp_path / "backup.zip")])
+    assert result.value.code == 2
+    assert "explicit confirmation" in capsys.readouterr().err
