@@ -46,7 +46,13 @@ from python_toolkit.modules.learning.learning import (
     list_lessons,
 )
 from python_toolkit.modules.learning.storage import ProgressStore
-from python_toolkit.modules.developer import analyze_project, inspect_python_file
+from python_toolkit.modules.developer import (
+    analyze_project,
+    find_virtual_environments,
+    inspect_python_file,
+    inspect_xml_file,
+    validate_yaml_file,
+)
 from python_toolkit.modules.automation import (
     create_backup,
     preview_backup_restore,
@@ -497,10 +503,22 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0
         elif args.command == "dev":
             if args.developer_action == "inspect":
-                report = inspect_python_file(args.path)
+                report = asdict(inspect_python_file(args.path))
+                print(json.dumps(report, ensure_ascii=False, indent=2))
+            elif args.developer_action == "tree":
+                report = asdict(analyze_project(args.path, max_files=args.max_files))
+                print(json.dumps(report, ensure_ascii=False, indent=2))
+            elif args.developer_action == "venvs":
+                report = [
+                    asdict(item) for item in find_virtual_environments(
+                        args.path, max_depth=args.max_depth
+                    )
+                ]
+                print(json.dumps(report, ensure_ascii=False, indent=2))
+            elif args.developer_action == "xml":
+                print(json.dumps(asdict(inspect_xml_file(args.path)), ensure_ascii=False, indent=2))
             else:
-                report = analyze_project(args.path, max_files=args.max_files)
-            print(json.dumps(asdict(report), ensure_ascii=False, indent=2))
+                pprint(validate_yaml_file(args.path), sort_dicts=False)
             return 0
         elif args.command == "tools":
             tools = TOOL_REGISTRY.list_tools()
