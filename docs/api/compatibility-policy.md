@@ -24,6 +24,7 @@ The following package-level interfaces are explicitly exported:
 - `python_toolkit.modules.automation`: bounded CSV profiling, batch rename previews, explicit-confirmation backup creation, and backup integrity previews.
 - `python_toolkit.modules.ai`: provider-neutral request/response contracts and consent-enforcing service boundary.
 - `python_toolkit.core.extensions`: metadata-only extension manifests and explicit permission-gated registration.
+- `python_toolkit.core.contracts`: versioned tool input/output schemas, permission declarations, and standardized results.
 
 These exports are supported API additions. Internal implementation modules and private names remain unsupported unless explicitly documented.
 
