@@ -65,7 +65,10 @@ def _decode(value: Any) -> list[dict[str, Any]]:
         }:
             raise ValidationError("Stored project submission references an unknown project.")
         _text(row["summary"], "Stored summary", _MAX_TEXT)
-        _text(row["artifact_reference"], "Stored artifact reference", _MAX_REFERENCE, required=False)
+        _text(
+            row["artifact_reference"], "Stored artifact reference",
+            _MAX_REFERENCE, required=False,
+        )
         _text(row["feedback"], "Stored feedback", _MAX_TEXT, required=False)
         if not isinstance(row["status"], str) or row["status"] not in {
             "submitted", "reviewed"
@@ -148,7 +151,9 @@ def review_submission(
 ) -> tuple[ProjectSubmission, RubricResult]:
     """Attach human-readable feedback and rubric scores; never executes artifacts."""
     if not isinstance(scores, dict):
-        raise ValidationError("Rubric scores must be a mapping of criterion names to integer scores.")
+        raise ValidationError(
+            "Rubric scores must map criterion names to integer scores."
+        )
     feedback = _text(feedback, "Feedback", _MAX_TEXT, required=False)
     rows = _decode(store.get_settings().get(_STORAGE_KEY))
     target = next((row for row in rows if row["submission_id"] == submission_id), None)
