@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import math
 import os
 import tempfile
 import zipfile
@@ -86,7 +87,7 @@ def profile_csv(path: str | Path, *, max_rows: int = MAX_CSV_ROWS) -> CSVProfile
                     except ValueError:
                         numeric.pop(name, None)
                         continue
-                    if not __import__("math").isfinite(number):
+                    if not math.isfinite(number):
                         numeric.pop(name, None)
                         continue
                     if name in numeric:
@@ -181,6 +182,10 @@ def create_backup(
             if path.is_symlink() or not path.is_file():
                 continue
             relative = path.relative_to(source).as_posix()
+            if relative == _MANIFEST_NAME:
+                raise ValidationError(
+                    f"Source contains a reserved backup manifest name: {relative}"
+                )
             size = path.stat().st_size
             total_bytes += size
             if len(files) >= MAX_BACKUP_FILES or total_bytes > MAX_BACKUP_BYTES:
