@@ -35,6 +35,7 @@ Issues = "https://github.com/arazshirafkan/python-beginner-toolkit/issues"
 
 [project.scripts]
 python-toolkit = "python_toolkit.cli.app:main"
+python-toolkit-gui = "python_toolkit.gui.app:main"
 
 [project.optional-dependencies]
 dev = ["mypy>=1.13", "pytest>=8.3", "ruff>=0.8"]
