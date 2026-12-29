@@ -39,9 +39,13 @@ def test_tampered_manifest_is_rejected():
 
 def test_revoked_and_unknown_keys_are_rejected():
     policy, signed = make_signed()
-    revoked = ExtensionTrustPolicy({"publisher-1": policy._keys["publisher-1"]}, revoked_key_ids=("publisher-1",))
+    public_key = policy._keys["publisher-1"]
+    revoked = ExtensionTrustPolicy(
+        {"publisher-1": public_key}, revoked_key_ids=("publisher-1",)
+    )
     assert "revoked" in revoked.verify(signed).reason
-    assert "not in" in ExtensionTrustPolicy({"other": policy._keys["publisher-1"]}).verify(signed).reason
+    unknown = ExtensionTrustPolicy({"other": public_key}).verify(signed)
+    assert "not in" in unknown.reason
 
 
 def test_trust_store_requires_keys_when_signatures_are_mandatory():
