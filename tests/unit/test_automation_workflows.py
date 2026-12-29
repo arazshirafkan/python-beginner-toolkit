@@ -1,0 +1,55 @@
+"""Tests for safe scheduling, folder watching, and pipelines."""
+from datetime import datetime, timezone
+
+import pytest
+
+from python_toolkit.core.errors import ValidationError
+from python_toolkit.modules.automation.workflows import (
+    PipelineStep, Schedule, compare_snapshots, next_schedule, run_pipeline, snapshot_folder,
+)
+
+
+def test_schedule_advances_from_due_without_drift():
+    schedule = Schedule("daily", 86400, "2026-01-01T00:00:00+00:00")
+    result = next_schedule(schedule, now=datetime(2026, 1, 3, 12, tzinfo=timezone.utc))
+    assert result.next_run_at == "2026-01-04T00:00:00+00:00"
+
+
+def test_schedule_rejects_unbounded_interval_and_naive_time():
+    with pytest.raises(ValidationError):
+        next_schedule(Schedule("bad", 1, "2026-01-01T00:00:00+00:00"))
+    with pytest.raises(ValidationError):
+        next_schedule(Schedule("bad", 60, "2026-01-01T00:00:00"))
+
+
+def test_folder_watcher_detects_create_modify_delete(tmp_path):
+    a = tmp_path / "a.txt"
+    a.write_text("before", encoding="utf-8")
+    before = snapshot_folder(tmp_path)
+    a.write_text("after", encoding="utf-8")
+    (tmp_path / "b.txt").write_text("new", encoding="utf-8")
+    after = snapshot_folder(tmp_path)
+    events = compare_snapshots(before, after)
+    assert [(event.kind, event.relative_path) for event in events] == [
+        ("modified", "a.txt"), ("created", "b.txt")
+    ]
+    a.unlink()
+    final = snapshot_folder(tmp_path)
+    assert compare_snapshots(after, final)[0].kind == "deleted"
+
+
+def test_pipeline_runs_only_fixed_read_only_steps(tmp_path):
+    source = tmp_path / "module.py"
+    source.write_text("def hello():\n    return 1\n", encoding="utf-8")
+    report = run_pipeline((PipelineStep("file-hash", str(source)), PipelineStep("python-inspect", str(source))))
+    assert report.completed_steps == 2
+    assert "functions" in report.results[1][1]
+    with pytest.raises(ValidationError, match="Unsupported"):
+        run_pipeline((PipelineStep("shell", "echo unsafe"),))
+
+
+def test_folder_snapshot_respects_file_limit(tmp_path):
+    (tmp_path / "a").write_text("a", encoding="utf-8")
+    (tmp_path / "b").write_text("b", encoding="utf-8")
+    report = snapshot_folder(tmp_path, max_files=1)
+    assert len(report.entries) == 1 and report.truncated
