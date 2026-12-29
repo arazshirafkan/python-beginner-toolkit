@@ -11,7 +11,7 @@ def test_learning_review_commands_persist_and_report(tmp_path, capsys):
     assert main(["learn", "--database", database, "review-rate", "basics", "5"]) == 0
     assert '"lesson_id": "basics"' in capsys.readouterr().out
     assert main(["learn", "--database", database, "review"]) == 0
-    assert '"basics"' in capsys.readouterr().out
+    assert capsys.readouterr().out.strip() == "[]"
     assert main(["learn", "--database", database, "analytics"]) == 0
     assert '"total_lessons"' in capsys.readouterr().out
 
