@@ -20,6 +20,10 @@ The following package-level interfaces are explicitly exported:
 
 - `python_toolkit.modules.learning`: lessons, exercises, assessment result types, curriculum lookup, prerequisite filtering, deterministic answer assessment, progress model, and `ProgressStore`.
 - `python_toolkit.cli`: `available_languages`, `translate`, `color_enabled`, and `style_text`.
+- `python_toolkit.modules.developer`: AST-only source inspection and bounded project structure reports.
+- `python_toolkit.modules.automation`: bounded CSV profiling, batch rename previews, explicit-confirmation backup creation, and backup integrity previews.
+- `python_toolkit.modules.ai`: provider-neutral request/response contracts and consent-enforcing service boundary.
+- `python_toolkit.core.extensions`: metadata-only extension manifests and explicit permission-gated registration.
 
 These exports are supported API additions. Internal implementation modules and private names remain unsupported unless explicitly documented.
 
