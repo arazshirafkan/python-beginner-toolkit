@@ -11,7 +11,9 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from python_toolkit.core.errors import ValidationError
-from python_toolkit.modules.ai.contracts import AIRequest, AIResponse, MAX_CONTEXT_CHARS, MAX_PROMPT_CHARS
+from python_toolkit.modules.ai.contracts import (
+    AIRequest, AIResponse, MAX_CONTEXT_CHARS, MAX_PROMPT_CHARS,
+)
 
 MAX_GEMINI_RESPONSE_BYTES = 500_000
 DEFAULT_TIMEOUT_SECONDS = 20
@@ -40,7 +42,9 @@ class GeminiProvider:
 
     provider_id = "gemini"
 
-    def __init__(self, model: str = "gemini-2.5-flash", *, timeout: int = DEFAULT_TIMEOUT_SECONDS) -> None:
+    def __init__(
+        self, model: str = "gemini-2.5-flash", *, timeout: int = DEFAULT_TIMEOUT_SECONDS
+    ) -> None:
         if not _MODEL_PATTERN.fullmatch(model):
             raise ValidationError("Gemini model identifier contains unsupported characters.")
         if type(timeout) is not int or not 1 <= timeout <= 120:
@@ -85,14 +89,19 @@ class GeminiProvider:
         except HTTPError as error:
             raise ValidationError(f"Gemini request failed with HTTP status {error.code}.") from None
         except (URLError, TimeoutError, OSError):
-            raise ValidationError("Gemini request failed due to a network or timeout error.") from None
+            raise ValidationError(
+                "Gemini request failed due to a network or timeout error."
+            ) from None
         if len(raw) > MAX_GEMINI_RESPONSE_BYTES:
             raise ValidationError("Gemini response exceeded the 500 KB safety limit.")
         try:
             decoded = json.loads(raw.decode("utf-8"))
             candidates = decoded["candidates"]
             parts = candidates[0]["content"]["parts"]
-            text_parts = [part["text"] for part in parts if isinstance(part, dict) and isinstance(part.get("text"), str)]
+            text_parts = [
+                part["text"] for part in parts
+                if isinstance(part, dict) and isinstance(part.get("text"), str)
+            ]
             answer = "\n".join(text_parts).strip()
             model = decoded.get("modelVersion", self.model)
         except (UnicodeError, json.JSONDecodeError, KeyError, IndexError, TypeError):
