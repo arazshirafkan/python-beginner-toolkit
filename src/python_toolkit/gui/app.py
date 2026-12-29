@@ -102,7 +102,7 @@ def main() -> int:
             show_tool()
 
     def show_tool(_event: object | None = None) -> None:
-        selection = tool_list.curselection()
+        selection = tool_list.curselection()  # type: ignore[no-untyped-call]
         if not selection or selection[0] >= len(visible_tools):
             return
         selected = visible_tools[selection[0]]
@@ -150,7 +150,7 @@ def main() -> int:
 
     def show_lesson(_event: object | None = None) -> None:
         nonlocal selected_lesson_id
-        selection = lesson_list.curselection()
+        selection = lesson_list.curselection()  # type: ignore[no-untyped-call]
         if not selection:
             return
         lesson = lessons[selection[0]]
