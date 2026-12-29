@@ -40,3 +40,10 @@ def test_pipeline_cli_rejects_shell_steps(tmp_path):
     with pytest.raises(SystemExit) as result:
         main(["automation", "pipeline", str(config)])
     assert result.value.code == 2
+
+
+def test_direct_command_status_is_translated_in_persian(capsys):
+    assert main(["--language", "fa", "json", "validate", '{"ok": true}']) == 0
+    output = capsys.readouterr().out
+    assert "JSON معتبر است" in output
+    assert "\u2067" in output
