@@ -405,7 +405,11 @@ class ProgressStore:
 
     def get_settings(self) -> dict[str, Any]:
         settings = DEFAULT_SETTINGS.copy()
-        settings.update(self._get_stored_settings())
+        settings.update({
+            key: value
+            for key, value in self._get_stored_settings().items()
+            if not _is_internal_setting(key)
+        })
         return settings
 
     def set_setting(self, key: str, value: Any) -> None:
