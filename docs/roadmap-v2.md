@@ -68,7 +68,8 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 - [x] Add prerequisite-gated guided project briefs, deliverables, and bounded scoring rubrics.
 - [ ] Add project submission storage, feedback history, and richer project views.
 - [x] Add deterministic SM-2-style spaced review with bounded intervals, lapse reset, due-card selection, and local SQLite-settings persistence.
-- [ ] Add adaptive question selection from item-level performance and mastery signals.
+- [x] Add deterministic mastery-weighted exercise selection from caller-supplied per-exercise performance counts.
+- [ ] Persist per-exercise performance history and feed it automatically into selection.
 - [x] Add local learning analytics for completion, attempts, best scores, mastery, and lessons to revisit.
 - [ ] Add optional points, badges, streaks, and richer user-controlled analytics.
 - [ ] Add constrained AST-based code exercise evaluation with explicit rubrics.
@@ -98,6 +99,8 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 - [ ] Add JSON/YAML/XML inspection and validation; YAML parser remains an optional extra.
 - [x] Add static dependency inventory for PEP 621/Poetry metadata and requirements files, Python constraints, optional groups, lockfile presence, and duplicate declarations.
 - [x] Expose dependency inventory through the CLI.
+- [x] Add offline installed-environment compatibility checks for PEP 440 constraints and Python version requirements, including common Poetry caret/tilde ranges.
+- [ ] Add full resolver-backed cross-platform dependency graph checks and safe update previews.
 - [ ] Add resolver-backed compatibility checks and safe update previews; no silent package installation or mutation.
 
 **Exit gate:** tools operate on explicit paths/repositories, default to read-only, and have tests for malformed inputs, symlinks, permissions, and platform differences.
