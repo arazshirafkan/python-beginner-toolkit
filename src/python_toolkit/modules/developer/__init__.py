@@ -2,7 +2,10 @@
 
 from python_toolkit.modules.developer.dependency_analysis import (
     DependencyItem,
+    CompatibilityReport,
+    DependencyCompatibility,
     DependencyReport,
+    check_installed_compatibility,
     inspect_dependencies,
 )
 from python_toolkit.modules.developer.github_inspection import (
@@ -40,6 +43,9 @@ from python_toolkit.modules.developer.virtualenvs import (
 )
 
 __all__ = [
+    "CompatibilityReport",
+    "DependencyCompatibility",
+    "check_installed_compatibility",
     "DependencyItem",
     "DependencyReport",
     "inspect_dependencies",
