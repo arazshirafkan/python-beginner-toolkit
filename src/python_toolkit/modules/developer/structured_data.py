@@ -31,9 +31,11 @@ def validate_yaml(text: str) -> object:
             "YAML support requires the optional 'yaml' extra: "
             "pip install python-beginner-toolkit[yaml]."
         ) from error
+    safe_load = getattr(yaml, "safe_load")
+    yaml_error = getattr(yaml, "YAMLError")
     try:
-        return yaml.safe_load(text)
-    except yaml.YAMLError as error:
+        return safe_load(text)
+    except yaml_error as error:
         raise ValidationError(f"Invalid YAML: {error}") from error
 
 
@@ -51,9 +53,12 @@ def inspect_xml(text: str) -> XMLSummary:
             "XML support requires the optional 'xml' extra: "
             "pip install python-beginner-toolkit[xml]."
         ) from error
+    fromstring = getattr(defused_et, "fromstring")
+    parse_error = getattr(defused_et, "ParseError")
+    defused_error = getattr(defused_common, "DefusedXmlException")
     try:
-        root = defused_et.fromstring(text)
-    except (defused_et.ParseError, defused_common.DefusedXmlException) as error:
+        root = fromstring(text)
+    except (parse_error, defused_error) as error:
         raise ValidationError(f"Invalid or unsafe XML: {error}") from error
     elements = list(root.iter())
     if len(elements) > MAX_XML_ELEMENTS:
