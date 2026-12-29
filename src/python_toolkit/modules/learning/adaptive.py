@@ -61,15 +61,22 @@ PROJECTS: tuple[GuidedProject, ...] = (
         "Design a local task tracker with add, list, complete, and remove operations.",
         ("A runnable CLI entry point", "Input validation and helpful errors",
          "Persistent JSON data with safe writes", "Unit tests for core operations"),
-        (("correctness", 35), ("validation", 20), ("design", 20), ("tests", 15), ("documentation", 10)),
+        (
+            ("correctness", 35), ("validation", 20), ("design", 20),
+            ("tests", 15), ("documentation", 10),
+        ),
     ),
     GuidedProject(
         "csv-insights", "CSV insights report", "intermediate",
         ("functions", "collections", "file-io", "comprehensions", "testing"),
-        "Build a bounded CSV analysis tool that reports useful summaries without loading unbounded data.",
+        "Build a bounded CSV analysis tool that reports useful summaries "
+        "without loading unbounded data.",
         ("Streaming CSV reader", "Numeric summaries and missing-value handling",
          "Clear error reporting", "Tests for malformed and large inputs"),
-        (("correctness", 30), ("bounded_io", 25), ("edge_cases", 20), ("tests", 15), ("documentation", 10)),
+        (
+            ("correctness", 30), ("bounded_io", 25), ("edge_cases", 20),
+            ("tests", 15), ("documentation", 10),
+        ),
     ),
 )
 
@@ -84,7 +91,10 @@ def schedule_review(
         raise ValidationError("Review quality must be an integer from 0 to 5.")
     if type(previous.repetitions) is not int or previous.repetitions < 0:
         raise ValidationError("Review repetitions must be a non-negative integer.")
-    if type(previous.interval_days) is not int or not 0 <= previous.interval_days <= _MAX_INTERVAL_DAYS:
+    if (
+        type(previous.interval_days) is not int
+        or not 0 <= previous.interval_days <= _MAX_INTERVAL_DAYS
+    ):
         raise ValidationError("Review interval is outside the supported range.")
     if not 1.3 <= previous.ease_factor <= 3.0:
         raise ValidationError("Review ease factor must be between 1.3 and 3.0.")
@@ -101,14 +111,19 @@ def schedule_review(
         elif repetitions == 2:
             interval = 6
         else:
-            interval = min(_MAX_INTERVAL_DAYS, max(1, round(previous.interval_days * previous.ease_factor)))
+            interval = min(
+                _MAX_INTERVAL_DAYS,
+                max(1, round(previous.interval_days * previous.ease_factor)),
+            )
     delta = 5 - quality
     ease = min(3.0, max(1.3, previous.ease_factor + (0.1 - delta * (0.08 + delta * 0.02))))
     due = current + timedelta(days=interval)
     return ReviewState(previous.lesson_id, repetitions, interval, ease, due.isoformat(), quality)
 
 
-def due_reviews(states: tuple[ReviewState, ...], *, now: datetime | None = None) -> tuple[ReviewState, ...]:
+def due_reviews(
+    states: tuple[ReviewState, ...], *, now: datetime | None = None
+) -> tuple[ReviewState, ...]:
     """Return due cards in stable due-date order."""
     current = now or datetime.now(timezone.utc)
     if current.tzinfo is None:
@@ -132,7 +147,11 @@ def due_reviews(states: tuple[ReviewState, ...], *, now: datetime | None = None)
 
 
 def list_guided_projects(progress: LearningProgress | None = None) -> tuple[GuidedProject, ...]:
-    completed = {item.lesson_id for item in (progress or LearningProgress()).lessons if item.completed}
+    completed = {
+        item.lesson_id
+        for item in (progress or LearningProgress()).lessons
+        if item.completed
+    }
     return tuple(project for project in PROJECTS if set(project.prerequisites).issubset(completed))
 
 
@@ -159,7 +178,10 @@ def analyze_learning(progress: LearningProgress) -> LearningAnalytics:
         raise ValidationError("Learning progress contains an unknown lesson.")
     completed = tuple(sorted(item.lesson_id for item in rows.values() if item.completed))
     attempted = tuple(item for item in rows.values() if item.attempts > 0)
-    average = sum(item.best_score_percent for item in attempted) / len(attempted) if attempted else 0.0
+    average = (
+        sum(item.best_score_percent for item in attempted) / len(attempted)
+        if attempted else 0.0
+    )
     revisit = tuple(sorted(
         item.lesson_id for item in attempted
         if not item.completed or item.best_score_percent < 80
