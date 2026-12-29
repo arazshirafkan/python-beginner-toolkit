@@ -97,3 +97,36 @@ def test_restore_preview_rejects_tampered_content(tmp_path) -> None:
         archive.writestr("file.txt", "tampered")
     with pytest.raises(ValidationError):
         preview_backup_restore(archive_path)
+
+
+
+def test_batch_rename_requires_explicit_confirmation(tmp_path) -> None:
+    from python_toolkit.modules.automation import apply_batch_rename
+
+    (tmp_path / "one.txt").write_text("one", encoding="utf-8")
+    preview = preview_batch_rename(tmp_path, prefix="new-")
+    with pytest.raises(ValidationError, match="explicit confirmation"):
+        apply_batch_rename(preview)
+
+
+def test_batch_rename_apply_moves_files_only_after_confirmation(tmp_path) -> None:
+    from python_toolkit.modules.automation import apply_batch_rename
+
+    source = tmp_path / "one.txt"
+    source.write_text("one", encoding="utf-8")
+    preview = preview_batch_rename(tmp_path, prefix="new-")
+    result = apply_batch_rename(preview, confirm=True)
+    assert result == (str(tmp_path / "new-one.txt"),)
+    assert not source.exists()
+    assert (tmp_path / "new-one.txt").read_text(encoding="utf-8") == "one"
+
+
+def test_batch_rename_apply_rejects_stale_collision(tmp_path) -> None:
+    from python_toolkit.modules.automation import apply_batch_rename
+
+    source = tmp_path / "one.txt"
+    source.write_text("one", encoding="utf-8")
+    preview = preview_batch_rename(tmp_path, prefix="new-")
+    (tmp_path / "new-one.txt").write_text("keep", encoding="utf-8")
+    with pytest.raises(ValidationError, match="stale"):
+        apply_batch_rename(preview, confirm=True)
