@@ -26,10 +26,34 @@ def main() -> int:
     root.title("Python Beginner Toolkit")
     root.minsize(760, 560)
     root.geometry("980x700")
+    style = ttk.Style(root)
+    if "clam" in style.theme_names():
+        style.theme_use("clam")
+    style.configure("Toolkit.TLabel", padding=2)
+    high_contrast = tk.BooleanVar(value=False)
+
+    def apply_contrast() -> None:
+        if high_contrast.get():
+            root.configure(background="#000000")
+            style.configure(".", background="#000000", foreground="#ffffff")
+            style.configure("TNotebook", background="#000000")
+            style.configure("TNotebook.Tab", background="#000000", foreground="#ffffff")
+            style.map("TNotebook.Tab", background=[("selected", "#333333")])
+        else:
+            root.configure(background="")
+            style.configure(".", background="", foreground="")
+            style.configure("TNotebook", background="")
+            style.configure("TNotebook.Tab", background="", foreground="")
+            style.map("TNotebook.Tab", background=[("selected", "")])
+
 
     language = tk.StringVar(value="en")
     notebook = ttk.Notebook(root)
     notebook.pack(fill="both", expand=True, padx=12, pady=12)
+    root.bind("<Control-Key-1>", lambda _event: notebook.select(dashboard))
+    root.bind("<Control-Key-2>", lambda _event: notebook.select(tools_page))
+    root.bind("<Control-Key-3>", lambda _event: notebook.select(learning_page))
+    root.bind("<Control-Key-f>", lambda _event: (notebook.select(tools_page), tool_search.focus_set()))
 
     dashboard = ttk.Frame(notebook, padding=20)
     tools_page = ttk.Frame(notebook, padding=16)
@@ -59,6 +83,17 @@ def main() -> int:
         text="Your learning data stays in the local SQLite database unless you export it.",
         wraplength=680,
     ).pack(anchor="w", pady=8)
+
+    contrast_button = ttk.Checkbutton(
+        dashboard, text="High contrast", variable=high_contrast,
+        command=apply_contrast,
+    )
+    contrast_button.pack(anchor="w", pady=6)
+    ttk.Label(
+        dashboard,
+        text="Keyboard: Ctrl+1 Dashboard, Ctrl+2 Tools, Ctrl+3 Learning Lab, Ctrl+F Search",
+        wraplength=680,
+    ).pack(anchor="w", pady=6)
 
     language_row = ttk.Frame(dashboard)
     language_row.pack(anchor="w", pady=16)
@@ -196,10 +231,20 @@ def main() -> int:
         title_label.configure(text=translate("welcome", selected))
         language_label.configure(text="زبان" if selected == "fa" else "Language")
         if selected == "fa":
+            root.tk.call("tk", "scaling", 1.15)
+            tool_search.configure(justify="right")
+            answers_input.configure(justify="right")
+            tool_details.configure(justify="right")
+            lesson_content.configure(justify="right")
             title_label.configure(anchor="e")
             description_label.configure(anchor="e", justify="right")
             metrics.configure(anchor="e")
         else:
+            root.tk.call("tk", "scaling", 1.0)
+            tool_search.configure(justify="left")
+            answers_input.configure(justify="left")
+            tool_details.configure(justify="left")
+            lesson_content.configure(justify="left")
             title_label.configure(anchor="w")
             description_label.configure(anchor="w", justify="left")
             metrics.configure(anchor="w")
