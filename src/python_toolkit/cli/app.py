@@ -468,8 +468,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                     emit(f"Read it with: python -m python_toolkit learn lesson {next_lesson.id}")
                 return 0
             if args.learn_action == "analytics":
-                report = analyze_learning(ProgressStore(args.database).load_progress())
-                emit(json.dumps(asdict(report), ensure_ascii=False, indent=2))
+                analytics_report = analyze_learning(
+                    ProgressStore(args.database).load_progress()
+                )
+                emit(json.dumps(asdict(analytics_report), ensure_ascii=False, indent=2))
                 return 0
             if args.learn_action == "projects":
                 projects = list_guided_projects(ProgressStore(args.database).load_progress())
@@ -495,14 +497,14 @@ def main(argv: Sequence[str] | None = None) -> int:
                 return 0
             if args.learn_action == "review-rate":
                 store = ProgressStore(args.database)
-                previous = next(
+                previous_review = next(
                     (
                         item for item in store.load_review_states()
                         if item.lesson_id == args.lesson_id
                     ),
                     ReviewState(args.lesson_id),
                 )
-                updated = schedule_review(previous, args.quality)
+                updated = schedule_review(previous_review, args.quality)
                 store.save_review_state(updated)
                 emit(json.dumps(asdict(updated), ensure_ascii=False, indent=2))
                 return 0
@@ -608,7 +610,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 try:
                     previous_data = json.loads(Path(args.previous).read_text(encoding="utf-8"))
                     current_data = json.loads(Path(args.current).read_text(encoding="utf-8"))
-                    previous = WatchSnapshot(
+                    previous_snapshot = WatchSnapshot(
                         previous_data["root"],
                         tuple(WatchEntry(**item) for item in previous_data["entries"]),
                         previous_data["truncated"],
@@ -620,7 +622,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     )
                 except (OSError, UnicodeError, json.JSONDecodeError, KeyError, TypeError) as error:
                     raise ValidationError(f"Unable to read valid snapshot JSON: {error}") from error
-                events = compare_snapshots(previous, current)
+                events = compare_snapshots(previous_snapshot, current)
                 emit(json.dumps([asdict(item) for item in events], ensure_ascii=False, indent=2))
                 return 0
             if args.automation_action == "pipeline":
