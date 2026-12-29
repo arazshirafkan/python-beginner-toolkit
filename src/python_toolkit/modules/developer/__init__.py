@@ -5,6 +5,11 @@ from python_toolkit.modules.developer.dependency_lock import (
     LockedPackage,
     audit_lockfile,
 )
+from python_toolkit.modules.developer.dependency_resolution import (
+    DependencyResolutionReport,
+    ResolvedPackage,
+    resolve_dependencies,
+)
 from python_toolkit.modules.developer.dependency_analysis import (
     DependencyItem,
     CompatibilityReport,
@@ -51,6 +56,9 @@ __all__ = [
     "LockfileAudit",
     "LockedPackage",
     "audit_lockfile",
+    "DependencyResolutionReport",
+    "ResolvedPackage",
+    "resolve_dependencies",
     "CompatibilityReport",
     "DependencyCompatibility",
     "check_installed_compatibility",
