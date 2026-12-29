@@ -44,6 +44,22 @@ python -m python_toolkit dev compatibility .
 python -m python_toolkit dev inspect src/example.py
 ```
 
+
+Offline lockfile auditing checks the package inventory and dependency edges in
+`uv.lock`, `poetry.lock`, `pdm.lock`, and `Pipfile.lock`. It reports missing
+dependency targets, duplicate normalized package names, and format limitations.
+It never contacts an index, installs packages, invokes build backends, or edits
+the environment. If more than one supported lockfile exists, choose explicitly:
+
+```bash
+python -m python_toolkit dev lock-audit .
+python -m python_toolkit dev lock-audit . --lockfile uv.lock
+```
+
+This is a lockfile integrity audit, not a version solver. It verifies the
+structure and graph represented by the selected file; it does not prove that
+declared project constraints are satisfiable or compute upgrade candidates.
+
 Dependency inventory is static metadata inspection. Compatibility checks compare declared PEP 440 constraints
 with the currently installed environment without network access or package mutation. They are not a
 resolver and do not prove compatibility on other operating systems or Python versions.
