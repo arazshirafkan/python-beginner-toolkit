@@ -279,6 +279,13 @@ def build_parser() -> argparse.ArgumentParser:
         "compatibility", help="Compare declared constraints with installed package versions."
     )
     compatibility_parser.add_argument("path")
+    lock_audit_parser = developer_sub.add_parser(
+        "lock-audit", help="Audit a supported lockfile graph without network or package changes."
+    )
+    lock_audit_parser.add_argument("path")
+    lock_audit_parser.add_argument(
+        "--lockfile", choices=("uv.lock", "poetry.lock", "pdm.lock", "Pipfile.lock")
+    )
     github_parser = developer_sub.add_parser(
         "github", help="Read GitHub repository metadata using the official gh CLI."
     )
