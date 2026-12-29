@@ -101,9 +101,6 @@ _OUTPUT_PREFIX: dict[str, dict[str, str]] = {
         "Imported progress for ": "پیشرفت این تعداد درس وارد شد: ",
         "Saved setting: ": "تنظیم ذخیره شد: ",
         "PREVIEW ": "پیش‌نمایش ",
-        "Backup created: ": "نسخه پشتیبان ایجاد شد: ",
-        "functions": "تابع‌ها",
-        "classes": "کلاس‌ها",
     }
 }
 
