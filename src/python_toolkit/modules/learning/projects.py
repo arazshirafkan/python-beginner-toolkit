@@ -67,7 +67,9 @@ def _decode(value: Any) -> list[dict[str, Any]]:
         _text(row["summary"], "Stored summary", _MAX_TEXT)
         _text(row["artifact_reference"], "Stored artifact reference", _MAX_REFERENCE, required=False)
         _text(row["feedback"], "Stored feedback", _MAX_TEXT, required=False)
-        if row["status"] not in {"submitted", "reviewed"}:
+        if not isinstance(row["status"], str) or row["status"] not in {
+            "submitted", "reviewed"
+        }:
             raise ValidationError("Stored project submission status is invalid.")
         timestamp = row["submitted_at"]
         if not isinstance(timestamp, str) or len(timestamp) > 40:
