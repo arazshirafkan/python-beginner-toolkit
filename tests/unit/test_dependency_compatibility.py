@@ -32,7 +32,7 @@ def test_installed_compatibility_reports_missing_or_incompatible_packages(tmp_pa
     assert "not installed" in result.dependencies[0].reason
 
 
-def test_compatibility_skips_non_applicable_markers(tmp_path, monkeypatch):
+def test_compatibility_skips_non_applicable_markers(tmp_path):
     (tmp_path / "pyproject.toml").write_text(
         '[project]\ndependencies = [\'platformdirs>=4; sys_platform == "never"\']\n',
         encoding="utf-8",
