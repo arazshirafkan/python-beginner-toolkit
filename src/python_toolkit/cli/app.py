@@ -147,6 +147,31 @@ def _interactive_learn() -> None:
     print("Run 'python -m python_toolkit learn --help' for the complete learning command guide.")
 
 
+def _interactive_developer() -> None:
+    print("Use: dev inspect <file>, dev tree <directory>, dev venvs <directory>.")
+    print("Structured data: dev xml <file> and dev yaml <file> (optional yaml extra).")
+
+
+def _interactive_automation() -> None:
+    print("Use: automation csv-profile <file>, automation rename-preview <directory>.")
+    print("For changes, review the preview first, then use rename-apply --confirm.")
+    print("Backups require automation backup <source> <archive> --confirm.")
+
+
+def _interactive_actions() -> dict[str, Callable[[], None]]:
+    return {
+        "calc": _interactive_calculator,
+        "temperature": _interactive_temperature,
+        "age": _interactive_age,
+        "random": _interactive_random,
+        "learn": _interactive_learn,
+        "system": lambda: print(collect_system_report()),
+        "math": _interactive_math,
+        "dev": _interactive_developer,
+        "automation": _interactive_automation,
+    }
+
+
 def _run_interactive(language: str = "en", color_mode: str = "auto") -> int:
     use_color = (
         color_mode == "always"
@@ -157,15 +182,7 @@ def _run_interactive(language: str = "en", color_mode: str = "auto") -> int:
     def present(value: str, style: str = "bold") -> str:
         return style_text(value, style, enabled=use_color)
 
-    actions: dict[str, Callable[[], None]] = {
-        "calc": _interactive_calculator,
-        "temperature": _interactive_temperature,
-        "age": _interactive_age,
-        "random": _interactive_random,
-        "learn": _interactive_learn,
-        "math": _interactive_math,
-        "system": lambda: print(collect_system_report()),
-    }
+    actions = _interactive_actions()
     tools = TOOL_REGISTRY.list_tools()
     while True:
         print()
