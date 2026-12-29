@@ -97,7 +97,8 @@ def inspect_dependencies(project_root: str | Path) -> DependencyReport:
             poetry_dependencies = poetry.get("dependencies", {})
             if isinstance(poetry_dependencies, dict):
                 python_requires = python_requires or poetry_dependencies.get("python")
-            for name, spec in (poetry_dependencies.items() if isinstance(poetry_dependencies, dict) else ()):
+            entries = poetry_dependencies.items() if isinstance(poetry_dependencies, dict) else ()
+            for name, spec in entries:
                 if name.lower() == "python":
                     continue
                 constraint = spec if isinstance(spec, str) else str(spec)
