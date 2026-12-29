@@ -28,7 +28,8 @@ def validate_yaml(text: str) -> object:
         import yaml
     except ImportError as error:
         raise ValidationError(
-            "YAML support requires the optional 'yaml' extra: pip install python-beginner-toolkit[yaml]."
+            "YAML support requires the optional 'yaml' extra: "
+            "pip install python-beginner-toolkit[yaml]."
         ) from error
     try:
         return yaml.safe_load(text)
