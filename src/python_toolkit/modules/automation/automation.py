@@ -279,9 +279,17 @@ def create_backup(
                 _MANIFEST_NAME,
                 json.dumps(manifest, ensure_ascii=False, sort_keys=True),
             )
-        if target.exists() or target.is_symlink():
-            raise ValidationError("Backup destination appeared during creation.")
-        temporary_path.replace(target)
+        # Validate the completed archive before publishing it. This catches source files
+        # that changed between the initial hash pass and ZIP serialization.
+        preview_backup_restore(temporary_path)
+        # A same-directory hard link publishes atomically without replacing a raced-in target.
+        try:
+            os.link(temporary_path, target, follow_symlinks=False)
+        except FileExistsError as error:
+            raise ValidationError(
+                "Backup destination appeared during creation."
+            ) from error
+        temporary_path.unlink()
         return target
     except (OSError, zipfile.BadZipFile) as error:
         raise ValidationError(f"Unable to create backup: {error}") from error
