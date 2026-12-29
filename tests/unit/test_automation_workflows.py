@@ -1,5 +1,5 @@
 """Tests for safe scheduling, folder watching, and pipelines."""
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -11,7 +11,7 @@ from python_toolkit.modules.automation.workflows import (
 
 def test_schedule_advances_from_due_without_drift():
     schedule = Schedule("daily", 86400, "2026-01-01T00:00:00+00:00")
-    result = next_schedule(schedule, now=datetime(2026, 1, 3, 12, tzinfo=timezone.utc))
+    result = next_schedule(schedule, now=datetime(2026, 1, 3, 12, tzinfo=UTC))
     assert result.next_run_at == "2026-01-04T00:00:00+00:00"
 
 
