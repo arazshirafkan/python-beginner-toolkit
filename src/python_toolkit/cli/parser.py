@@ -206,7 +206,9 @@ def build_parser() -> argparse.ArgumentParser:
     learn_sub.add_parser("analytics", help="Show learning completion and revision analytics.")
     learn_sub.add_parser("projects", help="List guided projects unlocked by completed lessons.")
     learn_sub.add_parser("review", help="List adaptive-review cards that are due.")
-    review_rate = learn_sub.add_parser("review-rate", help="Rate recall quality from 0 to 5 and schedule the next review.")
+    review_rate = learn_sub.add_parser(
+        "review-rate", help="Rate recall quality from 0 to 5 and schedule the next review."
+    )
     review_rate.add_argument("lesson_id")
     review_rate.add_argument("quality", type=int, choices=range(0, 6))
 
