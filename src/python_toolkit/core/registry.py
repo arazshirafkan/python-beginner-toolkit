@@ -24,7 +24,7 @@ class ToolDefinition:
             raise ValidationError("Tool keys must be non-empty Python identifiers.")
         if not self.name.strip() or not self.description.strip():
             raise ValidationError("Tool names and descriptions cannot be empty.")
-        if not re.fullmatch(r"\\d+\\.\\d+\\.\\d+", self.version):
+        if not re.fullmatch(r"\d+\.\d+\.\d+", self.version):
             raise ValidationError("Tool version must use MAJOR.MINOR.PATCH format.")
         if not re.fullmatch(r"[a-z][a-z0-9-]*", self.category):
             raise ValidationError("Tool category must be a lowercase identifier.")
