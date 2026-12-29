@@ -50,7 +50,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Install package and development tools
-        run: python -m pip install --upgrade pip && python -m pip install -e ".[dev,yaml,xml,regex]"
+        run: python -m pip install --upgrade pip && python -m pip install -e ".[dev,yaml,xml,regex,crypto]"
 
       - name: Lint
         run: ruff check src tests scripts
@@ -76,7 +76,7 @@ jobs:
       - name: Install package and audit tools
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e ".[dev,yaml,xml,regex]"
+          python -m pip install -e ".[dev,yaml,xml,regex,crypto]"
           python -m pip install bandit build pip-audit twine
 
       - name: Static security scan
