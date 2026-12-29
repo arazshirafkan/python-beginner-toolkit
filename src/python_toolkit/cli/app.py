@@ -49,6 +49,7 @@ from python_toolkit.modules.learning.storage import ProgressStore
 from python_toolkit.modules.developer import (
     analyze_project,
     find_virtual_environments,
+    inspect_git_repository,
     inspect_python_file,
     inspect_xml_file,
     validate_yaml_file,
@@ -150,6 +151,7 @@ def _interactive_learn() -> None:
 def _interactive_developer() -> None:
     print("Use: dev inspect <file>, dev tree <directory>, dev venvs <directory>.")
     print("Structured data: dev xml <file> and dev yaml <file> (optional yaml extra).")
+    print("Git: dev git <repository-path> (local, read-only; no fetch or network access).")
 
 
 def _interactive_automation() -> None:
@@ -561,6 +563,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.developer_action == "xml":
                 xml_report = asdict(inspect_xml_file(args.path))
                 print(json.dumps(xml_report, ensure_ascii=False, indent=2))
+                return 0
+            if args.developer_action == "git":
+                git_report = asdict(
+                    inspect_git_repository(args.path, max_commits=args.max_commits)
+                )
+                print(json.dumps(git_report, ensure_ascii=False, indent=2))
                 return 0
             pprint(validate_yaml_file(args.path), sort_dicts=False)
             return 0

@@ -227,6 +227,11 @@ def build_parser() -> argparse.ArgumentParser:
         "yaml", help="Safely parse a YAML file using the optional yaml extra."
     )
     yaml_parser.add_argument("path")
+    git_parser = developer_sub.add_parser(
+        "git", help="Summarize local Git status and recent history without network access."
+    )
+    git_parser.add_argument("path")
+    git_parser.add_argument("--max-commits", type=int, default=10)
 
     automation = subparsers.add_parser("automation", help="Local-first data and file automation.")
     automation_sub = automation.add_subparsers(dest="automation_action", required=True)
