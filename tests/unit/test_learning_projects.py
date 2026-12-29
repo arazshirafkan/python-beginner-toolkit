@@ -49,3 +49,44 @@ def test_review_requires_known_submission_and_complete_rubric(tmp_path):
     submit_project(store, "cli-task-tracker", "first", "Submission summary.")
     with pytest.raises(ValidationError, match="each criterion exactly once"):
         review_submission(store, "first", "", {"tests": 5})
+
+
+
+def test_corrupt_persisted_rubric_is_rejected(tmp_path):
+    store = ProgressStore(tmp_path / "progress.sqlite3")
+    submit_project(store, "cli-task-tracker", "first", "Submission summary.")
+    rows = store.get_settings()["learning-project-submissions"]
+    rows[0]["status"] = "reviewed"
+    rows[0]["rubric"] = [
+        ["correctness", 10],
+        ["correctness", 10],
+    ]
+    store.set_setting("learning-project-submissions", rows)
+    with pytest.raises(ValidationError, match="duplicate criteria"):
+        list_submissions(store)
+
+
+def test_corrupt_timestamp_and_out_of_range_persisted_score_are_rejected(tmp_path):
+    store = ProgressStore(tmp_path / "progress.sqlite3")
+    submit_project(store, "cli-task-tracker", "first", "Submission summary.")
+    rows = store.get_settings()["learning-project-submissions"]
+    rows[0]["submitted_at"] = "not-a-timestamp"
+    store.set_setting("learning-project-submissions", rows)
+    with pytest.raises(ValidationError, match="timestamp"):
+        list_submissions(store)
+
+    rows[0]["submitted_at"] = "2026-12-29T10:00:00+00:00"
+    rows[0]["status"] = "reviewed"
+    rows[0]["rubric"] = [
+        ["correctness", 36], ["validation", 20], ["design", 20],
+        ["tests", 15], ["documentation", 10],
+    ]
+    store.set_setting("learning-project-submissions", rows)
+    with pytest.raises(ValidationError, match="outside its allowed range"):
+        list_submissions(store)
+
+
+def test_submission_rejects_non_string_project_id(tmp_path):
+    store = ProgressStore(tmp_path / "progress.sqlite3")
+    with pytest.raises(ValidationError, match="Unknown guided project"):
+        submit_project(store, ["cli-task-tracker"], "first", "Submission summary.")
