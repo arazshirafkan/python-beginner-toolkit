@@ -8,7 +8,9 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
 from python_toolkit.core.errors import ValidationError
-from python_toolkit.modules.learning.learning import LESSONS, LearningProgress
+from python_toolkit.modules.learning.learning import (
+    LESSONS, Exercise, LearningProgress, get_lesson,
+)
 
 _MAX_INTERVAL_DAYS = 365
 
@@ -192,3 +194,32 @@ def analyze_learning(progress: LearningProgress) -> LearningAnalytics:
         len(LESSONS), count, count / len(LESSONS) * 100,
         total_attempts, average, completed, revisit,
     )
+
+
+def select_adaptive_exercises(
+    lesson_id: str,
+    correct_counts: dict[str, int],
+    attempt_counts: dict[str, int],
+    *,
+    limit: int = 3,
+) -> tuple[Exercise, ...]:
+    """Prioritize exercises with the weakest observed accuracy, deterministically."""
+    lesson = get_lesson(lesson_id)
+    exercise_ids = {exercise.id for exercise in lesson.exercises}
+    if set(correct_counts) - exercise_ids or set(attempt_counts) - exercise_ids:
+        raise ValidationError("Adaptive performance contains an unknown exercise ID.")
+    if type(limit) is not int or not 1 <= limit <= len(lesson.exercises):
+        raise ValidationError("Adaptive exercise limit is outside the lesson's exercise count.")
+    ranking: list[tuple[float, int, str, Exercise]] = []
+    for exercise in lesson.exercises:
+        attempts = attempt_counts.get(exercise.id, 0)
+        correct = correct_counts.get(exercise.id, 0)
+        if (
+            type(attempts) is not int or not 0 <= attempts <= 1_000_000
+            or type(correct) is not int or not 0 <= correct <= attempts
+        ):
+            raise ValidationError("Adaptive exercise counts must be bounded and consistent.")
+        accuracy = correct / attempts if attempts else 0.0
+        ranking.append((accuracy, -attempts, exercise.id, exercise))
+    ranking.sort(key=lambda item: (item[0], item[1], item[2]))
+    return tuple(item[3] for item in ranking[:limit])
