@@ -60,15 +60,24 @@ def _decode(value: Any) -> list[dict[str, Any]]:
             raise ValidationError("Stored project submission ID is invalid or duplicated.")
         seen.add(sid)
         project_id = row["project_id"]
-        if project_id not in {project.project_id for project in PROJECTS}:
+        if not isinstance(project_id, str) or project_id not in {
+            project.project_id for project in PROJECTS
+        }:
             raise ValidationError("Stored project submission references an unknown project.")
         _text(row["summary"], "Stored summary", _MAX_TEXT)
         _text(row["artifact_reference"], "Stored artifact reference", _MAX_REFERENCE, required=False)
         _text(row["feedback"], "Stored feedback", _MAX_TEXT, required=False)
         if row["status"] not in {"submitted", "reviewed"}:
             raise ValidationError("Stored project submission status is invalid.")
-        if not isinstance(row["submitted_at"], str) or len(row["submitted_at"]) > 40:
+        timestamp = row["submitted_at"]
+        if not isinstance(timestamp, str) or len(timestamp) > 40:
             raise ValidationError("Stored project submission timestamp is invalid.")
+        try:
+            parsed_timestamp = datetime.fromisoformat(timestamp)
+        except ValueError as error:
+            raise ValidationError("Stored project submission timestamp is invalid.") from error
+        if parsed_timestamp.tzinfo is None:
+            raise ValidationError("Stored project submission timestamp must include a timezone.")
         rubric = row["rubric"]
         if not isinstance(rubric, list) or any(
             not isinstance(item, list) or len(item) != 2
@@ -76,6 +85,15 @@ def _decode(value: Any) -> list[dict[str, Any]]:
             for item in rubric
         ):
             raise ValidationError("Stored project rubric is invalid.")
+        criteria = [item[0] for item in rubric]
+        if len(criteria) != len(set(criteria)):
+            raise ValidationError("Stored project rubric contains duplicate criteria.")
+        if row["status"] == "submitted" and (rubric or row["feedback"]):
+            raise ValidationError("Unreviewed project submission contains review data.")
+        if row["status"] == "reviewed":
+            if not rubric:
+                raise ValidationError("Reviewed project submission is missing rubric scores.")
+            score_project_rubric(project_id, dict(rubric))
     return value
 
 
@@ -97,7 +115,9 @@ def submit_project(
     summary: str, artifact_reference: str = "",
 ) -> ProjectSubmission:
     """Save a learner's project summary and optional local path/URL reference."""
-    if project_id not in {project.project_id for project in PROJECTS}:
+    if not isinstance(project_id, str) or project_id not in {
+        project.project_id for project in PROJECTS
+    }:
         raise ValidationError(f"Unknown guided project '{project_id}'.")
     if not isinstance(submission_id, str) or not _ID.fullmatch(submission_id):
         raise ValidationError("Submission ID must be a lowercase slug of up to 64 characters.")
@@ -125,6 +145,8 @@ def review_submission(
     scores: dict[str, int],
 ) -> tuple[ProjectSubmission, RubricResult]:
     """Attach human-readable feedback and rubric scores; never executes artifacts."""
+    if not isinstance(scores, dict):
+        raise ValidationError("Rubric scores must be a mapping of criterion names to integer scores.")
     feedback = _text(feedback, "Feedback", _MAX_TEXT, required=False)
     rows = _decode(store.get_settings().get(_STORAGE_KEY))
     target = next((row for row in rows if row["submission_id"] == submission_id), None)
