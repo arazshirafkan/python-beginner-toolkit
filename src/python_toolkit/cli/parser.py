@@ -211,6 +211,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     review_rate.add_argument("lesson_id")
     review_rate.add_argument("quality", type=int, choices=range(0, 6))
+    recommend = learn_sub.add_parser(
+        "recommend", help="Recommend exercises using saved per-exercise performance."
+    )
+    recommend.add_argument("lesson_id")
+    recommend.add_argument("--limit", type=int, default=3)
 
     developer = subparsers.add_parser("dev", help="Read-only developer inspection tools.")
     developer_sub = developer.add_subparsers(dest="developer_action", required=True)
