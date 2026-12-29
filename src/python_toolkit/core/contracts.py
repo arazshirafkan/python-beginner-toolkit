@@ -42,7 +42,8 @@ class DeprecationNotice:
 def _version_tuple(value: str) -> tuple[int, int, int]:
     if not isinstance(value, str) or re.fullmatch(r"\d+\.\d+\.\d+", value) is None:
         raise ValidationError("Version must use MAJOR.MINOR.PATCH format.")
-    return tuple(int(part) for part in value.split("."))  # type: ignore[return-value]
+    parts = value.split(".")
+    return int(parts[0]), int(parts[1]), int(parts[2])
 
 
 @dataclass(frozen=True, slots=True)
