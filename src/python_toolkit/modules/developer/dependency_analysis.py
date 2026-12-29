@@ -55,6 +55,31 @@ def _parse_requirement(value: str, source: str) -> DependencyItem:
     return DependencyItem(name, (f"[{extras}]" if extras else "") + tail.strip(), source)
 
 
+def _normalize_poetry_constraint(value: str) -> str:
+    """Translate common Poetry version syntax into a PEP 440 constraint."""
+    raw = value.strip()
+    if raw in ("", "*"):
+        return ""
+    if raw.startswith("^"):
+        match = re.fullmatch(r"\^(\d+)(?:\.(\d+))?(?:\.(\d+))?", raw)
+        if match is None:
+            raise ValidationError("Unsupported Poetry caret constraint.")
+        major, minor, patch = (int(part or 0) for part in match.groups())
+        lower = f"{major}.{minor}.{patch}"
+        if major > 0:
+            upper = f"{major + 1}.0.0"
+        elif minor > 0:
+            upper = f"0.{minor + 1}.0"
+        else:
+            upper = f"0.0.{patch + 1}"
+        return f">={lower},<{upper}"
+    if re.fullmatch(r"\d+(?:\.\d+){0,2}", raw):
+        return "==" + raw
+    if raw.startswith("~") and not raw.startswith("~="):
+        return "~=" + raw[1:]
+    return raw
+
+
 def inspect_dependencies(project_root: str | Path) -> DependencyReport:
     """Inventory dependencies from pyproject.toml and requirements*.txt files."""
     root = Path(project_root).expanduser()
@@ -102,8 +127,27 @@ def inspect_dependencies(project_root: str | Path) -> DependencyReport:
             for name, spec in entries:
                 if name.lower() == "python":
                     continue
-                constraint = spec if isinstance(spec, str) else str(spec)
-                items.append(_parse_requirement(f"{name}{constraint}", "pyproject.toml:poetry"))
+                extras = ""
+                if isinstance(spec, str):
+                    constraint = spec
+                elif isinstance(spec, dict):
+                    version_spec = spec.get("version", "")
+                    if not isinstance(version_spec, str):
+                        continue
+                    constraint = version_spec
+                    extra_values = spec.get("extras", [])
+                    if isinstance(extra_values, list) and all(
+                        isinstance(item, str) for item in extra_values
+                    ):
+                        extras = "[" + ",".join(extra_values) + "]" if extra_values else ""
+                else:
+                    continue
+                normalized = _normalize_poetry_constraint(constraint)
+                items.append(
+                    _parse_requirement(
+                        f"{name}{extras}{normalized}", "pyproject.toml:poetry"
+                    )
+                )
     for requirements in sorted(root.glob("requirements*.txt")):
         if requirements.is_symlink() or not requirements.is_file():
             continue
