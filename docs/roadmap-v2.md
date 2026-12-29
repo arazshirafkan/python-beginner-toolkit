@@ -59,7 +59,7 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 
 ## Phase 2 — Learning Lab expansion
 
-**Status: Curriculum and deterministic adaptive-review primitives implemented; advanced learning engagement and bilingual content remain.**
+**Status: Curriculum, persistent per-exercise adaptive recommendations, deterministic review scheduling, and guided-project briefs implemented; advanced engagement and bilingual content remain.**
 
 - [x] Expand the curriculum from 9 to 17 lessons, covering classes, comprehensions, file I/O, testing, typing, context managers, asyncio, and packaging.
 - [x] Add prerequisite-aware progression for the new intermediate and advanced lessons.
@@ -69,7 +69,7 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 - [ ] Add project submission storage, feedback history, and richer project views.
 - [x] Add deterministic SM-2-style spaced review with bounded intervals, lapse reset, due-card selection, and local SQLite-settings persistence.
 - [x] Add deterministic mastery-weighted exercise selection from caller-supplied per-exercise performance counts.
-- [ ] Persist per-exercise performance history and feed it automatically into selection.
+- [x] Persist per-exercise performance history in local settings and feed it into deterministic CLI/API recommendations.
 - [x] Add local learning analytics for completion, attempts, best scores, mastery, and lessons to revisit.
 - [ ] Add optional points, badges, streaks, and richer user-controlled analytics.
 - [ ] Add constrained AST-based code exercise evaluation with explicit rubrics.
