@@ -202,6 +202,12 @@ def check_installed_compatibility(
             raise ValidationError(
                 f"Invalid dependency requirement for '{dependency.name}'."
             ) from error
+        if requirement.url is not None:
+            checked.append(DependencyCompatibility(
+                dependency.name, dependency.constraint, None, None,
+                "Direct URL dependency was not resolved.",
+            ))
+            continue
         if requirement.marker is not None and not requirement.marker.evaluate(environment):
             checked.append(DependencyCompatibility(
                 dependency.name, dependency.constraint, None, None,
