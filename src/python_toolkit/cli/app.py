@@ -47,7 +47,7 @@ from python_toolkit.modules.learning.adaptive import (\n    ReviewState, analyze
 )
 from python_toolkit.modules.learning.storage import ProgressStore
 from python_toolkit.modules.developer import (
-    analyze_project,
+    analyze_project,\n    inspect_dependencies,
     find_virtual_environments,
     inspect_git_repository,
     inspect_github_repository,
@@ -618,7 +618,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 )
                 print(json.dumps(regex_report, ensure_ascii=False, indent=2))
                 return 0
-            if args.developer_action == "github":
+            if args.developer_action == "dependencies":\n                dependency_report = asdict(inspect_dependencies(args.path))\n                print(json.dumps(dependency_report, ensure_ascii=False, indent=2))\n                return 0\n            if args.developer_action == "github":
                 github_report = asdict(inspect_github_repository(args.path))
                 print(json.dumps(github_report, ensure_ascii=False, indent=2))
                 return 0
