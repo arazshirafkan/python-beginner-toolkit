@@ -589,6 +589,50 @@ Exercises:")
                 applied = apply_batch_rename(previews, confirm=args.confirm)
                 emit(json.dumps({"applied": applied}, ensure_ascii=False, indent=2))
                 return 0
+            if args.automation_action == "schedule-next":
+                schedule = next_schedule(
+                    Schedule(args.schedule_id, args.interval_seconds, args.next_run_at)
+                )
+                emit(json.dumps(asdict(schedule), ensure_ascii=False, indent=2))
+                return 0
+            if args.automation_action == "watch-snapshot":
+                snapshot = snapshot_folder(args.directory, max_files=args.max_files)
+                emit(json.dumps(asdict(snapshot), ensure_ascii=False, indent=2))
+                return 0
+            if args.automation_action == "watch-diff":
+                try:
+                    previous_data = json.loads(Path(args.previous).read_text(encoding="utf-8"))
+                    current_data = json.loads(Path(args.current).read_text(encoding="utf-8"))
+                    previous = WatchSnapshot(
+                        previous_data["root"],
+                        tuple(WatchEntry(**item) for item in previous_data["entries"]),
+                        previous_data["truncated"],
+                    )
+                    current = WatchSnapshot(
+                        current_data["root"],
+                        tuple(WatchEntry(**item) for item in current_data["entries"]),
+                        current_data["truncated"],
+                    )
+                except (OSError, UnicodeError, json.JSONDecodeError, KeyError, TypeError) as error:
+                    raise ValidationError(f"Unable to read valid snapshot JSON: {error}") from error
+                events = compare_snapshots(previous, current)
+                emit(json.dumps([asdict(item) for item in events], ensure_ascii=False, indent=2))
+                return 0
+            if args.automation_action == "pipeline":
+                try:
+                    config = json.loads(Path(args.config).read_text(encoding="utf-8"))
+                except (OSError, UnicodeError, json.JSONDecodeError) as error:
+                    raise ValidationError(f"Unable to read pipeline JSON: {error}") from error
+                if not isinstance(config, list) or any(not isinstance(item, dict) for item in config):
+                    raise ValidationError("Pipeline config must be a JSON array of step objects.")
+                try:
+                    steps = tuple(PipelineStep(item["step_type"], item["path"]) for item in config)
+                except (KeyError, TypeError) as error:
+                    raise ValidationError("Each pipeline step needs step_type and path strings.") from error
+                if any(not isinstance(step.step_type, str) or not isinstance(step.path, str) for step in steps):
+                    raise ValidationError("Pipeline step fields must be strings.")
+                emit(json.dumps(asdict(run_pipeline(steps)), ensure_ascii=False, indent=2))
+                return 0
             if args.automation_action == "backup":
                 backup_path = create_backup(
                     args.source, args.destination, confirm=args.confirm
