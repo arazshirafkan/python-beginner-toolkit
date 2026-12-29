@@ -107,7 +107,7 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 
 ## Phase 4 — Automation Toolkit
 
-**Status: CSV profiling, safe rename/backup/restore, bounded interval scheduling, folder snapshots/change detection, and fixed read-only pipelines implemented; OS scheduler integration and persistent watcher orchestration remain.**
+**Status: CSV profiling, safe rename/backup/restore, bounded interval scheduling, folder snapshots/change detection, persistent polling-state recovery, and fixed read-only pipelines implemented; OS scheduler integration and continuous watcher orchestration remain.**
 
 - [x] Add streaming CSV profiling with file-size and row-count limits.
 - [x] Add non-recursive batch-rename previews; preview never mutates files.
@@ -119,7 +119,7 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 - [x] Expose CSV profile, rename preview, backup, and backup verification CLI commands.
 - [x] Add explicit batch-rename apply with collision-safe rollback.
 - [x] Add bounded symlink-free folder snapshots and created/modified/deleted change detection; truncated snapshots are rejected.
-- [ ] Add persistent folder rules, event delivery, and restart/recovery orchestration; no always-running background daemon by default.
+- [x] Add an atomic persistent watch-state store with bounded schema validation, path-traversal rejection, and restart recovery; polling is still caller-driven.
 - [x] Add a bounded interval schedule calculation primitive that advances without drift.
 - [ ] Add local scheduling adapters with OS-specific documentation and clear ownership of scheduled tasks.
 - [x] Add fixed read-only pipeline steps for file hashing, CSV profiling, and Python AST inspection; arbitrary shell/code execution is rejected.
