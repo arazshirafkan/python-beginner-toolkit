@@ -11,6 +11,7 @@ from python_toolkit.modules.automation import (
     preview_backup_restore,
     preview_batch_rename,
     profile_csv,
+    restore_backup,
 )
 
 
@@ -130,3 +131,59 @@ def test_batch_rename_apply_rejects_stale_collision(tmp_path) -> None:
     (tmp_path / "new-one.txt").write_text("keep", encoding="utf-8")
     with pytest.raises(ValidationError, match="stale"):
         apply_batch_rename(preview, confirm=True)
+
+
+
+def test_restore_backup_restores_verified_files(tmp_path) -> None:
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "notes.txt").write_text("important notes", encoding="utf-8")
+    nested = source / "data"
+    nested.mkdir()
+    (nested / "values.csv").write_text("x\n1\n", encoding="utf-8")
+    archive = create_backup(source, tmp_path / "backup.zip", confirm=True)
+    destination = tmp_path / "restored"
+    destination.mkdir()
+    restored = restore_backup(archive, destination, confirm=True)
+    assert len(restored) == 2
+    assert (destination / "notes.txt").read_text(encoding="utf-8") == "important notes"
+    assert (destination / "data" / "values.csv").read_text(encoding="utf-8") == "x\n1\n"
+
+
+def test_restore_backup_requires_confirmation(tmp_path) -> None:
+    source = tmp_path / "source"
+    source.mkdir()
+    archive = create_backup(source, tmp_path / "backup.zip", confirm=True)
+    destination = tmp_path / "destination"
+    destination.mkdir()
+    with pytest.raises(ValidationError, match="explicit confirmation"):
+        restore_backup(archive, destination)
+
+
+def test_restore_backup_never_overwrites_existing_files(tmp_path) -> None:
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "notes.txt").write_text("backup", encoding="utf-8")
+    archive = create_backup(source, tmp_path / "backup.zip", confirm=True)
+    destination = tmp_path / "destination"
+    destination.mkdir()
+    existing = destination / "notes.txt"
+    existing.write_text("keep", encoding="utf-8")
+    with pytest.raises(ValidationError, match="overwrite"):
+        restore_backup(archive, destination, confirm=True)
+    assert existing.read_text(encoding="utf-8") == "keep"
+
+
+def test_restore_backup_rolls_back_files_when_later_file_collides(tmp_path) -> None:
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "a.txt").write_text("A", encoding="utf-8")
+    (source / "b.txt").write_text("B", encoding="utf-8")
+    archive = create_backup(source, tmp_path / "backup.zip", confirm=True)
+    destination = tmp_path / "destination"
+    destination.mkdir()
+    (destination / "b.txt").write_text("keep", encoding="utf-8")
+    with pytest.raises(ValidationError, match="overwrite"):
+        restore_backup(archive, destination, confirm=True)
+    assert not (destination / "a.txt").exists()
+    assert (destination / "b.txt").read_text(encoding="utf-8") == "keep"

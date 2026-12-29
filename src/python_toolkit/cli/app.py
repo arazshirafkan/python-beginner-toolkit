@@ -60,6 +60,7 @@ from python_toolkit.modules.automation import (
     create_backup,
     preview_backup_restore,
     preview_batch_rename,
+    restore_backup,
     profile_csv,
 )
 from python_toolkit.cli.parser import build_parser as _build_parser
@@ -540,8 +541,14 @@ def main(argv: Sequence[str] | None = None) -> int:
                 )
                 print(f"Backup created: {backup_path}")
                 return 0
-            backup_report = preview_backup_restore(args.archive)
-            print(json.dumps(asdict(backup_report), ensure_ascii=False, indent=2))
+            if args.automation_action == "backup-verify":
+                backup_report = preview_backup_restore(args.archive)
+                print(json.dumps(asdict(backup_report), ensure_ascii=False, indent=2))
+                return 0
+            restored = restore_backup(
+                args.archive, args.destination, confirm=args.confirm
+            )
+            print(json.dumps({"restored": restored}, ensure_ascii=False, indent=2))
             return 0
         elif args.command == "dev":
             if args.developer_action == "inspect":

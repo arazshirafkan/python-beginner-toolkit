@@ -10,6 +10,7 @@ from python_toolkit.modules.automation.automation import (
     preview_backup_restore,
     preview_batch_rename,
     profile_csv,
+    restore_backup,
 )
 
 __all__ = [
@@ -22,4 +23,5 @@ __all__ = [
     "preview_backup_restore",
     "preview_batch_rename",
     "profile_csv",
+    "restore_backup",
 ]

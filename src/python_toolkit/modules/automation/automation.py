@@ -317,6 +317,9 @@ def preview_backup_restore(archive_path: str | Path) -> BackupPreview:
                     or ".." in relative.parts
                     or "\\" in name
                     or (relative.parts and relative.parts[0].endswith(":"))
+                    or str(relative) != name
+                    or any(":" in part or part in {"", ".", ".."} for part in relative.parts)
+                    or "\x00" in name
                     or info.is_dir()
                     or stat.S_ISLNK(mode)
                 ):
@@ -381,3 +384,156 @@ def preview_backup_restore(archive_path: str | Path) -> BackupPreview:
         if isinstance(error, ValidationError):
             raise
         raise ValidationError(f"Unable to validate backup archive: {error}") from error
+
+
+
+def restore_backup(
+    archive_path: str | Path,
+    destination_directory: str | Path,
+    *,
+    confirm: bool = False,
+) -> tuple[str, ...]:
+    """Restore a verified archive without overwriting existing files.
+
+    Files are streamed to same-directory temporary files, verified against the
+    manifest, and published with no-overwrite hard links. Newly created files
+    and directories are rolled back if any operation fails.
+    """
+    if not confirm:
+        raise ValidationError("Backup restore requires explicit confirmation.")
+    preview = preview_backup_restore(archive_path)
+    root = Path(destination_directory).expanduser()
+    if root.is_symlink() or not root.is_dir():
+        raise ValidationError("Restore destination must be an existing non-symlink directory.")
+    root = root.resolve()
+
+    destinations: list[tuple[str, Path]] = []
+    directories_to_create: set[Path] = set()
+    for relative_name in preview.paths:
+        relative = PurePosixPath(relative_name)
+        if (
+            relative.is_absolute()
+            or str(relative) != relative_name
+            or not relative.parts
+            or any(":" in part or part in {"", ".", ".."} for part in relative.parts)
+        ):
+            raise ValidationError("Backup contains an unsafe restore path.")
+        current = root
+        for part in relative.parts[:-1]:
+            current = current / part
+            if current.exists() or current.is_symlink():
+                if current.is_symlink() or not current.is_dir():
+                    raise ValidationError("Restore path contains a symlink or non-directory.")
+            else:
+                directories_to_create.add(current)
+        destination = root.joinpath(*relative.parts)
+        if destination.exists() or destination.is_symlink():
+            raise ValidationError(f"Restore would overwrite an existing path: {relative_name}")
+        destinations.append((relative_name, destination))
+
+    created_directories: list[Path] = []
+    created_files: list[Path] = []
+    temporary_files: list[Path] = []
+    try:
+        for directory in sorted(directories_to_create, key=lambda item: len(item.parts)):
+            if directory.exists() or directory.is_symlink():
+                if directory.is_symlink() or not directory.is_dir():
+                    raise ValidationError("Restore directory changed during preflight.")
+                continue
+            directory.mkdir()
+            created_directories.append(directory)
+
+        target_archive = Path(archive_path).expanduser()
+        with zipfile.ZipFile(target_archive, "r") as archive:
+            manifest = json.loads(archive.read(_MANIFEST_NAME))
+            records = {
+                record["path"]: record for record in manifest["files"]
+            }
+            for relative_name, destination in destinations:
+                if destination.exists() or destination.is_symlink():
+                    raise ValidationError(
+                        f"Restore destination appeared during extraction: {relative_name}"
+                    )
+                parent = destination.parent
+                if parent.is_symlink() or not parent.is_dir():
+                    raise ValidationError("Restore parent changed during extraction.")
+                record = records[relative_name]
+                digest = hashlib.sha256()
+                written = 0
+                temporary_path: Path | None = None
+                with tempfile.NamedTemporaryFile(
+                    mode="wb",
+                    prefix=".python-toolkit-restore-",
+                    suffix=".tmp",
+                    dir=parent,
+                    delete=False,
+                ) as temporary:
+                    temporary_path = Path(temporary.name)
+                    temporary_files.append(temporary_path)
+                    with archive.open(relative_name, "r") as source:
+                        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+                            written += len(chunk)
+                            if written > record["size"] or written > MAX_BACKUP_BYTES:
+                                raise ValidationError(
+                                    f"Backup integrity check failed for {relative_name}."
+                                )
+                            digest.update(chunk)
+                            temporary.write(chunk)
+                    temporary.flush()
+                    os.fsync(temporary.fileno())
+                if (
+                    written != record["size"]
+                    or digest.hexdigest() != record["sha256"]
+                ):
+                    raise ValidationError(
+                        f"Backup integrity check failed for {relative_name}."
+                    )
+                os.link(temporary_path, destination, follow_symlinks=False)
+                created_files.append(destination)
+                temporary_path.unlink()
+                temporary_files.remove(temporary_path)
+        return tuple(str(destination) for _, destination in destinations)
+    except (OSError, zipfile.BadZipFile, json.JSONDecodeError, KeyError, TypeError) as error:
+        rollback_errors: list[str] = []
+        for path in reversed(created_files):
+            try:
+                path.unlink(missing_ok=True)
+            except OSError as rollback_error:
+                rollback_errors.append(str(rollback_error))
+        for path in reversed(temporary_files):
+            try:
+                path.unlink(missing_ok=True)
+            except OSError as rollback_error:
+                rollback_errors.append(str(rollback_error))
+        for path in sorted(created_directories, key=lambda item: len(item.parts), reverse=True):
+            try:
+                path.rmdir()
+            except OSError as rollback_error:
+                rollback_errors.append(str(rollback_error))
+        if rollback_errors:
+            raise ValidationError(
+                "Restore failed and rollback was incomplete: " + "; ".join(rollback_errors)
+            ) from error
+        raise ValidationError(f"Unable to restore backup; changes were rolled back: {error}") from error
+    except ValidationError:
+        rollback_errors = []
+        for path in reversed(created_files):
+            try:
+                path.unlink(missing_ok=True)
+            except OSError as rollback_error:
+                rollback_errors.append(str(rollback_error))
+        for path in reversed(temporary_files):
+            try:
+                path.unlink(missing_ok=True)
+            except OSError as rollback_error:
+                rollback_errors.append(str(rollback_error))
+        for path in sorted(created_directories, key=lambda item: len(item.parts), reverse=True):
+            try:
+                path.rmdir()
+            except OSError as rollback_error:
+                rollback_errors.append(str(rollback_error))
+        if rollback_errors:
+            raise ValidationError(
+                "Restore failed and rollback was incomplete: " + "; ".join(rollback_errors)
+            )
+        raise

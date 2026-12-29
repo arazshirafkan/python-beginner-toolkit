@@ -271,6 +271,12 @@ def build_parser() -> argparse.ArgumentParser:
         "backup-verify", help="Validate a backup archive without extracting it."
     )
     backup_verify.add_argument("archive")
+    backup_restore = automation_sub.add_parser(
+        "restore", help="Restore a verified backup after explicit confirmation."
+    )
+    backup_restore.add_argument("archive")
+    backup_restore.add_argument("destination")
+    backup_restore.add_argument("--confirm", action="store_true")
 
     tools_parser = subparsers.add_parser("tools", help="Search or list registered tools.")
     tools_parser.add_argument(
