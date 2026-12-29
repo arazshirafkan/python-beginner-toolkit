@@ -108,3 +108,19 @@ def test_persistent_watch_state_rejects_truncated_and_tampered_state(tmp_path):
     }), encoding="utf-8")
     with pytest.raises(ValidationError, match="outside allowed bounds"):
         store.load()
+
+
+
+def test_persistent_watch_state_rejects_dot_relative_paths(tmp_path):
+    from python_toolkit.modules.automation.workflows import (
+        WatchEntry, WatchSnapshot, WatchStateStore,
+    )
+
+    root = tmp_path / "watched"
+    root.mkdir()
+    store = WatchStateStore(tmp_path / "watch.json")
+    snapshot = WatchSnapshot(
+        str(root), (WatchEntry(".", 0, 0, "0" * 64),), False
+    )
+    with pytest.raises(ValidationError, match="outside allowed bounds"):
+        store.save(snapshot)
