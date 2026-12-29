@@ -41,6 +41,7 @@ dev = ["mypy>=1.13", "pytest>=8.3", "ruff>=0.8"]
 yaml = ["PyYAML>=6.0"]
 xml = ["defusedxml>=0.7.1"]
 regex = ["regex>=2024.11.6"]\ncrypto = ["cryptography>=44.0"]
+compat = ["packaging>=24.0"]
 
 [tool.setuptools.dynamic]
 version = { attr = "python_toolkit.__version__" }
