@@ -62,16 +62,23 @@ class ExtensionTrustPolicy:
             "capabilities": sorted(manifest.capabilities),
             "permissions": sorted(manifest.permissions),
         }
-        return json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        return json.dumps(
+            payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+        ).encode("utf-8")
 
     def verify(self, signed: SignedExtension) -> TrustDecision:
         if not self.require_signature and not signed.signature_base64:
-            return TrustDecision(False, signed.key_id, "Unsigned extensions are not verified; metadata-only preview only.")
+            return TrustDecision(
+                False, signed.key_id,
+                "Unsigned extensions are not verified; metadata-only preview only.",
+            )
         if signed.key_id in self._revoked:
             return TrustDecision(False, signed.key_id, "Signing key has been revoked.")
         public_key = self._keys.get(signed.key_id)
         if public_key is None:
-            return TrustDecision(False, signed.key_id, "Signing key is not in the local trust store.")
+            return TrustDecision(
+                False, signed.key_id, "Signing key is not in the local trust store."
+            )
         try:
             signature = base64.b64decode(signed.signature_base64, validate=True)
         except (ValueError, binascii.Error):
@@ -82,7 +89,9 @@ class ExtensionTrustPolicy:
             key = Ed25519PublicKey.from_public_bytes(public_key)
             key.verify(signature, self.signing_payload(signed.manifest))
         except ImportError as error:
-            raise ValidationError("Ed25519 verification requires the optional 'crypto' extra.") from error
+            raise ValidationError(
+                "Ed25519 verification requires the optional 'crypto' extra."
+            ) from error
         except (ValueError, InvalidSignature):
             return TrustDecision(False, signed.key_id, "Ed25519 signature verification failed.")
         if signed.manifest.api_version != SUPPORTED_EXTENSION_API:
