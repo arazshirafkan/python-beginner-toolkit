@@ -1,6 +1,11 @@
 """Developer tools for read-only Python source and project inspection."""
 
-from python_toolkit.modules.developer.dependency_analysis import (\n    DependencyItem,\n    DependencyReport,\n    inspect_dependencies,\n)\nfrom python_toolkit.modules.developer.github_inspection import (
+from python_toolkit.modules.developer.dependency_analysis import (
+    DependencyItem,
+    DependencyReport,
+    inspect_dependencies,
+)
+from python_toolkit.modules.developer.github_inspection import (
     GitHubRepositoryReport,
     inspect_github_repository,
 )
@@ -35,7 +40,10 @@ from python_toolkit.modules.developer.virtualenvs import (
 )
 
 __all__ = [
-    "DependencyItem",\n    "DependencyReport",\n    "inspect_dependencies",\n    "GitCommitSummary",
+    "DependencyItem",
+    "DependencyReport",
+    "inspect_dependencies",
+    "GitCommitSummary",
     "GitHubRepositoryReport",
     "GitRepositoryReport",
     "ProjectStructureReport",
