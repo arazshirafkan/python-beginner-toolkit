@@ -25,7 +25,11 @@ def test_preview_shows_exact_context_without_network():
     request = AIRequest("explain-code", "Explain", "print(1)", True)
     preview = preview_ai_context(request)
     assert preview.context == "print(1)"
-    assert preview.total_characters == len("Explain") + len("print(1)")
+    assert preview.outbound_text == (
+        "Task: explain-code\n\nUser prompt:\nExplain\n\n"
+        "Context supplied by the user:\nprint(1)"
+    )
+    assert preview.total_characters == len(preview.outbound_text)
     assert preview.context_will_be_sent
 
 
