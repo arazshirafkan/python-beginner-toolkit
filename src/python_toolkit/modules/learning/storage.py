@@ -389,7 +389,7 @@ class ProgressStore:
     def set_setting(self, key: str, value: Any) -> None:
         if not isinstance(key, str) or not key or len(key) > 80:
             raise ValidationError("Setting keys must contain 1 to 80 characters.")
-        if _is_internal_setting(key):
+        if key.startswith("adaptive-performance:"):
             raise ValidationError("Setting key uses a reserved internal namespace.")
         try:
             encoded = json.dumps(value, ensure_ascii=False, allow_nan=False)
