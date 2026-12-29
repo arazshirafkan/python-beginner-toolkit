@@ -38,9 +38,11 @@ def _git(root: Path, *arguments: str) -> str:
     environment = os.environ.copy()
     environment["GIT_OPTIONAL_LOCKS"] = "0"
     environment["GIT_TERMINAL_PROMPT"] = "0"
+    environment["GIT_PAGER"] = "cat"
+    environment["PAGER"] = "cat"
     try:
         completed = subprocess.run(
-            ["git", "--no-optional-locks", "-C", str(root), *arguments],
+            ["git", "--no-optional-locks", "-c", "core.fsmonitor=false", "-C", str(root), *arguments],
             check=True,
             capture_output=True,
             text=True,
