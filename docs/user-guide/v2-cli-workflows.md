@@ -60,6 +60,23 @@ This is a lockfile integrity audit, not a version solver. It verifies the
 structure and graph represented by the selected file; it does not prove that
 declared project constraints are satisfiable or compute upgrade candidates.
 
+A separate resolver preview is available for PEP 621/Poetry and simple
+requirements metadata. It is **network-disabled unless explicitly enabled**,
+uses only the public PyPI index, requires binary wheels for every package, and
+asks pip for a dry-run JSON report. It never installs or changes packages.
+Direct URL, VCS, local-path, custom-index, and requirements-option directives
+are rejected. Source-only distributions are intentionally unsupported because
+their build backends could execute third-party code.
+
+```bash
+python -m python_toolkit dev resolve . --network
+python -m python_toolkit dev resolve . --network --timeout 90
+```
+
+The `--network` flag is mandatory and the timeout is bounded to 5–120 seconds.
+The report lists candidate package versions only; it is not an installation
+command or a guarantee for other platforms/Python versions.
+
 Dependency inventory is static metadata inspection. Compatibility checks compare declared PEP 440 constraints
 with the currently installed environment without network access or package mutation. They are not a
 resolver and do not prove compatibility on other operating systems or Python versions.
