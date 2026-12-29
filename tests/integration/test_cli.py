@@ -264,3 +264,22 @@ def test_automation_backup_requires_confirmation(
         main(["automation", "backup", str(source), str(tmp_path / "backup.zip")])
     assert result.value.code == 2
     assert "explicit confirmation" in capsys.readouterr().err
+
+
+def test_interactive_menu_supports_persian_language(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr("builtins.input", lambda _prompt: "8")
+    assert main(["--language", "fa", "--color", "never"]) == 0
+    output = capsys.readouterr().out
+    assert "پایتون" in output
+    assert "خروج" in output
+    assert "خدانگهدار" in output
+
+
+def test_interactive_menu_can_force_ansi_color(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr("builtins.input", lambda _prompt: "8")
+    assert main(["--color", "always"]) == 0
+    assert "\\x1b[1m" in capsys.readouterr().out
