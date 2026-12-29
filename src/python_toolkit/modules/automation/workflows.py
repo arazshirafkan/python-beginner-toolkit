@@ -270,10 +270,38 @@ class WatchStateStore:
 
     def save(self, snapshot: WatchSnapshot) -> Path:
         """Atomically replace the saved state; truncated snapshots are never persisted."""
-        if not isinstance(snapshot, WatchSnapshot) or snapshot.truncated:
-            raise ValidationError("Only complete folder snapshots can be persisted.")
+        if (
+            not isinstance(snapshot, WatchSnapshot)
+            or snapshot.truncated
+            or not isinstance(snapshot.root, str)
+            or not snapshot.root
+        ):
+            raise ValidationError("Only complete folder snapshots with a valid root can be persisted.")
         if len(snapshot.entries) > MAX_WATCH_FILES:
             raise ValidationError("Watch state exceeds the maximum file count.")
+        seen_paths: set[str] = set()
+        for item in snapshot.entries:
+            if not isinstance(item, WatchEntry):
+                raise ValidationError("Watch snapshot contains an invalid entry.")
+            relative = item.relative_path
+            relative_path = PurePosixPath(relative)
+            if (
+                not relative
+                or "\\" in relative
+                or "\x00" in relative
+                or relative_path.is_absolute()
+                or any(part in {"", ".", ".."} for part in relative_path.parts)
+                or relative in seen_paths
+                or type(item.size) is not int
+                or not 0 <= item.size <= MAX_WATCH_BYTES
+                or type(item.modified_ns) is not int
+                or item.modified_ns < 0
+                or not isinstance(item.sha256, str)
+                or len(item.sha256) != 64
+                or any(character not in "0123456789abcdef" for character in item.sha256)
+            ):
+                raise ValidationError("Watch snapshot entry is outside allowed bounds.")
+            seen_paths.add(relative)
         # Reuse the strict loader's structural rules before writing.
         payload = {
             "schema_version": 1,
