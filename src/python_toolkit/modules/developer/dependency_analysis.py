@@ -5,6 +5,7 @@ It intentionally reports declared constraints rather than claiming to solve depe
 """
 from __future__ import annotations
 
+import platform
 import re
 import tomllib
 from dataclasses import dataclass
@@ -136,4 +137,97 @@ def inspect_dependencies(project_root: str | Path) -> DependencyReport:
     return DependencyReport(
         str(root), python_requires, tuple(items), tuple(sorted(optional_groups)),
         lockfiles, tuple(warnings),
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class DependencyCompatibility:
+    name: str
+    declared: str
+    installed: str | None
+    compatible: bool | None
+    reason: str
+
+
+@dataclass(frozen=True, slots=True)
+class CompatibilityReport:
+    python_version: str
+    python_constraint: str | None
+    python_compatible: bool | None
+    dependencies: tuple[DependencyCompatibility, ...]
+
+
+def check_installed_compatibility(
+    report: DependencyReport,
+    *,
+    python_version: str | None = None,
+) -> CompatibilityReport:
+    """Compare declared constraints with the current interpreter and installed packages.
+
+    This is an offline installed-environment check, not a dependency resolver.
+    """
+    try:
+        from importlib.metadata import PackageNotFoundError, version
+        from packaging.markers import default_environment
+        from packaging.requirements import InvalidRequirement, Requirement
+        from packaging.specifiers import SpecifierSet
+        from packaging.version import InvalidVersion, Version
+    except ImportError as error:
+        raise ValidationError(
+            "Installed compatibility checks require the optional 'compat' extra."
+        ) from error
+
+    current_python = python_version or platform.python_version()
+    python_compatible: bool | None = None
+    if report.python_requires:
+        try:
+            python_compatible = SpecifierSet(report.python_requires).contains(
+                Version(current_python), prereleases=True
+            )
+        except (InvalidVersion, ValueError) as error:
+            raise ValidationError("Project Python version constraint is invalid.") from error
+
+    checked: list[DependencyCompatibility] = []
+    environment = default_environment()
+    for dependency in report.dependencies:
+        if dependency.direct_url:
+            checked.append(DependencyCompatibility(
+                dependency.name, dependency.constraint, None, None,
+                "Direct URL or local path dependency was not resolved.",
+            ))
+            continue
+        try:
+            requirement = Requirement(dependency.name + dependency.constraint)
+        except InvalidRequirement as error:
+            raise ValidationError(
+                f"Invalid dependency requirement for '{dependency.name}'."
+            ) from error
+        if requirement.marker is not None and not requirement.marker.evaluate(environment):
+            checked.append(DependencyCompatibility(
+                dependency.name, dependency.constraint, None, None,
+                "Environment marker does not apply to this interpreter.",
+            ))
+            continue
+        try:
+            installed = version(requirement.name)
+        except PackageNotFoundError:
+            checked.append(DependencyCompatibility(
+                dependency.name, dependency.constraint, None, False,
+                "Package is not installed in the current environment.",
+            ))
+            continue
+        try:
+            installed_version = Version(installed)
+        except InvalidVersion as error:
+            raise ValidationError(
+                f"Installed version for '{dependency.name}' is not valid PEP 440."
+            ) from error
+        compatible = requirement.specifier.contains(installed_version, prereleases=True)
+        checked.append(DependencyCompatibility(
+            dependency.name, dependency.constraint, installed, compatible,
+            "Installed version satisfies the declared constraint."
+            if compatible else "Installed version does not satisfy the declared constraint.",
+        ))
+    return CompatibilityReport(
+        current_python, report.python_requires, python_compatible, tuple(checked)
     )
