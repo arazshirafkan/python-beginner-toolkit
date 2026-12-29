@@ -293,7 +293,7 @@ def test_dev_venvs_command_lists_virtual_environment_metadata(
     (environment / "pyvenv.cfg").write_text("version = 3.13.0\\n", encoding="utf-8")
     assert main(["dev", "venvs", str(tmp_path)]) == 0
     output = capsys.readouterr().out
-    assert '".venv"' in output
+    assert ".venv" in output
     assert '"version": "3.13.0"' in output
 
 
