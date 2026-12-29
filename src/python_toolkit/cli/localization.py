@@ -71,6 +71,13 @@ _OUTPUT_EXACT: dict[str, dict[str, str]] = {
         "Review the lesson and try again.": "درس را مرور کنید و دوباره تلاش کنید.",
         "No duplicates found.": "فایل تکراری پیدا نشد.",
         "No duplicates found": "فایل تکراری پیدا نشد",
+        "Exercises:": "تمرین‌ها:",
+        "Use direct commands: power, root, percent, ratio, stats, geometry.": (
+            "از دستورهای مستقیم power، root، percent، ratio، stats و geometry استفاده کنید."
+        ),
+        "Run 'python -m python_toolkit --help' to see their arguments.": (
+            "برای مشاهده آرگومان‌ها دستور python -m python_toolkit --help را اجرا کنید."
+        ),
     }
 }
 
@@ -98,9 +105,18 @@ _OUTPUT_PREFIX: dict[str, dict[str, str]] = {
         "Size: ": "اندازه: ",
         "Completed: ": "انجام شد: ",
         "Exported progress to ": "پیشرفت در این مسیر صادر شد: ",
-        "Imported progress for ": "پیشرفت این تعداد درس وارد شد: ",
+        "Imported progress for ": "پیشرفت برای ",
         "Saved setting: ": "تنظیم ذخیره شد: ",
         "PREVIEW ": "پیش‌نمایش ",
+        "Lesson: ": "درس: ",
+        "Attempt: ": "تلاش: ",
+        "Attempts: ": "تعداد تلاش‌ها: ",
+        "Best score: ": "بهترین امتیاز: ",
+        "Mastery: ": "تسلط: ",
+        "Due: ": "موعد مرور: ",
+        "Category: ": "دسته‌بندی: ",
+        "Version: ": "نسخه: ",
+        "Command: ": "دستور: ",
     }
 }
 
