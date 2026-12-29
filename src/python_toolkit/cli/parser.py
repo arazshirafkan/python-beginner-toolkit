@@ -252,6 +252,10 @@ def build_parser() -> argparse.ArgumentParser:
         "dependencies", help="Inventory declared project dependencies and version constraints."
     )
     dependency_parser.add_argument("path")
+    compatibility_parser = developer_sub.add_parser(
+        "compatibility", help="Compare declared constraints with installed package versions."
+    )
+    compatibility_parser.add_argument("path")
     github_parser = developer_sub.add_parser(
         "github", help="Read GitHub repository metadata using the official gh CLI."
     )
