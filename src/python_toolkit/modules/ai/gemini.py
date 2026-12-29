@@ -25,15 +25,25 @@ class AIContextPreview:
     task: str
     prompt: str
     context: str
+    outbound_text: str
     total_characters: int
     context_will_be_sent: bool
 
 
+def _format_request_text(request: AIRequest) -> str:
+    return (
+        f"Task: {request.task}\n\n"
+        f"User prompt:\n{request.prompt}\n\n"
+        f"Context supplied by the user:\n{request.context}"
+    )
+
+
 def preview_ai_context(request: AIRequest) -> AIContextPreview:
-    """Return the exact prompt/context payload representation before network transfer."""
+    """Return the exact text payload before any network transmission."""
+    outbound_text = _format_request_text(request)
     return AIContextPreview(
         request.task, request.prompt, request.context,
-        len(request.prompt) + len(request.context), request.consent_to_send,
+        outbound_text, len(outbound_text), request.consent_to_send,
     )
 
 
@@ -61,11 +71,7 @@ class GeminiProvider:
             raise ValidationError("A valid caller-supplied Gemini API key is required.")
         if len(request.prompt) > MAX_PROMPT_CHARS or len(request.context) > MAX_CONTEXT_CHARS:
             raise ValidationError("Gemini request exceeds the configured context limits.")
-        user_text = (
-            f"Task: {request.task}\n\n"
-            f"User prompt:\n{request.prompt}\n\n"
-            f"Context supplied by the user:\n{request.context}"
-        )
+        user_text = _format_request_text(request)
         payload = {
             "contents": [{"role": "user", "parts": [{"text": user_text}]}],
             "generationConfig": {"maxOutputTokens": 4096, "temperature": 0.2},
