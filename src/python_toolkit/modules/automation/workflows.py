@@ -12,6 +12,8 @@ from pathlib import Path
 from python_toolkit.core.errors import ValidationError
 
 MAX_WATCH_FILES = 5_000
+MAX_WATCH_BYTES = 500_000_000
+MAX_PIPELINE_FILE_BYTES = 50_000_000
 MAX_PIPELINE_STEPS = 20
 _ALLOWED_STEP_TYPES = frozenset({"file-hash", "csv-profile", "python-inspect"})
 
@@ -76,6 +78,10 @@ def next_schedule(schedule: Schedule, *, now: datetime | None = None) -> Schedul
         raise ValidationError("Schedule clock must include a timezone.")
     due = due.astimezone(timezone.utc)
     current = current.astimezone(timezone.utc)
+    if type(schedule.enabled) is not bool:
+        raise ValidationError("Schedule enabled flag must be a boolean.")
+    if not schedule.enabled:
+        return schedule
     interval = timedelta(seconds=schedule.interval_seconds)
     if due <= current:
         elapsed = (current - due).total_seconds()
@@ -92,6 +98,7 @@ def snapshot_folder(root: str | Path, *, max_files: int = MAX_WATCH_FILES) -> Wa
     if type(max_files) is not int or not 1 <= max_files <= MAX_WATCH_FILES:
         raise ValidationError(f"max_files must be between 1 and {MAX_WATCH_FILES}.")
     entries: list[WatchEntry] = []
+    total_bytes = 0
     truncated = False
     for path in sorted(target.rglob("*")):
         if path.is_symlink() or not path.is_file():
@@ -103,9 +110,16 @@ def snapshot_folder(root: str | Path, *, max_files: int = MAX_WATCH_FILES) -> Wa
             resolved = path.resolve(strict=True)
             resolved.relative_to(target.resolve())
             stat = path.stat()
+            total_bytes += stat.st_size
+            if total_bytes > MAX_WATCH_BYTES:
+                raise ValidationError("Watched folder exceeds the 500 MB snapshot limit.")
             digest = hashlib.sha256()
+            read_bytes = 0
             with path.open("rb") as handle:
                 for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                    read_bytes += len(chunk)
+                    if read_bytes > MAX_WATCH_BYTES:
+                        raise ValidationError("A watched file exceeded the snapshot size limit.")
                     digest.update(chunk)
         except (OSError, ValueError) as error:
             raise ValidationError(f"Unable to snapshot watched file '{path.name}': {error}") from error
@@ -143,6 +157,8 @@ def run_pipeline(steps: tuple[PipelineStep, ...]) -> PipelineReport:
         path = Path(step.path).expanduser()
         if path.is_symlink() or not path.is_file():
             raise ValidationError(f"Pipeline input must be an existing regular file: {step.path}")
+        if path.stat().st_size > MAX_PIPELINE_FILE_BYTES:
+            raise ValidationError("Pipeline input exceeds the 50 MB file-size limit.")
         if step.step_type == "file-hash":
             digest = hashlib.sha256()
             with path.open("rb") as handle:
