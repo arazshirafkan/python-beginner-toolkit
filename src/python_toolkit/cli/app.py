@@ -4,7 +4,7 @@ import json
 import sys
 from pathlib import Path
 from dataclasses import asdict
-from pprint import pprint
+from pprint import pformat
 from collections.abc import Callable, Sequence
 
 from python_toolkit.core.errors import ToolkitError, ValidationError
@@ -51,9 +51,9 @@ from python_toolkit.modules.learning.learning import (
 )
 from python_toolkit.modules.learning.storage import ProgressStore
 from python_toolkit.modules.developer import (
-    analyze_project,
-    inspect_dependencies,
     check_installed_compatibility,
+    inspect_dependencies,
+    analyze_project,
     find_virtual_environments,
     inspect_git_repository,
     inspect_github_repository,
@@ -65,20 +65,14 @@ from python_toolkit.modules.developer import (
     validate_yaml_file,
 )
 from python_toolkit.modules.automation import (
+    PipelineStep, Schedule, WatchEntry, WatchSnapshot,
+    compare_snapshots, next_schedule, run_pipeline, snapshot_folder,
     apply_batch_rename,
     create_backup,
     preview_backup_restore,
     preview_batch_rename,
     restore_backup,
     profile_csv,
-    PipelineStep,
-    Schedule,
-    WatchEntry,
-    WatchSnapshot,
-    compare_snapshots,
-    next_schedule,
-    run_pipeline,
-    snapshot_folder,
 )
 from python_toolkit.cli.parser import build_parser as _build_parser
 from python_toolkit.cli.localization import translate, translate_output
@@ -319,14 +313,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.text_action == "stats":
                 result = text_statistics(args.text)
                 emit(
-                    f"Characters: {result.character_count}
-"
-                    f"Non-whitespace characters: {result.characters_without_whitespace}
-"
-                    f"Words: {result.word_count}
-"
-                    f"Lines: {result.line_count}
-"
+                    f"Characters: {result.character_count}\n"
+                    f"Non-whitespace characters: {result.characters_without_whitespace}\n"
+                    f"Words: {result.word_count}\n"
+                    f"Lines: {result.line_count}\n"
                     f"Unique words: {result.unique_word_count}"
                 )
                 return 0
@@ -361,10 +351,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.csv_action == "inspect":
                 summary = inspect_csv(args.text, delimiter=args.delimiter)
                 emit(
-                    f"Rows: {summary.row_count}
-"
-                    f"Columns: {summary.column_count}
-"
+                    f"Rows: {summary.row_count}\n"
+                    f"Columns: {summary.column_count}\n"
                     f"Headers: {', '.join(summary.headers)}"
                 )
                 return 0
@@ -377,23 +365,15 @@ def main(argv: Sequence[str] | None = None) -> int:
                 if info.is_directory:
                     report = inspect_directory(args.path, recursive=not args.shallow)
                     emit(
-                        f"Directory: {report.path}
-Files: {report.file_count}
-"
-                        f"Directories: {report.directory_count}
-"
+                        f"Directory: {report.path}\nFiles: {report.file_count}\n"
+                        f"Directories: {report.directory_count}\n"
                         f"Total bytes: {report.total_size_bytes}"
                     )
                 else:
                     emit(
-                        f"Path: {info.path}
-File: {info.is_file}
-"
-                        f"Directory: {info.is_directory}
-Symlink: {info.is_symlink}
-"
-                        f"Size bytes: {info.size_bytes}
-Extension: {info.suffix}"
+                        f"Path: {info.path}\nFile: {info.is_file}\n"
+                        f"Directory: {info.is_directory}\nSymlink: {info.is_symlink}\n"
+                        f"Size bytes: {info.size_bytes}\nExtension: {info.suffix}"
                     )
                 return 0
             if args.file_action == "search":
@@ -412,8 +392,7 @@ Extension: {info.suffix}"
             if args.file_action == "duplicates":
                 groups = find_duplicates(args.path)
                 for group in groups:
-                    emit(f"SHA-256: {group.sha256}
-Size: {group.size_bytes}")
+                    emit(f"SHA-256: {group.sha256}\nSize: {group.size_bytes}")
                     for duplicate_path in group.paths:
                         emit(f"  {duplicate_path}")
                 if not groups:
@@ -539,14 +518,11 @@ Size: {group.size_bytes}")
             lesson = get_lesson(args.lesson_id)
             if args.learn_action == "lesson":
                 emit(f"{lesson.title} ({lesson.level})")
-                emit(f"
-{lesson.summary}
-")
+                emit(f"\n{lesson.summary}\n")
                 for index, section in enumerate(lesson.sections, start=1):
                     emit(f"{index}. {section.heading}")
                     emit(f"   {section.content}")
-                emit("
-Exercises:")
+                emit("\nExercises:")
                 for exercise in lesson.exercises:
                     emit(f"- {exercise.id}: {exercise.prompt}")
                     for choice_key, choice_text in exercise.choices:
@@ -642,7 +618,9 @@ Exercises:")
                 ):
                     raise ValidationError("Pipeline config must be a JSON array of step objects.")
                 try:
-                    steps = tuple(PipelineStep(item["step_type"], item["path"]) for item in config)
+                    steps = tuple(
+                        PipelineStep(item["step_type"], item["path"]) for item in config
+                    )
                 except (KeyError, TypeError) as error:
                     raise ValidationError(
                         "Each pipeline step needs step_type and path strings."
@@ -754,12 +732,10 @@ Exercises:")
             return 0
         else:
             return 0
-        if isinstance(result, str) and result.endswith("
-"):
+        if isinstance(result, str) and result.endswith("\n"):
             emit(result, end="")
         else:
             emit(result)
     except ToolkitError as error:
-        parser.exit(2, f"Error: {error}
-")
+        parser.exit(2, f"Error: {error}\n")
     return 0
