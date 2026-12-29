@@ -7,6 +7,7 @@ import hashlib
 import json
 import math
 import os
+import stat
 import tempfile
 import zipfile
 from dataclasses import dataclass
@@ -234,10 +235,19 @@ def preview_backup_restore(archive_path: str | Path) -> BackupPreview:
             names = archive.namelist()
             if len(names) != len(set(names)) or _MANIFEST_NAME not in names:
                 raise ValidationError("Backup archive has duplicate entries or no manifest.")
-            for name in names:
+            for info in archive.infolist():
+                name = info.filename
                 relative = PurePosixPath(name)
-                if relative.is_absolute() or ".." in relative.parts or "\\" in name:
-                    raise ValidationError("Backup archive contains an unsafe path.")
+                mode = info.external_attr >> 16
+                if (
+                    relative.is_absolute()
+                    or ".." in relative.parts
+                    or "\\" in name
+                    or (relative.parts and relative.parts[0].endswith(":"))
+                    or info.is_dir()
+                    or stat.S_ISLNK(mode)
+                ):
+                    raise ValidationError("Backup archive contains an unsafe path or entry type.")
             manifest = json.loads(archive.read(_MANIFEST_NAME))
             if not isinstance(manifest, dict) or manifest.get("format_version") != 1:
                 raise ValidationError("Unsupported backup manifest version.")
@@ -245,6 +255,8 @@ def preview_backup_restore(archive_path: str | Path) -> BackupPreview:
             if not isinstance(records, list):
                 raise ValidationError("Backup manifest file list is invalid.")
             expected = {item["path"]: item for item in records}
+            if len(expected) != len(records):
+                raise ValidationError("Backup manifest contains duplicate file paths.")
             actual = set(names) - {_MANIFEST_NAME}
             if actual != set(expected):
                 raise ValidationError("Backup contents do not match the manifest.")
