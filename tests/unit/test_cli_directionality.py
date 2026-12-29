@@ -7,7 +7,8 @@ def test_directional_text_preserves_english_output():
 
 
 def test_directional_text_isolates_each_persian_output_line():
-    assert directional_text("عدد 123\npath/a.py", "fa") == "\u2067عدد 123\u2069\n\u2067path/a.py\u2069"
+    expected = "\u2067عدد 123\u2069\\n\u2067path/a.py\u2069"
+    assert directional_text("عدد 123\\npath/a.py", "fa") == expected
 
 
 def test_directional_text_rejects_non_text_values():
