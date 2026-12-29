@@ -29,51 +29,13 @@ def main() -> int:
     style = ttk.Style(root)
     if "clam" in style.theme_names():
         style.theme_use("clam")
-    style.configure("Toolkit.TLabel", padding=2)
     default_background = style.lookup("TFrame", "background")
     default_foreground = style.lookup("TLabel", "foreground")
     high_contrast = tk.BooleanVar(value=False)
 
-    def apply_contrast() -> None:
-        if high_contrast.get():
-            root.configure(background="#000000")
-            style.configure(".", background="#000000", foreground="#ffffff")
-            style.configure("TNotebook", background="#000000")
-            style.configure("TNotebook.Tab", background="#000000", foreground="#ffffff")
-            style.map("TNotebook.Tab", background=[("selected", "#333333")])
-            for widget in (
-                tool_search, tool_list, tool_details,
-                lesson_list, lesson_content, answers_input,
-            ):
-                widget.configure(
-                    background="#000000", foreground="#ffffff",
-                    insertbackground="#ffffff", selectbackground="#444444",
-                    selectforeground="#ffffff",
-                )
-        else:
-            for widget, colors in original_widget_colors.items():
-                widget.configure(**colors)
-            root.configure(background=default_background)
-            style.configure(".", background=default_background, foreground=default_foreground)
-            style.configure("TNotebook", background=default_background)
-            style.configure(
-                "TNotebook.Tab", background=default_background,
-                foreground=default_foreground,
-            )
-            style.map("TNotebook.Tab", background=[("selected", default_background)])
-
-
     language = tk.StringVar(value="en")
     notebook = ttk.Notebook(root)
     notebook.pack(fill="both", expand=True, padx=12, pady=12)
-    root.bind("<Control-Key-1>", lambda _event: notebook.select(dashboard))
-    root.bind("<Control-Key-2>", lambda _event: notebook.select(tools_page))
-    root.bind("<Control-Key-3>", lambda _event: notebook.select(learning_page))
-    def focus_tool_search(_event: object) -> None:
-        notebook.select(tools_page)
-        tool_search.focus_set()
-
-    root.bind("<Control-Key-f>", focus_tool_search)
 
     dashboard = ttk.Frame(notebook, padding=20)
     tools_page = ttk.Frame(notebook, padding=16)
@@ -104,17 +66,6 @@ def main() -> int:
         wraplength=680,
     ).pack(anchor="w", pady=8)
 
-    contrast_button = ttk.Checkbutton(
-        dashboard, text="High contrast", variable=high_contrast,
-        command=apply_contrast,
-    )
-    contrast_button.pack(anchor="w", pady=6)
-    ttk.Label(
-        dashboard,
-        text="Keyboard: Ctrl+1 Dashboard, Ctrl+2 Tools, Ctrl+3 Learning Lab, Ctrl+F Search",
-        wraplength=680,
-    ).pack(anchor="w", pady=6)
-
     language_row = ttk.Frame(dashboard)
     language_row.pack(anchor="w", pady=16)
     language_label = ttk.Label(language_row, text="Language")
@@ -125,6 +76,7 @@ def main() -> int:
     )
     language_picker.pack(side="left")
 
+    ttk.Label(tools_page, text="Search tools").pack(anchor="w")
     tool_search = tk.Entry(tools_page)
     tool_search.pack(fill="x", pady=(0, 10))
     tool_body = ttk.Frame(tools_page)
@@ -138,6 +90,15 @@ def main() -> int:
     tool_details.grid(row=0, column=1, sticky="nsew")
     tool_details.configure(state="disabled")
     tool_catalogue = create_default_registry().list_tools()
+
+    def focus_tool_search(_event: object) -> None:
+        notebook.select(tools_page)
+        tool_search.focus_set()
+
+    root.bind("<Control-Key-1>", lambda _event: notebook.select(dashboard))
+    root.bind("<Control-Key-2>", lambda _event: notebook.select(tools_page))
+    root.bind("<Control-Key-3>", lambda _event: notebook.select(learning_page))
+    root.bind("<Control-Key-f>", focus_tool_search)
     visible_tools = list(tool_catalogue)
 
     def render_tools(_event: object | None = None) -> None:
@@ -165,15 +126,9 @@ def main() -> int:
         tool_details.delete("1.0", tk.END)
         tool_details.insert(
             tk.END,
-            f"{selected.name}
-
-{selected.description}
-
-"
-            f"Command: python -m python_toolkit {selected.key}
-"
-            f"Category: {selected.category}
-Version: {selected.version}",
+            f"{selected.name}\n\n{selected.description}\n\n"
+            f"Command: python -m python_toolkit {selected.key}\n"
+            f"Category: {selected.category}\nVersion: {selected.version}",
         )
         tool_details.configure(state="disabled")
 
@@ -202,6 +157,8 @@ Version: {selected.version}",
     ).grid(row=1, column=0, sticky="w", pady=(10, 4))
     answers_input = tk.Entry(lesson_panel)
     answers_input.grid(row=2, column=0, sticky="ew")
+    assessment_result = ttk.Label(lesson_panel, text="", wraplength=600)
+    assessment_result.grid(row=3, column=0, sticky="w", pady=8)
     contrast_widgets = (
         tool_search, tool_list, tool_details,
         lesson_list, lesson_content, answers_input,
@@ -217,8 +174,48 @@ Version: {selected.version}",
         }
         for widget in contrast_widgets
     }
-    assessment_result = ttk.Label(lesson_panel, text="", wraplength=600)
-    assessment_result.grid(row=3, column=0, sticky="w", pady=8)
+
+    def apply_contrast() -> None:
+        if high_contrast.get():
+            root.configure(background="#000000")
+            style.configure(".", background="#000000", foreground="#ffffff")
+            style.configure("TNotebook", background="#000000")
+            style.configure(
+                "TNotebook.Tab", background="#000000", foreground="#ffffff"
+            )
+            style.map("TNotebook.Tab", background=[("selected", "#333333")])
+            for widget in contrast_widgets:
+                widget.configure(
+                    background="#000000", foreground="#ffffff",
+                    insertbackground="#ffffff", selectbackground="#444444",
+                    selectforeground="#ffffff",
+                )
+        else:
+            for widget, colors in original_widget_colors.items():
+                widget.configure(**colors)
+            root.configure(background=default_background)
+            style.configure(
+                ".", background=default_background, foreground=default_foreground
+            )
+            style.configure("TNotebook", background=default_background)
+            style.configure(
+                "TNotebook.Tab", background=default_background,
+                foreground=default_foreground,
+            )
+            style.map(
+                "TNotebook.Tab", background=[("selected", default_background)]
+            )
+
+    ttk.Checkbutton(
+        dashboard, text="High contrast", variable=high_contrast,
+        command=apply_contrast,
+    ).pack(anchor="w", pady=6)
+    ttk.Label(
+        dashboard,
+        text="Keyboard: Ctrl+1 Dashboard, Ctrl+2 Tools, Ctrl+3 Learning Lab, Ctrl+F Search",
+        wraplength=680,
+    ).pack(anchor="w", pady=6)
+
     selected_lesson_id: str | None = None
     lessons = list_lessons()
     for lesson in lessons:
@@ -240,8 +237,7 @@ Version: {selected.version}",
             parts.extend(f"  {key}) {value}" for key, value in exercise.choices)
         lesson_content.configure(state="normal")
         lesson_content.delete("1.0", tk.END)
-        lesson_content.insert(tk.END, "
-".join(parts))
+        lesson_content.insert(tk.END, "\n".join(parts))
         lesson_content.configure(state="disabled")
         assessment_result.configure(text="")
 
