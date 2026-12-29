@@ -172,11 +172,13 @@ LESSONS: tuple[Lesson, ...] = (
             ),
             _s(
                 "Initialization and self",
-                "__init__ initializes an instance. self refers to the instance receiving a method call.",
+                "__init__ initializes an instance. self refers to the instance "
+                "receiving a method call.",
             ),
             _s(
                 "Composition before inheritance",
-                "Composition builds objects from other objects. Prefer it when a has-a relationship "
+                "Composition builds objects from other objects. Prefer it when a has-a "
+                "relationship "
                 "is clearer than an is-a relationship.",
             ),
         ),
