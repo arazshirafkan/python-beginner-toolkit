@@ -1,6 +1,4 @@
 """Tests for offline installed dependency compatibility checks."""
-import pytest
-
 from python_toolkit.modules.developer.dependency_analysis import (
     check_installed_compatibility, inspect_dependencies,
 )
