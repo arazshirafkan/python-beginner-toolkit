@@ -6,11 +6,12 @@ from python_toolkit.modules.learning.learning import (
     get_lesson, list_lessons, record_attempt,
 )
 
-def test_curriculum_has_nine_ordered_lessons() -> None:
+def test_curriculum_has_seventeen_ordered_lessons() -> None:
     lessons = list_lessons()
-    assert len(lessons) == 9
+    assert len(lessons) == 17
     assert lessons[0].id == "basics"
-    assert lessons[-1].id == "modules"
+    assert lessons[8].id == "modules"
+    assert lessons[-1].id == "packaging"
 
 def test_lesson_lookup_rejects_unknown_id() -> None:
     with pytest.raises(ValidationError, match="Unknown lesson"):
@@ -80,3 +81,43 @@ def test_record_attempt_preserves_completion_after_later_failure() -> None:
     assert progress.lessons[0].completed
     assert progress.lessons[0].best_score_percent == 100.0
     assert progress.lessons[0].attempts == 2
+
+
+
+def test_intermediate_and_advanced_lessons_have_prerequisites() -> None:
+    lessons = {lesson.id: lesson for lesson in list_lessons()}
+    assert lessons["classes"].prerequisites == ("modules",)
+    assert lessons["asyncio"].prerequisites == ("comprehensions", "context-managers")
+    assert lessons["packaging"].prerequisites == ("testing", "typing")
+
+
+def test_advanced_lesson_assessment_is_data_only() -> None:
+    result = assess_answers(
+        "asyncio",
+        {
+            "asyncio-1": "await",
+            "asyncio-2": "b",
+            "asyncio-3": "asyncio",
+        },
+    )
+    assert result.passed
+    assert result.score_percent == 100.0
+
+
+def test_learning_path_unlocks_intermediate_content_only_after_prerequisites() -> None:
+    progress = LearningProgress(
+        (
+            LessonProgress("basics", 1, 100.0, True),
+            LessonProgress("variables", 1, 100.0, True),
+            LessonProgress("strings", 1, 100.0, True),
+            LessonProgress("operators", 1, 100.0, True),
+            LessonProgress("conditions", 1, 100.0, True),
+            LessonProgress("collections", 1, 100.0, True),
+            LessonProgress("loops", 1, 100.0, True),
+            LessonProgress("functions", 1, 100.0, True),
+            LessonProgress("modules", 1, 100.0, True),
+        )
+    )
+    available = {lesson.id for lesson in available_lessons(progress)}
+    assert {"classes", "file-io", "comprehensions"} <= available
+    assert "asyncio" not in available
