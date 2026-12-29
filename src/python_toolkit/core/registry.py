@@ -93,4 +93,25 @@ def create_default_registry() -> ToolRegistry:
             "Powers, percentages, ratios, statistics, and geometry.",
         )
     )
+    registry.register(
+        ToolDefinition(
+            "dev",
+            "Developer Toolkit",
+            "Inspect Python source, project structure, virtual environments, and data formats.",
+            category="developer",
+            capabilities=("read-files",),
+            permissions=("read-files",),
+        )
+    )
+    registry.register(
+        ToolDefinition(
+            "automation",
+            "Automation Toolkit",
+            "Profile CSV data, preview file changes, and create verified backups.",
+            category="automation",
+            capabilities=("read-files", "write-files"),
+            permissions=("read-files", "write-files"),
+            requires_confirmation=True,
+        )
+    )
     return registry
