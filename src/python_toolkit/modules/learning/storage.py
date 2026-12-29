@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from python_toolkit.core.errors import ValidationError
+from python_toolkit.modules.learning.adaptive import ReviewState
 from python_toolkit.modules.learning.learning import (
     LESSONS,
     AssessmentResult,
@@ -189,9 +190,8 @@ class ProgressStore:
             )
         return self.load_progress()
 
-    def load_review_states(self):
+    def load_review_states(self) -> tuple[ReviewState, ...]:
         """Load validated adaptive-review cards from local settings storage."""
-        from python_toolkit.modules.learning.adaptive import ReviewState
 
         settings = self._get_stored_settings()
         states = []
