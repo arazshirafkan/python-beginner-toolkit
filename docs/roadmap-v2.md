@@ -58,15 +58,15 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 
 ## Phase 2 — Learning Lab expansion
 
-**Status: Curriculum expansion in progress.**
+**Status: Curriculum and deterministic adaptive-review primitives implemented; advanced learning engagement and bilingual content remain.**
 
 - [x] Expand the curriculum from 9 to 17 lessons, covering classes, comprehensions, file I/O, testing, typing, context managers, asyncio, and packaging.
 - [x] Add prerequisite-aware progression for the new intermediate and advanced lessons.
 - [x] Add regression coverage for advanced lesson assessment and prerequisite gating.
 - [x] Keep answer assessment deterministic and data-only; no submitted source code is executed.
-- [ ] Add milestone projects, rubrics, and guided project submissions.
-- [ ] Add spaced review and adaptive question selection based on demonstrated mastery.
-- [ ] Add points, badges, streaks, and user-controlled learning analytics.
+- [x] Add prerequisite-gated guided project briefs, deliverables, and bounded scoring rubrics.\n- [ ] Add project submission storage, feedback history, and richer project views.
+- [x] Add deterministic SM-2-style spaced review with bounded intervals, lapse reset, due-card selection, and local SQLite-settings persistence.\n- [ ] Add adaptive question selection from item-level performance and mastery signals.
+- [x] Add local learning analytics for completion, attempts, best scores, mastery, and lessons to revisit.\n- [ ] Add optional points, badges, streaks, and richer user-controlled analytics.
 - [ ] Add constrained AST-based code exercise evaluation with explicit rubrics.
 - [ ] Complete bilingual lesson content and accessible curriculum navigation.
 - Do not use `eval`, `exec`, unrestricted subprocesses, or in-process execution for submitted code. Any future executable evaluator requires a separately reviewed sandbox design, resource limits, filesystem/network isolation, and an explicit opt-in.
@@ -76,7 +76,7 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 
 ## Phase 3 — Developer Toolkit
 
-**Status: Read-only Python/Git/GitHub inspection, bounded regex testing, and preview-first project scaffolding implemented; dependency analysis and additional developer utilities remain.**
+**Status: Read-only Python/Git/GitHub inspection, bounded regex, preview-first scaffolding, and dependency inventory implemented; true dependency resolution and further developer utilities remain.**
 
 - [x] Add AST-based Python source inspection without importing or executing source.
 - [x] Add bounded source-size checks and syntax-error reporting.
@@ -92,13 +92,13 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 - [x] Add a regex tester with strict input bounds, match limits, and a 50 ms timeout using the optional regex extra.
 - [ ] Add virtual environment discovery and creation; never silently delete or overwrite environments.
 - [ ] Add JSON/YAML/XML inspection and validation; YAML parser remains an optional extra.
-- [ ] Add dependency inventory, compatibility checks, and safe update previews; no silent package installation or mutation.
+- [x] Add static dependency inventory for PEP 621/Poetry metadata and requirements files, Python constraints, optional groups, lockfile presence, and duplicate declarations.\n- [x] Expose dependency inventory through the CLI.\n- [ ] Add resolver-backed compatibility checks and safe update previews; no silent package installation or mutation.
 
 **Exit gate:** tools operate on explicit paths/repositories, default to read-only, and have tests for malformed inputs, symlinks, permissions, and platform differences.
 
 ## Phase 4 — Automation Toolkit
 
-**Status: CSV profiling, preview/apply batch rename, checksummed backup verification, and confirmed no-overwrite restore implemented; scheduling and folder workflows remain.**
+**Status: CSV profiling, safe rename/backup/restore, bounded interval scheduling, folder snapshots/change detection, and fixed read-only pipelines implemented; OS scheduler integration and persistent watcher orchestration remain.**
 
 - [x] Add streaming CSV profiling with file-size and row-count limits.
 - [x] Add non-recursive batch-rename previews; preview never mutates files.
@@ -109,9 +109,9 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 - [x] Add restore-archive validation and path-traversal/tamper detection without extraction.
 - [x] Expose CSV profile, rename preview, backup, and backup verification CLI commands.
 - [x] Add explicit batch-rename apply with collision-safe rollback.
-- [ ] Add folder rules and bounded watch operations; no always-running background daemon by default.
-- [ ] Add local scheduling adapters with OS-specific documentation and clear ownership of scheduled tasks.
-- [ ] Add streaming data transformation pipelines and reusable report templates.
+- [x] Add bounded symlink-free folder snapshots and created/modified/deleted change detection; truncated snapshots are rejected.\n- [ ] Add persistent folder rules, event delivery, and restart/recovery orchestration; no always-running background daemon by default.
+- [x] Add a bounded interval schedule calculation primitive that advances without drift.\n- [ ] Add local scheduling adapters with OS-specific documentation and clear ownership of scheduled tasks.
+- [x] Add fixed read-only pipeline steps for file hashing, CSV profiling, and Python AST inspection; arbitrary shell/code execution is rejected.\n- [ ] Add streaming transformation steps and reusable report templates.
 - [x] Add verified restore execution with preflight collision checks, explicit confirmation, streaming checksum verification, no-overwrite publication, and rollback.
 - [ ] Add safe cancellation, logs, and recovery behavior for interrupted operations.
 
@@ -119,7 +119,7 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 
 ## Phase 5 — Extensible architecture and public API
 
-**Status: Initial public contracts and metadata-only extension registry implemented.**
+**Status: Versioned contracts, minor-version compatibility negotiation, metadata-only registry, and Ed25519 trust verification implemented; deprecation tooling and full threat-model approval remain.**
 
 - [x] Define explicit Learning Lab package exports and compatibility tests.
 - [x] Define CLI presentation/localization package exports.
@@ -129,14 +129,14 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 - [x] Ensure extension registration never imports or executes third-party code.
 - [x] Add public AST inspection, automation, and AI request/response contracts with compatibility documentation.
 - [x] Add versioned input/output parameter schemas, permission declarations, and standardized success/error result contracts.
-- [ ] Add extension provenance, signature/trust policy, compatibility negotiation, and deprecation tooling.
+- [x] Add Ed25519 detached-signature verification, local trusted-key allowlist, key revocation, tamper detection, and explicit trust decisions.\n- [x] Add minimum MAJOR.MINOR API compatibility negotiation for tool contracts.\n- [ ] Add deprecation tooling, key lifecycle UX, and full plugin threat-model approval.
 - [ ] Add API compatibility checks across supported Python versions.
 
 **Exit gate:** API compatibility tests, plugin threat model, permission model, and migration policy are approved.
 
 ## Phase 6 — GUI
 
-**Status: Initial optional desktop GUI implemented; accessibility and platform validation pending.**
+**Status: Initial optional desktop GUI with keyboard shortcuts and a high-contrast toggle implemented; screen-reader semantics and platform validation pending.**
 
 - [x] Add a Tkinter GUI adapter that imports GUI dependencies only when launched.
 - [x] Add a dashboard with tool/lesson counts and local-data explanation.
@@ -146,7 +146,7 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 - [x] Add `python-toolkit-gui` and `python -m python_toolkit.gui` launchers.
 - [ ] Add settings, file workflows, full progress analytics, and project views.
 - [ ] Validate Windows/macOS/Linux GUI packaging and Tk availability.
-- [ ] Complete keyboard navigation, screen-reader semantics, scalable text, and high-contrast support.
+- [x] Add keyboard shortcuts for primary pages and search, plus a high-contrast mode toggle.\n- [ ] Complete keyboard traversal audit, screen-reader semantics, scalable text, and verified contrast ratios.
 - [ ] Complete Persian RTL behavior and mixed-direction code/text handling.
 - [ ] Add automated UI smoke tests and manual accessibility checks.
 - Keep GUI optional so CLI-only installations remain lightweight.
@@ -156,16 +156,16 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 
 ## Phase 7 — Optional AI capabilities
 
-**Status: Consent-first provider contract implemented; no live provider adapter is enabled yet.**
+**Status: Consent-first provider contract and optional Gemini HTTPS adapter implemented; live credentialed integration and external privacy acceptance remain unverified.**
 
 - [x] Define provider-neutral request, response, and adapter contracts.
 - [x] Restrict supported tasks to code explanation, error explanation, debugging guidance, and exercise suggestions.
 - [x] Require explicit per-request consent before a provider can receive context.
 - [x] Require caller-supplied credentials for each request; the service does not persist credentials.
 - [x] Bound prompt, context, and response sizes and verify provider identity.
-- [ ] Implement opt-in adapters for selected providers with secure transport and redacted diagnostics.
-- [ ] Show the exact context to be sent and provide UI confirmation before transmission.
-- [ ] Add provider failure/rate-limit handling and contract tests using provider sandboxes.
+- [x] Implement optional Gemini generateContent adapter using HTTPS, caller-supplied key header, bounded payload/response, timeout, and sanitized diagnostics.\n- [ ] Run a live Gemini smoke test with an owner-supplied credential and validate provider account settings.
+- [x] Expose an exact prompt/context preview API and require explicit consent before network transfer.\n- [ ] Integrate preview and confirmation into GUI before transmission.
+- [x] Add mocked-network adapter tests for success, consent denial, and sanitized network failure.\n- [ ] Add provider rate-limit/backoff handling and sandbox/live contract tests.
 - [ ] Keep AI suggestions advisory; never execute generated code automatically.
 - No provider is mandatory; local/offline workflows remain fully usable.
 
