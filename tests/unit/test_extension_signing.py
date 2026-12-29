@@ -3,16 +3,16 @@ import base64
 
 import pytest
 
-crypto = pytest.importorskip("cryptography")
-from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-
 from python_toolkit.core.errors import ValidationError
 from python_toolkit.core.extensions import ExtensionManifest
 from python_toolkit.core.extension_signing import ExtensionTrustPolicy, SignedExtension
 
 
 def make_signed():
+    pytest.importorskip("cryptography")
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
     private = Ed25519PrivateKey.generate()
     public = private.public_key().public_bytes(
         encoding=serialization.Encoding.Raw,
