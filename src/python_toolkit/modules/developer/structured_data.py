@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from importlib import import_module
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from dataclasses import dataclass
@@ -25,7 +26,7 @@ def validate_yaml(text: str) -> object:
     if len(text.encode("utf-8")) > MAX_DOCUMENT_BYTES:
         raise ValidationError("YAML document exceeds the 1 MB inspection limit.")
     try:
-        import yaml
+        yaml = import_module("yaml")
     except ImportError as error:
         raise ValidationError(
             "YAML support requires the optional 'yaml' extra: "
