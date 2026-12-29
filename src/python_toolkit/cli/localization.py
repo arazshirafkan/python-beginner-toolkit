@@ -59,3 +59,54 @@ def translate(
         return template.format_map(dict(values or {}))
     except (KeyError, ValueError) as error:
         raise ValueError(f"Invalid translation values for message '{key}'.") from error
+
+
+_OUTPUT_EXACT: dict[str, dict[str, str]] = {
+    "fa": {
+        "Valid JSON": "JSON معتبر است",
+        "No matching tools found.": "ابزاری با این مشخصات پیدا نشد.",
+        "No saved learning progress yet.": "هنوز پیشرفت یادگیری ثبت نشده است.",
+        "All available lessons are completed.": "همه درس‌های در دسترس تکمیل شده‌اند.",
+        "Lesson completed.": "درس تکمیل شد.",
+        "Review the lesson and try again.": "درس را مرور کنید و دوباره تلاش کنید.",
+    }
+}
+
+_OUTPUT_PREFIX: dict[str, dict[str, str]] = {
+    "fa": {
+        "Score: ": "امتیاز: ",
+        "Correct: ": "پاسخ درست: ",
+        "Next lesson: ": "درس بعدی: ",
+        "Read it with: ": "برای مطالعه: ",
+        "Saved progress: ": "پیشرفت ذخیره‌شده: ",
+        "Backup created: ": "نسخه پشتیبان ایجاد شد: ",
+        "Error: ": "خطا: ",
+        "Rows: ": "ردیف‌ها: ",
+        "Columns: ": "ستون‌ها: ",
+        "Words: ": "واژه‌ها: ",
+        "Characters: ": "نویسه‌ها: ",
+        "Lines: ": "خطوط: ",
+        "Unique words: ": "واژه‌های یکتا: ",
+    }
+}
+
+
+def translate_output(text: str, language: str = "en") -> str:
+    """Translate common direct-command status labels, preserving dynamic values."""
+    if not isinstance(text, str):
+        raise TypeError("CLI output must be text.")
+    if language not in _OUTPUT_EXACT:
+        return text
+    exact = _OUTPUT_EXACT[language]
+    prefixes = _OUTPUT_PREFIX.get(language, {})
+    translated_lines: list[str] = []
+    for line in text.splitlines():
+        translated = exact.get(line)
+        if translated is None:
+            translated = line
+            for source, target in prefixes.items():
+                if line.startswith(source):
+                    translated = target + line[len(source):]
+                    break
+        translated_lines.append(translated)
+    return "\n".join(translated_lines)
