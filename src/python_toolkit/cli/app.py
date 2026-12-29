@@ -55,6 +55,7 @@ from python_toolkit.modules.learning.projects import (
     list_submissions, review_submission, submit_project,
 )
 from python_toolkit.modules.developer import (
+    audit_lockfile,
     check_installed_compatibility,
     inspect_dependencies,
     analyze_project,
@@ -741,6 +742,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                 inventory = inspect_dependencies(args.path)
                 compatibility = check_installed_compatibility(inventory)
                 emit(json.dumps(asdict(compatibility), ensure_ascii=False, indent=2))
+                return 0
+            if args.developer_action == "lock-audit":
+                lock_report = audit_lockfile(args.path, lockfile=args.lockfile)
+                emit(json.dumps(asdict(lock_report), ensure_ascii=False, indent=2))
                 return 0
             if args.developer_action == "github":
                 github_report = asdict(inspect_github_repository(args.path))
