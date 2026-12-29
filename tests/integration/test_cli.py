@@ -183,3 +183,28 @@ def test_interactive_learning_menu_item_is_handled(
     output = capsys.readouterr().out
     assert "learn list" in output
     assert "Goodbye!" in output
+
+
+def test_interactive_menu_searches_tools(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    answers = iter(["s", "MEMORY", "8"])
+    monkeypatch.setattr("builtins.input", lambda _prompt: next(answers))
+
+    assert main([]) == 0
+    output = capsys.readouterr().out
+    assert "system: System diagnostics" in output
+    assert "calc: Calculator" not in output
+    assert "Goodbye!" in output
+
+
+def test_interactive_menu_help(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    answers = iter(["h", "8"])
+    monkeypatch.setattr("builtins.input", lambda _prompt: next(answers))
+
+    assert main([]) == 0
+    output = capsys.readouterr().out
+    assert "type 's' to search" in output
+    assert "Goodbye!" in output
