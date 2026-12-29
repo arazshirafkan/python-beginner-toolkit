@@ -59,7 +59,7 @@ def inspect_xml(text: str) -> XMLSummary:
     try:
         root = fromstring(text)
     except (parse_error, defused_error) as error:
-        raise ValidationError(f"Invalid or unsafe XML: {error}") from error
+        raise ValidationError(f"Invalid XML or unsafe XML: {error}") from error
     elements = list(root.iter())
     if len(elements) > MAX_XML_ELEMENTS:
         raise ValidationError("XML document exceeds the element-count limit.")
