@@ -62,4 +62,4 @@ def test_learning_recommendations_use_persisted_exercise_history(tmp_path, capsy
         "learn", "--database", database, "recommend", "basics", "--limit", "1"
     ]) == 0
     output = capsys.readouterr().out
-    assert '"id": "basics-1"' in output or '"id": "basics-2"' in output
+    assert '"id": "basics-1"' in output
