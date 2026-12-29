@@ -41,24 +41,30 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 - [x] Add an interactive Learning Lab menu handler so every currently registered menu item has a dispatch action.
 - [ ] Run the new interactive CLI regression tests and full CI matrix on the updated PR head.
 - [ ] Modularize CLI command groups without changing command semantics.
-- Fix the interactive registry/action mismatch and enforce dispatch completeness in tests.
-- Add fast, case-insensitive tool/command discovery and contextual help.
-- Add consistent terminal presentation: tables, progress, errors, color and no-color modes.
-- Respect TTY detection, `NO_COLOR`, redirected output, and accessibility/readability.
-- Add localization infrastructure with English and Persian catalogs, Unicode-safe output, RTL-aware presentation where terminal support permits, and clear fallback behavior.
-- Add interactive onboarding and command examples.
-- Keep rich terminal libraries optional; plain CLI must work without them.
+- [x] Fix the interactive Learning Lab menu dispatch defect and add a regression test.
+- [x] Add interactive tool search and help shortcuts.
+- [x] Add dependency-free English/Persian message catalogues with fallback behavior.
+- [x] Add dependency-free terminal color helpers honoring TTY, `NO_COLOR`, `FORCE_COLOR`, and `TERM=dumb`.
+- [ ] Wire localized messages and color helpers through all CLI output paths.
+- [ ] Add consistent tables, progress output, accessibility/readability checks, and interactive onboarding.
+- [ ] Complete Persian terminal RTL behavior and bilingual smoke tests.
+- [x] Keep rich terminal libraries optional; the new helpers use only the standard library.
 
 **Exit gate:** legacy commands and scripts pass regression tests; interactive menu cannot advertise an unhandled action; Persian/English smoke tests pass.
 
 ## Phase 2 — Learning Lab expansion
 
-- Expand curriculum from beginner through advanced Python.
-- Add prerequisite-aware learning paths, milestones, projects, and review intervals.
-- Add richer exercise types and adaptive question selection based on demonstrated mastery.
-- Add progress, streaks, points, badges, and local learning analytics with user-controlled persistence.
-- Add project rubrics and deterministic assessment.
-- Introduce code exercises in safe stages: static AST checks and constrained structural checks first.
+**Status: Curriculum expansion in progress.**
+
+- [x] Expand the curriculum from 9 to 17 lessons, covering classes, comprehensions, file I/O, testing, typing, context managers, asyncio, and packaging.
+- [x] Add prerequisite-aware progression for the new intermediate and advanced lessons.
+- [x] Add regression coverage for advanced lesson assessment and prerequisite gating.
+- [x] Keep answer assessment deterministic and data-only; no submitted source code is executed.
+- [ ] Add milestone projects, rubrics, and guided project submissions.
+- [ ] Add spaced review and adaptive question selection based on demonstrated mastery.
+- [ ] Add points, badges, streaks, and user-controlled learning analytics.
+- [ ] Add constrained AST-based code exercise evaluation with explicit rubrics.
+- [ ] Complete bilingual lesson content and accessible curriculum navigation.
 - Do not use `eval`, `exec`, unrestricted subprocesses, or in-process execution for submitted code. Any future executable evaluator requires a separately reviewed sandbox design, resource limits, filesystem/network isolation, and an explicit opt-in.
 - Keep all lesson content and assessment usable offline.
 
@@ -66,48 +72,73 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 
 ## Phase 3 — Developer Toolkit
 
-- Read-only Git repository status, history, diff summaries, and branch inspection.
-- GitHub integration through official CLI/API with explicit user authorization and least-privilege scopes.
-- Python source inspection: syntax errors, AST-based checks, complexity/readability hints, and project conventions.
-- Project structure analysis and project scaffolding with preview.
-- Regex tester with timeout/size bounds where a safe timeout mechanism is available; warn about catastrophic backtracking.
-- Virtual environment discovery and creation; never silently delete or overwrite environments.
-- JSON/YAML/XML inspection and validation; YAML parser remains an optional extra.
-- Dependency inventory, compatibility checks, and safe update previews; no silent package installation or mutation.
+**Status: Read-only Python inspection foundation implemented; remaining tools pending.**
+
+- [x] Add AST-based Python source inspection without importing or executing source.
+- [x] Add bounded source-size checks and syntax-error reporting.
+- [x] Add read-only project structure analysis with symlink and generated-directory exclusions.
+- [x] Expose `dev inspect` and `dev tree` CLI commands.
+- [ ] Add read-only Git repository status, history, diff summaries, and branch inspection.
+- [ ] Add GitHub integration through official CLI/API with explicit user authorization and least-privilege scopes.
+- [ ] Add complexity/readability hints and project convention checks.
+- [ ] Add project scaffolding with preview.
+- [ ] Add a safe regex tester with bounded execution and catastrophic-backtracking warnings.
+- [ ] Add virtual environment discovery and creation; never silently delete or overwrite environments.
+- [ ] Add JSON/YAML/XML inspection and validation; YAML parser remains an optional extra.
+- [ ] Add dependency inventory, compatibility checks, and safe update previews; no silent package installation or mutation.
 
 **Exit gate:** tools operate on explicit paths/repositories, default to read-only, and have tests for malformed inputs, symlinks, permissions, and platform differences.
 
 ## Phase 4 — Automation Toolkit
 
-- Batch file processing with dry-run previews and explicit apply.
-- Folder rules and bounded watch operations; no always-running background daemon by default.
-- Local scheduling adapters with OS-specific documentation and clear ownership of scheduled tasks.
-- Data transformation pipelines with streaming and size limits.
-- Reusable report templates and scheduled local reports.
-- Backup/restore with manifests, checksums, atomic writes, and restore previews.
-- Safe cancellation, logs, and recovery behavior for interrupted operations.
+**Status: Initial safe automation utilities implemented; apply/scheduling workflows pending.**
+
+- [x] Add streaming CSV profiling with file-size and row-count limits.
+- [x] Add non-recursive batch-rename previews; preview never mutates files.
+- [x] Add ZIP backup creation requiring explicit confirmation.
+- [x] Add backup manifests with SHA-256 checksums and bounded file/size limits.
+- [x] Add restore-archive validation and path-traversal/tamper detection without extraction.
+- [x] Expose CSV profile, rename preview, backup, and backup verification CLI commands.
+- [ ] Add explicit batch-rename apply with collision-safe rollback.
+- [ ] Add folder rules and bounded watch operations; no always-running background daemon by default.
+- [ ] Add local scheduling adapters with OS-specific documentation and clear ownership of scheduled tasks.
+- [ ] Add streaming data transformation pipelines and reusable report templates.
+- [ ] Add safe restore execution with preview, confirmation, and rollback.
+- [ ] Add safe cancellation, logs, and recovery behavior for interrupted operations.
 
 **Exit gate:** idempotency, cancellation, rollback/recovery, path safety, and cross-platform behavior are tested. Destructive operations always require explicit approval.
 
 ## Phase 5 — Extensible architecture and public API
 
-- Publish a stable application/domain API with typed contracts and semantic-versioning policy.
-- Define tool metadata, input/output schemas, capability declarations, permissions, and error contracts.
-- Add explicit built-in tool registration and controlled third-party registration.
-- Begin with declarative metadata and allowlisted entry points; do not import or execute arbitrary plugin code merely because it is installed.
-- Require explicit enablement, version constraints, provenance, and permission review for extensions.
-- Version capability contracts and provide deprecation windows.
-- Document API stability tiers: stable public API, provisional API, and internal implementation.
+**Status: Initial public contracts and metadata-only extension registry implemented.**
+
+- [x] Define explicit Learning Lab package exports and compatibility tests.
+- [x] Define CLI presentation/localization package exports.
+- [x] Document stable, provisional, and internal API tiers and migration rules.
+- [x] Add version/category/capability/permission/confirmation metadata to tool definitions.
+- [x] Add metadata-only extension manifests with API-version validation and explicit enablement/permission grants.
+- [x] Ensure extension registration never imports or executes third-party code.
+- [ ] Add versioned input/output schemas and standardized tool result/error contracts.
+- [ ] Add extension provenance, signature/trust policy, compatibility negotiation, and deprecation tooling.
+- [ ] Add API compatibility checks across supported Python versions.
 
 **Exit gate:** API compatibility tests, plugin threat model, permission model, and migration policy are approved.
 
 ## Phase 6 — GUI
 
-- Build a desktop GUI over the same application/domain use cases as the CLI.
-- Start with a cross-platform, low-dependency prototype; select the final GUI toolkit only after Windows/macOS/Linux packaging and accessibility prototypes.
-- Dashboard, tool catalogue, search, settings, file workflows, Learning Lab, and progress views.
-- Responsive layouts for common desktop sizes; keyboard navigation, screen-reader semantics, scalable text, and high-contrast support.
-- Localization and Persian RTL support across navigation, forms, tables, and mixed-direction code/text.
+**Status: Initial optional desktop GUI implemented; accessibility and platform validation pending.**
+
+- [x] Add a Tkinter GUI adapter that imports GUI dependencies only when launched.
+- [x] Add a dashboard with tool/lesson counts and local-data explanation.
+- [x] Add searchable tool catalogue backed by the shared tool registry.
+- [x] Add Learning Lab lesson browsing and safe answer assessment backed by the shared domain modules and SQLite store.
+- [x] Add English/Persian UI labels and basic right-aligned layout for Persian.
+- [x] Add `python-toolkit-gui` and `python -m python_toolkit.gui` launchers.
+- [ ] Add settings, file workflows, full progress analytics, and project views.
+- [ ] Validate Windows/macOS/Linux GUI packaging and Tk availability.
+- [ ] Complete keyboard navigation, screen-reader semantics, scalable text, and high-contrast support.
+- [ ] Complete Persian RTL behavior and mixed-direction code/text handling.
+- [ ] Add automated UI smoke tests and manual accessibility checks.
 - Keep GUI optional so CLI-only installations remain lightweight.
 - GUI must not duplicate business logic or bypass CLI/core validation and safety rules.
 
