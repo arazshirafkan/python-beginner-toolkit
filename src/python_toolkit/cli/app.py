@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import sys
 from dataclasses import asdict
 from pprint import pprint
 from pathlib import Path
@@ -55,6 +56,8 @@ from python_toolkit.modules.automation import (
     preview_batch_rename,
     profile_csv,
 )
+from python_toolkit.cli.localization import translate
+from python_toolkit.cli.presentation import color_enabled, style_text
 from python_toolkit.modules.file_tools.files import (
     execute_file_operation,
     find_duplicates,
@@ -89,6 +92,14 @@ def _build_parser() -> argparse.ArgumentParser:
         description=DEFAULT_CONFIG.description,
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {DEFAULT_CONFIG.version}")
+    parser.add_argument(
+        "--language", choices=("en", "fa"), default="en",
+        help="Choose interface language for the interactive menu.",
+    )
+    parser.add_argument(
+        "--color", choices=("auto", "always", "never"), default="auto",
+        help="Control ANSI color in the interactive menu.",
+    )
     subparsers = parser.add_subparsers(dest="command")
 
     calc = subparsers.add_parser("calc", help="Calculate an arithmetic operation.")
@@ -370,7 +381,16 @@ def _interactive_learn() -> None:
     print("Run 'python -m python_toolkit learn --help' for the complete learning command guide.")
 
 
-def _run_interactive() -> int:
+def _run_interactive(language: str = "en", color_mode: str = "auto") -> int:
+    use_color = (
+        color_mode == "always"
+        if color_mode != "auto"
+        else color_enabled(sys.stdout)
+    )
+
+    def present(value: str, style: str = "bold") -> str:
+        return style_text(value, style, enabled=use_color)
+
     actions: dict[str, Callable[[], None]] = {
         "calc": _interactive_calculator,
         "temperature": _interactive_temperature,
@@ -389,7 +409,7 @@ def _run_interactive() -> int:
         print(f"{exit_option}. Exit")
         print("Type 's' to search tools or 'h' for help.")
         try:
-            choice = input(f"Choose an option (1-{exit_option}): ").strip()
+            choice = input(f"{translate('choose_tool', language)} (1-{exit_option}): ").strip()
         except (EOFError, KeyboardInterrupt):
             print("\nGoodbye!")
             return 0
@@ -401,7 +421,7 @@ def _run_interactive() -> int:
             print("For all commands and options, run 'python -m python_toolkit --help'.")
             continue
         if choice.casefold() == "s":
-            query = input("Search tools: ").strip().casefold()
+            query = input(f"{translate('search_tools', language)}: ").strip().casefold()
             matches = tuple(
                 tool
                 for tool in tools
@@ -413,7 +433,7 @@ def _run_interactive() -> int:
                 for tool in matches:
                     print(f"{tool.key}: {tool.name} - {tool.description}")
             else:
-                print("No matching tools found.")
+                print(translate("no_matches", language))
             continue
         try:
             selected_index = int(choice) - 1
@@ -436,7 +456,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
     if args.command is None:
-        return _run_interactive()
+        return _run_interactive(args.language, args.color)
     result: object
     try:
         if args.command == "calc":
