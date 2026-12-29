@@ -138,8 +138,8 @@ def resolve_dependencies(
         try:
             completed = subprocess.run(
                 command, cwd=root, env=allowed_environment,
-                capture_output=True, text=True, timeout=timeout_seconds,
-                check=False,
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                timeout=timeout_seconds, check=False,
             )
         except subprocess.TimeoutExpired as error:
             raise ValidationError("Dependency resolution timed out; no packages were installed.") from error
