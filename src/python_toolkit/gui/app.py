@@ -45,7 +45,10 @@ def main() -> int:
             root.configure(background=default_background)
             style.configure(".", background=default_background, foreground=default_foreground)
             style.configure("TNotebook", background=default_background)
-            style.configure("TNotebook.Tab", background=default_background, foreground=default_foreground)
+            style.configure(
+                "TNotebook.Tab", background=default_background,
+                foreground=default_foreground,
+            )
             style.map("TNotebook.Tab", background=[("selected", default_background)])
 
 
@@ -55,7 +58,11 @@ def main() -> int:
     root.bind("<Control-Key-1>", lambda _event: notebook.select(dashboard))
     root.bind("<Control-Key-2>", lambda _event: notebook.select(tools_page))
     root.bind("<Control-Key-3>", lambda _event: notebook.select(learning_page))
-    root.bind("<Control-Key-f>", lambda _event: (notebook.select(tools_page), tool_search.focus_set()))
+    def focus_tool_search(_event: object) -> None:
+        notebook.select(tools_page)
+        tool_search.focus_set()
+
+    root.bind("<Control-Key-f>", focus_tool_search)
 
     dashboard = ttk.Frame(notebook, padding=20)
     tools_page = ttk.Frame(notebook, padding=16)
