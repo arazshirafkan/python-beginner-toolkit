@@ -8,6 +8,8 @@ from dataclasses import dataclass
 from python_toolkit.core.errors import ValidationError
 
 TOOL_API_VERSION = "1.0"
+
+
 def is_api_version_compatible(required: str, current: str = TOOL_API_VERSION) -> bool:
     """Return whether the current API satisfies a minimum MAJOR.MINOR requirement."""
     pattern = re.compile(r"^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$")
