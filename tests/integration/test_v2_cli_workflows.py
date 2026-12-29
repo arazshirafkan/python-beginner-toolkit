@@ -47,3 +47,19 @@ def test_direct_command_status_is_translated_in_persian(capsys):
     output = capsys.readouterr().out
     assert "JSON معتبر است" in output
     assert "\u2067" in output
+
+
+
+def test_learning_recommendations_use_persisted_exercise_history(tmp_path, capsys):
+    database = str(tmp_path / "progress.sqlite3")
+    answers = json.dumps({"basics-1": "b", "basics-2": "#"})
+    assert main([
+        "learn", "--database", database, "quiz", "basics", "--answers", answers
+    ]) == 0
+    capsys.readouterr()
+
+    assert main([
+        "learn", "--database", database, "recommend", "basics", "--limit", "1"
+    ]) == 0
+    output = capsys.readouterr().out
+    assert '"id": "basics-1"' in output or '"id": "basics-2"' in output
