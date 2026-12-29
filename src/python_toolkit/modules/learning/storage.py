@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime
 import math
 import os
 import sqlite3
@@ -233,6 +234,15 @@ class ProgressStore:
 
         if not isinstance(state, ReviewState):
             raise ValidationError("Review state must be a ReviewState value.")
+        if state.due_at is not None:
+            if not isinstance(state.due_at, str):
+                raise ValidationError("Review due date must be an ISO-8601 timestamp.")
+            try:
+                due_at = datetime.fromisoformat(state.due_at)
+            except ValueError as error:
+                raise ValidationError("Review due date must be an ISO-8601 timestamp.") from error
+            if due_at.tzinfo is None:
+                raise ValidationError("Review due date must include a timezone.")
         # schedule_review performs domain and timestamp-independent range validation.
         schedule_review(
             ReviewState(state.lesson_id, state.repetitions, state.interval_days,
