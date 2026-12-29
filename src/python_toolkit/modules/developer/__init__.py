@@ -1,5 +1,10 @@
 """Developer tools for read-only Python source and project inspection."""
 
+from python_toolkit.modules.developer.dependency_lock import (
+    LockfileAudit,
+    LockedPackage,
+    audit_lockfile,
+)
 from python_toolkit.modules.developer.dependency_analysis import (
     DependencyItem,
     CompatibilityReport,
@@ -43,6 +48,9 @@ from python_toolkit.modules.developer.virtualenvs import (
 )
 
 __all__ = [
+    "LockfileAudit",
+    "LockedPackage",
+    "audit_lockfile",
     "CompatibilityReport",
     "DependencyCompatibility",
     "check_installed_compatibility",
