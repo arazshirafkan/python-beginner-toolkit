@@ -1,0 +1,262 @@
+"""Local-first automation helpers with bounded, preview-first operations."""
+
+from __future__ import annotations
+
+import csv
+import hashlib
+import json
+import os
+import tempfile
+import zipfile
+from dataclasses import dataclass
+from pathlib import Path, PurePosixPath
+from typing import Any
+
+from python_toolkit.core.errors import ValidationError
+
+MAX_CSV_BYTES = 50_000_000
+MAX_CSV_ROWS = 100_000
+MAX_BACKUP_FILES = 10_000
+MAX_BACKUP_BYTES = 500_000_000
+_MANIFEST_NAME = "python-toolkit-backup-manifest.json"
+
+
+@dataclass(frozen=True, slots=True)
+class NumericColumnSummary:
+    name: str
+    count: int
+    minimum: float
+    maximum: float
+    mean: float
+
+
+@dataclass(frozen=True, slots=True)
+class CSVProfile:
+    path: str
+    row_count: int
+    columns: tuple[str, ...]
+    numeric_columns: tuple[NumericColumnSummary, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class RenamePreview:
+    source: str
+    destination: str
+
+
+@dataclass(frozen=True, slots=True)
+class BackupPreview:
+    archive: str
+    file_count: int
+    total_bytes: int
+    paths: tuple[str, ...]
+
+
+def profile_csv(path: str | Path, *, max_rows: int = MAX_CSV_ROWS) -> CSVProfile:
+    """Stream a CSV file and summarize numeric columns without loading it all."""
+    if type(max_rows) is not int or not 1 <= max_rows <= MAX_CSV_ROWS:
+        raise ValidationError(f"max_rows must be between 1 and {MAX_CSV_ROWS}.")
+    target = Path(path).expanduser()
+    if target.is_symlink() or not target.is_file():
+        raise ValidationError("CSV path must be an existing non-symlink file.")
+    if target.stat().st_size > MAX_CSV_BYTES:
+        raise ValidationError("CSV file exceeds the 50 MB profiling limit.")
+    try:
+        with target.open("r", encoding="utf-8-sig", newline="") as handle:
+            reader = csv.DictReader(handle)
+            if not reader.fieldnames:
+                raise ValidationError("CSV file must contain a header row.")
+            columns = tuple(reader.fieldnames)
+            if len(set(columns)) != len(columns) or any(not item for item in columns):
+                raise ValidationError("CSV headers must be non-empty and unique.")
+            numeric: dict[str, list[float]] = {name: [] for name in columns}
+            row_count = 0
+            for row in reader:
+                row_count += 1
+                if row_count > max_rows:
+                    raise ValidationError(f"CSV exceeds the {max_rows}-row profiling limit.")
+                if None in row:
+                    raise ValidationError("CSV rows contain more values than the header.")
+                for name in columns:
+                    value = (row.get(name) or "").strip()
+                    if not value:
+                        continue
+                    try:
+                        number = float(value)
+                    except ValueError:
+                        numeric.pop(name, None)
+                        continue
+                    if not __import__("math").isfinite(number):
+                        numeric.pop(name, None)
+                        continue
+                    if name in numeric:
+                        numeric[name].append(number)
+    except (OSError, UnicodeError, csv.Error) as error:
+        raise ValidationError(f"Unable to profile CSV file: {error}") from error
+
+    summaries = tuple(
+        NumericColumnSummary(
+            name=name,
+            count=len(values),
+            minimum=min(values),
+            maximum=max(values),
+            mean=sum(values) / len(values),
+        )
+        for name, values in numeric.items()
+        if values
+    )
+    return CSVProfile(str(target), row_count, columns, summaries)
+
+
+def preview_batch_rename(
+    directory: str | Path,
+    *,
+    prefix: str = "",
+    suffix: str = "",
+    extension: str | None = None,
+) -> tuple[RenamePreview, ...]:
+    """Preview a non-recursive batch rename; never changes the filesystem."""
+    root = Path(directory).expanduser()
+    if root.is_symlink() or not root.is_dir():
+        raise ValidationError("Rename root must be an existing non-symlink directory.")
+    if any(separator in prefix + suffix for separator in ("/", "\\", "\x00")):
+        raise ValidationError("Prefix and suffix must not contain path separators.")
+    normalized_extension = None
+    if extension is not None:
+        normalized_extension = extension.casefold()
+        if not normalized_extension.startswith("."):
+            normalized_extension = "." + normalized_extension
+    previews: list[RenamePreview] = []
+    destinations: set[Path] = set()
+    for source in sorted(root.iterdir(), key=lambda item: item.name.casefold()):
+        if source.is_symlink() or not source.is_file():
+            continue
+        if normalized_extension and source.suffix.casefold() != normalized_extension:
+            continue
+        destination = source.with_name(f"{prefix}{source.stem}{suffix}{source.suffix}")
+        if destination == source:
+            continue
+        if destination.exists() or destination in destinations:
+            raise ValidationError(f"Batch rename destination already exists: {destination.name}")
+        destinations.add(destination)
+        previews.append(RenamePreview(str(source), str(destination)))
+    return tuple(previews)
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def create_backup(
+    source_directory: str | Path,
+    destination: str | Path,
+    *,
+    confirm: bool = False,
+) -> Path:
+    """Create a checksummed ZIP backup; explicit confirmation is mandatory."""
+    if not confirm:
+        raise ValidationError("Backup creation requires explicit confirmation.")
+    source = Path(source_directory).expanduser()
+    target = Path(destination).expanduser()
+    if source.is_symlink() or not source.is_dir():
+        raise ValidationError("Backup source must be an existing non-symlink directory.")
+    if target.exists() or target.is_symlink():
+        raise ValidationError("Backup destination already exists.")
+    if not target.parent.is_dir() or target.parent.is_symlink():
+        raise ValidationError("Backup destination parent must be an existing directory.")
+
+    files: list[tuple[Path, str, int, str]] = []
+    total_bytes = 0
+    for current, dirnames, filenames in os.walk(source, followlinks=False):
+        current_path = Path(current)
+        dirnames[:] = sorted(
+            name for name in dirnames if not (current_path / name).is_symlink()
+        )
+        for name in sorted(filenames):
+            path = current_path / name
+            if path.is_symlink() or not path.is_file():
+                continue
+            relative = path.relative_to(source).as_posix()
+            size = path.stat().st_size
+            total_bytes += size
+            if len(files) >= MAX_BACKUP_FILES or total_bytes > MAX_BACKUP_BYTES:
+                raise ValidationError("Backup exceeds the file-count or 500 MB size limit.")
+            files.append((path, relative, size, _sha256(path)))
+
+    manifest: dict[str, Any] = {
+        "format_version": 1,
+        "files": [
+            {"path": relative, "size": size, "sha256": checksum}
+            for _, relative, size, checksum in files
+        ],
+    }
+    temporary_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            prefix=".python-toolkit-backup-", suffix=".zip",
+            dir=target.parent, delete=False,
+        ) as temporary:
+            temporary_path = Path(temporary.name)
+        with zipfile.ZipFile(temporary_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            for path, relative, _, _ in files:
+                archive.write(path, relative)
+            archive.writestr(
+                _MANIFEST_NAME,
+                json.dumps(manifest, ensure_ascii=False, sort_keys=True),
+            )
+        if target.exists() or target.is_symlink():
+            raise ValidationError("Backup destination appeared during creation.")
+        temporary_path.replace(target)
+        return target
+    except (OSError, zipfile.BadZipFile) as error:
+        raise ValidationError(f"Unable to create backup: {error}") from error
+    finally:
+        if temporary_path is not None and temporary_path.exists():
+            temporary_path.unlink()
+
+
+def preview_backup_restore(archive_path: str | Path) -> BackupPreview:
+    """Validate archive paths and checksums without extracting any content."""
+    target = Path(archive_path).expanduser()
+    if target.is_symlink() or not target.is_file():
+        raise ValidationError("Backup archive must be an existing non-symlink file.")
+    try:
+        with zipfile.ZipFile(target, "r") as archive:
+            names = archive.namelist()
+            if len(names) != len(set(names)) or _MANIFEST_NAME not in names:
+                raise ValidationError("Backup archive has duplicate entries or no manifest.")
+            for name in names:
+                relative = PurePosixPath(name)
+                if relative.is_absolute() or ".." in relative.parts or "\\" in name:
+                    raise ValidationError("Backup archive contains an unsafe path.")
+            manifest = json.loads(archive.read(_MANIFEST_NAME))
+            if not isinstance(manifest, dict) or manifest.get("format_version") != 1:
+                raise ValidationError("Unsupported backup manifest version.")
+            records = manifest.get("files")
+            if not isinstance(records, list):
+                raise ValidationError("Backup manifest file list is invalid.")
+            expected = {item["path"]: item for item in records}
+            actual = set(names) - {_MANIFEST_NAME}
+            if actual != set(expected):
+                raise ValidationError("Backup contents do not match the manifest.")
+            total = 0
+            for name in sorted(actual):
+                record = expected[name]
+                data = archive.read(name)
+                if (
+                    len(data) != record.get("size")
+                    or hashlib.sha256(data).hexdigest() != record.get("sha256")
+                ):
+                    raise ValidationError(f"Backup integrity check failed for {name}.")
+                total += len(data)
+            if len(actual) > MAX_BACKUP_FILES or total > MAX_BACKUP_BYTES:
+                raise ValidationError("Backup exceeds supported restore limits.")
+            return BackupPreview(str(target), len(actual), total, tuple(sorted(actual)))
+    except (OSError, zipfile.BadZipFile, json.JSONDecodeError, KeyError, TypeError) as error:
+        if isinstance(error, ValidationError):
+            raise
+        raise ValidationError(f"Unable to validate backup archive: {error}") from error
