@@ -31,6 +31,11 @@ MAX_SETTING_BYTES = 16_384
 MAX_SETTINGS = 100
 _LESSON_IDS = {lesson.id for lesson in LESSONS}
 DEFAULT_SETTINGS: dict[str, Any] = {"language": "en", "show_hints": True}
+_INTERNAL_SETTING_PREFIXES = ("adaptive-review:", "adaptive-performance:")
+
+
+def _is_internal_setting(key: str) -> bool:
+    return key.startswith(_INTERNAL_SETTING_PREFIXES)
 
 
 def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -255,11 +260,13 @@ class ProgressStore:
             if len(encoded_performance.encode("utf-8")) > MAX_SETTING_BYTES:
                 raise ValidationError("Adaptive exercise performance exceeds the setting limit.")
             if stored is None:
-                setting_count = int(
-                    connection.execute("SELECT COUNT(*) FROM settings").fetchone()[0]
+                internal_count = int(
+                    connection.execute(
+                        "SELECT COUNT(*) FROM settings WHERE key LIKE 'adaptive-performance:%'"
+                    ).fetchone()[0]
                 )
-                if setting_count >= MAX_SETTINGS:
-                    raise ValidationError("At most 100 local settings can be stored.")
+                if internal_count >= len(LESSONS):
+                    raise ValidationError("Adaptive performance storage reached its lesson limit.")
             connection.execute(
                 "INSERT INTO settings(key, value_json) VALUES (?, ?) "
                 "ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json",
@@ -382,6 +389,8 @@ class ProgressStore:
     def set_setting(self, key: str, value: Any) -> None:
         if not isinstance(key, str) or not key or len(key) > 80:
             raise ValidationError("Setting keys must contain 1 to 80 characters.")
+        if _is_internal_setting(key):
+            raise ValidationError("Setting key uses a reserved internal namespace.")
         try:
             encoded = json.dumps(value, ensure_ascii=False, allow_nan=False)
         except (TypeError, ValueError) as error:
@@ -390,7 +399,9 @@ class ProgressStore:
             raise ValidationError("Setting value exceeds the 16 KiB limit.")
         with self._session() as connection:
             setting_count = int(connection.execute(
-                "SELECT COUNT(*) FROM settings"
+                "SELECT COUNT(*) FROM settings "
+                "WHERE key NOT LIKE 'adaptive-review:%' "
+                "AND key NOT LIKE 'adaptive-performance:%'"
             ).fetchone()[0])
             exists = connection.execute(
                 "SELECT 1 FROM settings WHERE key = ?", (key,)
@@ -600,8 +611,15 @@ class ProgressStore:
             existing_setting_keys = {
                 row["key"] for row in connection.execute("SELECT key FROM settings").fetchall()
             }
-            if len(existing_setting_keys | set(settings)) > MAX_SETTINGS:
-                raise ValidationError("Import would exceed the 100-setting limit.")
+            merged_setting_keys = existing_setting_keys | set(settings)
+            user_setting_count = sum(
+                not _is_internal_setting(key) for key in merged_setting_keys
+            )
+            internal_setting_count = sum(
+                _is_internal_setting(key) for key in merged_setting_keys
+            )
+            if user_setting_count > MAX_SETTINGS or internal_setting_count > 2 * len(LESSONS):
+                raise ValidationError("Import would exceed the local setting limits.")
             for key, value in settings.items():
                 encoded = json.dumps(value, ensure_ascii=False, allow_nan=False)
                 connection.execute(
@@ -628,8 +646,16 @@ def _validate_export(
         raise ValidationError("Export progress must be a bounded list.")
     if not isinstance(attempt_data, list) or len(attempt_data) > 10_000:
         raise ValidationError("Export attempts must be a bounded list of at most 10,000 entries.")
-    if not isinstance(settings, dict) or len(settings) > MAX_SETTINGS:
-        raise ValidationError("Export settings must be an object with at most 100 entries.")
+    if not isinstance(settings, dict):
+        raise ValidationError("Export settings must be an object.")
+    user_setting_count = sum(
+        isinstance(key, str) and not _is_internal_setting(key) for key in settings
+    )
+    internal_setting_count = sum(
+        isinstance(key, str) and _is_internal_setting(key) for key in settings
+    )
+    if user_setting_count > MAX_SETTINGS or internal_setting_count > 2 * len(LESSONS):
+        raise ValidationError("Export settings exceed the local setting limits.")
 
     validated_progress: list[dict[str, Any]] = []
     seen_lessons: set[str] = set()
