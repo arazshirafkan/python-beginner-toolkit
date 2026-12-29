@@ -339,3 +339,32 @@ def test_database_path_rejects_symbolic_link(tmp_path) -> None:
         pytest.skip("Symlink creation is unavailable on this runner.")
     with pytest.raises(ValidationError, match="symbolic link"):
         ProgressStore(linked_database)
+
+
+
+def test_adaptive_history_does_not_consume_user_settings_quota(tmp_path) -> None:
+    store = ProgressStore(tmp_path / "progress.db")
+    for index in range(100):
+        store.set_setting(f"user-setting-{index}", index)
+    result = assess_answers("basics", {"basics-1": "b", "basics-2": "#"})
+    store.record_assessment(result)
+    correct, attempts = store.load_exercise_performance("basics")
+    assert correct == {"basics-1": 1, "basics-2": 1}
+    assert attempts == {"basics-1": 1, "basics-2": 1}
+    with pytest.raises(ValidationError, match="reserved internal"):
+        store.set_setting("adaptive-performance:basics", {})
+
+
+def test_review_cards_can_be_saved_when_user_settings_quota_is_full(tmp_path) -> None:
+    from datetime import UTC, datetime
+
+    from python_toolkit.modules.learning.adaptive import ReviewState, schedule_review
+
+    store = ProgressStore(tmp_path / "progress.db")
+    for index in range(100):
+        store.set_setting(f"user-setting-{index}", index)
+    state = schedule_review(
+        ReviewState("basics"), 4, now=datetime(2026, 1, 1, tzinfo=UTC)
+    )
+    store.save_review_state(state)
+    assert store.load_review_states() == (state,)
