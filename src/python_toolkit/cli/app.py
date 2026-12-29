@@ -41,7 +41,8 @@ from python_toolkit.modules.text_tools.csv_tools import inspect_csv, select_csv_
 from python_toolkit.modules.text_tools.json_tools import format_json, validate_json
 from python_toolkit.modules.system_tools.system import collect_system_report
 from python_toolkit.modules.learning.adaptive import (
-    ReviewState, analyze_learning, due_reviews, list_guided_projects, schedule_review,
+    ReviewState, analyze_learning, due_reviews, list_guided_projects,
+    schedule_review, select_adaptive_exercises,
 )
 from python_toolkit.modules.learning.learning import (
     assess_answers,
@@ -477,6 +478,20 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.learn_action == "review":
                 due = due_reviews(ProgressStore(args.database).load_review_states())
                 emit(json.dumps([asdict(item) for item in due], ensure_ascii=False, indent=2))
+                return 0
+            if args.learn_action == "recommend":
+                store = ProgressStore(args.database)
+                correct_counts, attempt_counts = store.load_exercise_performance(
+                    args.lesson_id
+                )
+                recommendations = select_adaptive_exercises(
+                    args.lesson_id, correct_counts, attempt_counts, limit=args.limit
+                )
+                emit(json.dumps(
+                    [asdict(item) for item in recommendations],
+                    ensure_ascii=False,
+                    indent=2,
+                ))
                 return 0
             if args.learn_action == "review-rate":
                 store = ProgressStore(args.database)
