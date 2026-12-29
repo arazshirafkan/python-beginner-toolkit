@@ -96,10 +96,14 @@ class ToolContract:
         if self.destructive and "write-files" not in self.permissions:
             raise ValidationError("Destructive tools must declare the write-files permission.")
         if (self.deprecated_since is None) != (self.removal_in is None):
-            raise ValidationError("Deprecation metadata requires both deprecated_since and removal_in.")
+            raise ValidationError(
+                "Deprecation metadata requires both deprecated_since and removal_in."
+            )
         if self.deprecated_since is not None and self.removal_in is not None:
             if _version_tuple(self.removal_in) <= _version_tuple(self.deprecated_since):
-                raise ValidationError("Tool removal version must be later than its deprecation version.")
+                raise ValidationError(
+                    "Tool removal version must be later than its deprecation version."
+                )
         if self.replacement is not None and (
             not isinstance(self.replacement, str) or not self.replacement.strip()
         ):
