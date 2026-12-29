@@ -41,7 +41,18 @@ def main() -> int:
             style.configure("TNotebook", background="#000000")
             style.configure("TNotebook.Tab", background="#000000", foreground="#ffffff")
             style.map("TNotebook.Tab", background=[("selected", "#333333")])
+            for widget in (
+                tool_search, tool_list, tool_details,
+                lesson_list, lesson_content, answers_input,
+            ):
+                widget.configure(
+                    background="#000000", foreground="#ffffff",
+                    insertbackground="#ffffff", selectbackground="#444444",
+                    selectforeground="#ffffff",
+                )
         else:
+            for widget, colors in original_widget_colors.items():
+                widget.configure(**colors)
             root.configure(background=default_background)
             style.configure(".", background=default_background, foreground=default_foreground)
             style.configure("TNotebook", background=default_background)
@@ -189,8 +200,23 @@ Version: {selected.version}",
         text="Quiz answers (JSON object, for example: {\"basics-1\": \"b\"})",
         wraplength=600,
     ).grid(row=1, column=0, sticky="w", pady=(10, 4))
-    answers_input = ttk.Entry(lesson_panel)
+    answers_input = tk.Entry(lesson_panel)
     answers_input.grid(row=2, column=0, sticky="ew")
+    contrast_widgets = (
+        tool_search, tool_list, tool_details,
+        lesson_list, lesson_content, answers_input,
+    )
+    original_widget_colors = {
+        widget: {
+            option: widget.cget(option)
+            for option in (
+                "background", "foreground", "insertbackground",
+                "selectbackground", "selectforeground",
+            )
+            if option in widget.keys()
+        }
+        for widget in contrast_widgets
+    }
     assessment_result = ttk.Label(lesson_panel, text="", wraplength=600)
     assessment_result.grid(row=3, column=0, sticky="w", pady=8)
     selected_lesson_id: str | None = None
