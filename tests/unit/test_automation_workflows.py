@@ -56,3 +56,55 @@ def test_folder_snapshot_respects_file_limit(tmp_path):
     (tmp_path / "b").write_text("b", encoding="utf-8")
     report = snapshot_folder(tmp_path, max_files=1)
     assert len(report.entries) == 1 and report.truncated
+
+
+
+def test_persistent_watch_state_survives_restart_and_reports_changes(tmp_path):
+    from python_toolkit.modules.automation.workflows import WatchStateStore
+
+    root = tmp_path / "watched"
+    root.mkdir()
+    target = root / "notes.txt"
+    target.write_text("first", encoding="utf-8")
+    store_path = tmp_path / "state" / "watch.json"
+
+    first_store = WatchStateStore(store_path)
+    assert first_store.update(snapshot_folder(root)) == ()
+
+    target.write_text("second", encoding="utf-8")
+    (root / "new.txt").write_text("new", encoding="utf-8")
+    restarted_store = WatchStateStore(store_path)
+    events = restarted_store.update(snapshot_folder(root))
+    assert [(event.kind, event.relative_path) for event in events] == [
+        ("modified", "notes.txt"),
+        ("created", "new.txt"),
+    ]
+    restored = WatchStateStore(store_path).load(expected_root=root)
+    assert restored is not None
+    assert {entry.relative_path for entry in restored.entries} == {"notes.txt", "new.txt"}
+
+
+def test_persistent_watch_state_rejects_truncated_and_tampered_state(tmp_path):
+    import json
+
+    from python_toolkit.modules.automation.workflows import WatchStateStore
+
+    root = tmp_path / "watched"
+    root.mkdir()
+    store = WatchStateStore(tmp_path / "watch.json")
+    with pytest.raises(ValidationError, match="complete"):
+        store.save(snapshot_folder(root, max_files=1).__class__(str(root), (), True))
+
+    store.path.write_text(json.dumps({
+        "schema_version": 1,
+        "root": str(root),
+        "entries": [{
+            "relative_path": "../outside.txt",
+            "size": 1,
+            "modified_ns": 1,
+            "sha256": "0" * 64,
+        }],
+        "truncated": False,
+    }), encoding="utf-8")
+    with pytest.raises(ValidationError, match="outside allowed bounds"):
+        store.load()
