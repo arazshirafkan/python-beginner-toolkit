@@ -18,6 +18,7 @@ from python_toolkit.core.errors import ValidationError
 from python_toolkit.modules.learning.adaptive import ReviewState
 from python_toolkit.modules.learning.learning import (
     LESSONS,
+    AssessmentItem,
     AssessmentResult,
     LearningProgress,
     LessonProgress,
@@ -154,7 +155,7 @@ class ProgressStore:
             not isinstance(result.items, tuple)
             or len(result.items) != len(exercise_ids)
             or any(
-                not hasattr(item, "exercise_id")
+                not isinstance(item, AssessmentItem)
                 or not isinstance(item.exercise_id, str)
                 or item.exercise_id not in exercise_ids
                 or type(item.is_correct) is not bool
