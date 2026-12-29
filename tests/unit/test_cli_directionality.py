@@ -24,3 +24,15 @@ def test_directional_text_rejects_non_text_values():
 def test_translate_output_translates_common_labels_and_preserves_newline():
     assert translate_output("Valid JSON\n", "fa") == "JSON معتبر است\n"
     assert translate_output("Score: 80%\n", "fa") == "امتیاز: 80%\n"
+
+
+def test_translate_output_translates_more_direct_command_labels():
+    output = "Rows: 12\nColumns: 4\nBackup created: /tmp/backup.zip\n"
+    assert translate_output(output, "fa") == (
+        "ردیف‌ها: 12\nستون‌ها: 4\nنسخه پشتیبان ایجاد شد: /tmp/backup.zip\n"
+    )
+
+
+def test_translate_output_leaves_structured_json_unchanged():
+    payload = '{"rows": 12, "valid": true}'
+    assert translate_output(payload, "fa") == payload
