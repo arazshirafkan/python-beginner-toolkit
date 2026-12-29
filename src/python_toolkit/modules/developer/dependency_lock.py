@@ -182,7 +182,8 @@ def audit_lockfile(project_root: str | Path, lockfile: str | None = None) -> Loc
         warnings.append("Some dependency edges do not point to a package in this lockfile.")
     if format_name == "pipenv":
         warnings.append(
-            "Pipfile.lock records resolved package pins but does not encode the full dependency graph."
+            "Pipfile.lock records resolved package pins but does not encode "
+            "the full dependency graph."
         )
     if not packages:
         warnings.append("The lockfile contains no package entries.")
