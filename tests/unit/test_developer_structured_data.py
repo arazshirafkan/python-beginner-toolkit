@@ -13,7 +13,7 @@ def test_virtual_environment_discovery_reads_metadata_without_modification(tmp_p
     environment = tmp_path / ".venv"
     environment.mkdir()
     config = environment / "pyvenv.cfg"
-    config.write_text("home = /usr/bin\\nversion = 3.13.1\\n", encoding="utf-8")
+    config.write_text("home = /usr/bin\nversion = 3.13.1\n", encoding="utf-8")
     found = find_virtual_environments(tmp_path)
     assert len(found) == 1
     assert found[0].python_home == "/usr/bin"
@@ -24,7 +24,7 @@ def test_virtual_environment_discovery_reads_metadata_without_modification(tmp_p
 def test_virtual_environment_discovery_skips_symlink_directories(tmp_path) -> None:
     outside = tmp_path / "outside"
     outside.mkdir()
-    (outside / "pyvenv.cfg").write_text("version = 3.12.0\\n", encoding="utf-8")
+    (outside / "pyvenv.cfg").write_text("version = 3.12.0\n", encoding="utf-8")
     root = tmp_path / "project"
     root.mkdir()
     try:
