@@ -145,6 +145,68 @@ def preview_batch_rename(
     return tuple(previews)
 
 
+def apply_batch_rename(
+    previews: tuple[RenamePreview, ...],
+    *,
+    confirm: bool = False,
+) -> tuple[str, ...]:
+    """Apply a previously reviewed rename plan with collision checks and rollback."""
+    if not confirm:
+        raise ValidationError("Batch rename requires explicit confirmation.")
+    if not isinstance(previews, tuple) or len(previews) > 1_000:
+        raise ValidationError("Batch rename plan must be a tuple of at most 1000 items.")
+    sources: set[Path] = set()
+    destinations: set[Path] = set()
+    normalized: list[tuple[Path, Path]] = []
+    for item in previews:
+        if not isinstance(item, RenamePreview):
+            raise ValidationError("Batch rename plan contains an invalid item.")
+        source = Path(item.source)
+        destination = Path(item.destination)
+        if source.parent.resolve() != destination.parent.resolve():
+            raise ValidationError("Batch rename cannot move files between directories.")
+        if source.is_symlink() or destination.is_symlink() or not source.is_file():
+            raise ValidationError("Batch rename source must be a regular non-symlink file.")
+        if source in sources or destination in destinations:
+            raise ValidationError("Batch rename plan contains duplicate paths.")
+        sources.add(source)
+        destinations.add(destination)
+        normalized.append((source, destination))
+    if destinations.intersection(sources):
+        raise ValidationError("Batch rename plans cannot overwrite another source path.")
+    for source, destination in normalized:
+        if not source.exists() or destination.exists():
+            raise ValidationError("Batch rename plan is stale or a destination now exists.")
+
+    completed: list[tuple[Path, Path]] = []
+    try:
+        for source, destination in normalized:
+            # Hard-link creation is atomic and fails rather than overwriting a new destination.
+            os.link(source, destination, follow_symlinks=False)
+            try:
+                source.unlink()
+            except OSError:
+                destination.unlink(missing_ok=True)
+                raise
+            completed.append((source, destination))
+    except OSError as error:
+        rollback_errors: list[str] = []
+        for source, destination in reversed(completed):
+            try:
+                if not source.exists():
+                    os.link(destination, source, follow_symlinks=False)
+                destination.unlink()
+            except OSError as rollback_error:
+                rollback_errors.append(str(rollback_error))
+        if rollback_errors:
+            raise ValidationError(
+                "Batch rename failed and rollback was incomplete: "
+                + "; ".join(rollback_errors)
+            ) from error
+        raise ValidationError(f"Batch rename failed; completed changes were rolled back: {error}") from error
+    return tuple(str(destination) for _, destination in completed)
+
+
 def _sha256(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as handle:
