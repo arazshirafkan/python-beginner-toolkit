@@ -203,7 +203,9 @@ def apply_batch_rename(
                 "Batch rename failed and rollback was incomplete: "
                 + "; ".join(rollback_errors)
             ) from error
-        raise ValidationError(f"Batch rename failed; completed changes were rolled back: {error}") from error
+        raise ValidationError(
+            f"Batch rename failed; completed changes were rolled back: {error}"
+        ) from error
     return tuple(str(destination) for _, destination in completed)
 
 
