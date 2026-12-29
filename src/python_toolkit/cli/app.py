@@ -39,7 +39,10 @@ from python_toolkit.modules.math_tools.ratios import simplify_ratio, split_total
 from python_toolkit.modules.text_tools.csv_tools import inspect_csv, select_csv_columns
 from python_toolkit.modules.text_tools.json_tools import format_json, validate_json
 from python_toolkit.modules.system_tools.system import collect_system_report
-from python_toolkit.modules.learning.adaptive import (\n    ReviewState, analyze_learning, due_reviews, list_guided_projects, schedule_review,\n)\nfrom python_toolkit.modules.learning.learning import (
+from python_toolkit.modules.learning.adaptive import (
+    ReviewState, analyze_learning, due_reviews, list_guided_projects, schedule_review,
+)
+from python_toolkit.modules.learning.learning import (
     assess_answers,
     available_lessons,
     get_lesson,
@@ -47,7 +50,8 @@ from python_toolkit.modules.learning.adaptive import (\n    ReviewState, analyze
 )
 from python_toolkit.modules.learning.storage import ProgressStore
 from python_toolkit.modules.developer import (
-    analyze_project,\n    inspect_dependencies,
+    analyze_project,
+    inspect_dependencies,
     find_virtual_environments,
     inspect_git_repository,
     inspect_github_repository,
@@ -300,10 +304,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.text_action == "stats":
                 result = text_statistics(args.text)
                 print(
-                    f"Characters: {result.character_count}\n"
-                    f"Non-whitespace characters: {result.characters_without_whitespace}\n"
-                    f"Words: {result.word_count}\n"
-                    f"Lines: {result.line_count}\n"
+                    f"Characters: {result.character_count}
+"
+                    f"Non-whitespace characters: {result.characters_without_whitespace}
+"
+                    f"Words: {result.word_count}
+"
+                    f"Lines: {result.line_count}
+"
                     f"Unique words: {result.unique_word_count}"
                 )
                 return 0
@@ -338,8 +346,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.csv_action == "inspect":
                 summary = inspect_csv(args.text, delimiter=args.delimiter)
                 print(
-                    f"Rows: {summary.row_count}\n"
-                    f"Columns: {summary.column_count}\n"
+                    f"Rows: {summary.row_count}
+"
+                    f"Columns: {summary.column_count}
+"
                     f"Headers: {', '.join(summary.headers)}"
                 )
                 return 0
@@ -352,15 +362,23 @@ def main(argv: Sequence[str] | None = None) -> int:
                 if info.is_directory:
                     report = inspect_directory(args.path, recursive=not args.shallow)
                     print(
-                        f"Directory: {report.path}\nFiles: {report.file_count}\n"
-                        f"Directories: {report.directory_count}\n"
+                        f"Directory: {report.path}
+Files: {report.file_count}
+"
+                        f"Directories: {report.directory_count}
+"
                         f"Total bytes: {report.total_size_bytes}"
                     )
                 else:
                     print(
-                        f"Path: {info.path}\nFile: {info.is_file}\n"
-                        f"Directory: {info.is_directory}\nSymlink: {info.is_symlink}\n"
-                        f"Size bytes: {info.size_bytes}\nExtension: {info.suffix}"
+                        f"Path: {info.path}
+File: {info.is_file}
+"
+                        f"Directory: {info.is_directory}
+Symlink: {info.is_symlink}
+"
+                        f"Size bytes: {info.size_bytes}
+Extension: {info.suffix}"
                     )
                 return 0
             if args.file_action == "search":
@@ -379,7 +397,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.file_action == "duplicates":
                 groups = find_duplicates(args.path)
                 for group in groups:
-                    print(f"SHA-256: {group.sha256}\nSize: {group.size_bytes}")
+                    print(f"SHA-256: {group.sha256}
+Size: {group.size_bytes}")
                     for duplicate_path in group.paths:
                         print(f"  {duplicate_path}")
                 if not groups:
@@ -502,11 +521,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             lesson = get_lesson(args.lesson_id)
             if args.learn_action == "lesson":
                 print(f"{lesson.title} ({lesson.level})")
-                print(f"\n{lesson.summary}\n")
+                print(f"
+{lesson.summary}
+")
                 for index, section in enumerate(lesson.sections, start=1):
                     print(f"{index}. {section.heading}")
                     print(f"   {section.content}")
-                print("\nExercises:")
+                print("
+Exercises:")
                 for exercise in lesson.exercises:
                     print(f"- {exercise.id}: {exercise.prompt}")
                     for choice_key, choice_text in exercise.choices:
@@ -618,7 +640,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                 )
                 print(json.dumps(regex_report, ensure_ascii=False, indent=2))
                 return 0
-            if args.developer_action == "dependencies":\n                dependency_report = asdict(inspect_dependencies(args.path))\n                print(json.dumps(dependency_report, ensure_ascii=False, indent=2))\n                return 0\n            if args.developer_action == "github":
+            if args.developer_action == "dependencies":
+                dependency_report = asdict(inspect_dependencies(args.path))
+                print(json.dumps(dependency_report, ensure_ascii=False, indent=2))
+                return 0
+            if args.developer_action == "github":
                 github_report = asdict(inspect_github_repository(args.path))
                 print(json.dumps(github_report, ensure_ascii=False, indent=2))
                 return 0
@@ -654,10 +680,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0
         else:
             return 0
-        if isinstance(result, str) and result.endswith("\n"):
+        if isinstance(result, str) and result.endswith("
+"):
             print(result, end="")
         else:
             print(result)
     except ToolkitError as error:
-        parser.exit(2, f"Error: {error}\n")
+        parser.exit(2, f"Error: {error}
+")
     return 0
