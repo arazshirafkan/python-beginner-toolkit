@@ -12,12 +12,15 @@ python -m python_toolkit learn analytics
 python -m python_toolkit learn projects
 python -m python_toolkit learn review
 python -m python_toolkit learn review-rate basics 4
+python -m python_toolkit learn recommend basics --limit 3
 ```
 
 Review ratings use a 0-5 recall-quality scale. Review cards are stored in the
-local progress database. Guided project briefs unlock only after their lesson
-prerequisites are completed. Rubric scoring is available through the
-`python_toolkit.modules.learning` API.
+local progress database. Quiz results also persist per-exercise correct and
+attempt counts. The `learn recommend` command uses those counts to prioritize
+the weakest exercises deterministically. Guided project briefs unlock only
+after their lesson prerequisites are completed. Rubric scoring is available
+through the `python_toolkit.modules.learning` API.
 
 ## Developer tools
 
@@ -40,6 +43,20 @@ python -m python_toolkit automation watch-snapshot ./data > before.json
 python -m python_toolkit automation watch-snapshot ./data > after.json
 python -m python_toolkit automation watch-diff before.json after.json
 ```
+
+For restart-safe folder polling, use the public API from a small local script:
+
+```python
+from python_toolkit.modules.automation import WatchStateStore, snapshot_folder
+
+watch = WatchStateStore(".python-toolkit-watch.json")
+events = watch.update(snapshot_folder("./data"))
+for event in events:
+    print(event.kind, event.relative_path)
+```
+
+The state file is atomically replaced and rejects truncated snapshots and
+unsafe paths. This stores polling state but does not start a background daemon.
 
 A pipeline configuration is a JSON array containing only fixed read-only steps:
 
