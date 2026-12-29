@@ -64,11 +64,12 @@ def _normalize_poetry_constraint(value: str) -> str:
         match = re.fullmatch(r"\^(\d+)(?:\.(\d+))?(?:\.(\d+))?", raw)
         if match is None:
             raise ValidationError("Unsupported Poetry caret constraint.")
-        major, minor, patch = (int(part or 0) for part in match.groups())
-        lower = f"{major}.{minor}.{patch}"
-        if major > 0:
+        parts = match.groups()
+        major, minor, patch = (int(part or 0) for part in parts)
+        lower = ".".join(str(int(part or 0)) for part in parts if part is not None)
+        if major > 0 or minor is None:
             upper = f"{major + 1}.0.0"
-        elif minor > 0:
+        elif minor > 0 or patch is None:
             upper = f"0.{minor + 1}.0"
         else:
             upper = f"0.0.{patch + 1}"
@@ -76,7 +77,12 @@ def _normalize_poetry_constraint(value: str) -> str:
     if re.fullmatch(r"\d+(?:\.\d+){0,2}", raw):
         return "==" + raw
     if raw.startswith("~") and not raw.startswith("~="):
-        return "~=" + raw[1:]
+        parts = raw[1:].split(".")
+        if not all(part.isdigit() for part in parts):
+            raise ValidationError("Unsupported Poetry tilde constraint.")
+        lower = ".".join(parts)
+        upper = f"{int(parts[0]) + 1}.0.0" if len(parts) == 1 else f"{parts[0]}.{int(parts[1]) + 1}.0"
+        return f">={lower},<{upper}"
     return raw
 
 
