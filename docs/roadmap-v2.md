@@ -45,7 +45,9 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 - [x] Add interactive tool search and help shortcuts.
 - [x] Add dependency-free English/Persian message catalogues with fallback behavior.
 - [x] Add dependency-free terminal color helpers honoring TTY, `NO_COLOR`, `FORCE_COLOR`, and `TERM=dumb`.
-- [ ] Wire localized messages and color helpers through all CLI output paths.
+- [x] Wire language and color preferences into the interactive menu using `--language` and `--color`.
+- [x] Move argument parser construction into its own CLI module.
+- [ ] Wire localized messages and color helpers through every direct-command output path.
 - [ ] Add consistent tables, progress output, accessibility/readability checks, and interactive onboarding.
 - [ ] Complete Persian terminal RTL behavior and bilingual smoke tests.
 - [x] Keep rich terminal libraries optional; the new helpers use only the standard library.
@@ -77,7 +79,9 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 - [x] Add AST-based Python source inspection without importing or executing source.
 - [x] Add bounded source-size checks and syntax-error reporting.
 - [x] Add read-only project structure analysis with symlink and generated-directory exclusions.
-- [x] Expose `dev inspect` and `dev tree` CLI commands.
+- [x] Add bounded virtual environment discovery without modifying environments.
+- [x] Add XML inspection with DTD/entity declarations rejected and bounded YAML parsing via an optional safe-loader extra.
+- [x] Expose `dev inspect`, `dev tree`, `dev venvs`, `dev xml`, and `dev yaml` CLI commands.
 - [ ] Add read-only Git repository status, history, diff summaries, and branch inspection.
 - [ ] Add GitHub integration through official CLI/API with explicit user authorization and least-privilege scopes.
 - [ ] Add complexity/readability hints and project convention checks.
@@ -168,6 +172,8 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 
 - [x] Add focused unit/integration coverage for new learning, presentation, developer, automation, extension, AI-contract, and GUI-import behavior.
 - [ ] Run Ruff, strict mypy, all pytest tests, Bandit, pip-audit, package build, and wheel/sdist clean-install checks on the latest PR head.
+- [x] Inspect first v2 CI attempt and identify/fix its Ruff E501 and unused-import failures.
+- [ ] Re-run CI and resolve all remaining lint, type, test, security, and build failures.
 - [ ] Full Windows, macOS Intel/Apple Silicon where runners are available, and Linux test matrix.
 - [ ] Supported Python-version matrix aligned with actual CI and GUI dependencies.
 - [ ] GUI, accessibility, packaging, and upgrade/migration tests on supported operating systems.
