@@ -19,12 +19,13 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 
 ## Phase 0 — Version 1 assessment and stabilization
 
-**Status: Assessment documented; PyPI account-side gate pending.**
+**Status: v1 assessment and hardened OIDC release workflow prepared; package ownership, GitHub environments, and Trusted Publisher registration remain owner-side gates.**
 
 - [x] Inspect repository metadata, package configuration, architecture docs, CLI, registry, module exports, and CI definition.
 - [x] Record strengths, risks, compatibility constraints, and current v1 API surfaces.
 - [x] Verify latest inspected Phase 11 PR CI run: 10/10 jobs successful.
 - [x] Identify the interactive menu registry/dispatch mismatch for correction in Phase 1.
+- [x] Prepare a separate build/publish workflow using OIDC, a main-branch dispatch guard, tag-to-version and main-ancestry validation, pinned actions, immutable artifacts, checksums, and post-publish install verification.
 - [ ] Verify package-name ownership on PyPI and TestPyPI using maintainer accounts.
 - [ ] Configure GitHub environments and OIDC Trusted Publishers.
 - [ ] Publish to TestPyPI and validate a clean install.
@@ -172,10 +173,10 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 
 ## Phase 8 — Quality, security, and v2 release
 
-**Status: Core CI quality gates pass on the current validated head; release readiness remains blocked by unfinished product phases, platform/accessibility review, and external PyPI setup.**
+**Status: Core CI quality gates pass on the current validated head (10/10 jobs, 343 tests); release readiness remains blocked by unfinished product phases, platform/accessibility review, and external PyPI setup.**
 
 - [x] Add focused unit/integration coverage for new learning, presentation, developer, automation, extension, AI-contract, and GUI-import behavior.
-- [x] Run Ruff, strict mypy, all pytest tests, Bandit, pip-audit, package build, and wheel/sdist clean-install checks on the latest validated PR head (322 tests passed).
+- [x] Run Ruff, strict mypy, all pytest tests, Bandit, pip-audit, package build, and wheel/sdist clean-install checks on the latest validated PR head (343 tests passed).
 - [x] Inspect first v2 CI attempt and identify/fix its Ruff E501 and unused-import failures.
 - [x] Re-run CI after corrective commits and resolve the discovered Ruff B009 findings and five test-fixture failures (escaped newlines and ANSI escape assertion). The fixes were verified by the successful full run. The local Git inspection addition also passed the full matrix.
 - [x] Full Windows, macOS Intel, and Linux test matrix. Apple Silicon runners are not part of the current matrix.

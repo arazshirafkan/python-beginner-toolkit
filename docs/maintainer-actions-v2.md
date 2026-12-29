@@ -36,11 +36,11 @@ In the repository, open Settings → Environments → New environment and create
 - testpypi
 - pypi
 
-For pypi, configure required reviewers/manual approval and restrict deployments to the intended release tags (for example v*) when the repository's available protection settings permit it. Keep TestPyPI and production approvals separate. Do not add PyPI API tokens as GitHub secrets; the planned workflow uses OIDC Trusted Publishing.
+For pypi, configure required reviewers/manual approval and restrict deployments to the main branch. The workflow separately verifies that the selected version tag points to a commit reachable from main. Use a second trusted reviewer when possible; if you are the sole maintainer, check GitHub's self-approval rules before relying on this gate. Keep TestPyPI and production approvals separate. Do not add PyPI API tokens as GitHub secrets; the workflow uses OIDC Trusted Publishing.
 
 ### 3. Register Trusted Publishers
 
-Wait until the development agent confirms the final release workflow filename. The repository already contains .github/workflows/pypi-publish.yml and the v2 branch is upgrading it. Use pypi-publish.yml exactly.
+The exact workflow filename is pypi-publish.yml. Register the Trusted Publishers only after this hardened workflow has been merged to main and the development agent confirms the account-side gate is ready.
 
 For each index, configure a GitHub Actions Trusted Publisher with:
 
@@ -94,9 +94,9 @@ Record OS/version, screen reader/version, test case, result, and a short reprodu
 
 ## What the development agent must finish before asking for owner actions
 
-- Complete the release workflow and verify it cannot publish from an untrusted branch or pull request.
-- Make the TestPyPI workflow use OIDC with id-token: write and the testpypi environment.
-- Make production publishing tag-only, use the pypi environment, and require manual approval.
+- [x] Prepare the release workflow with a main-branch dispatch guard, main-ancestry and tag/version checks, build/publish job separation, pinned actions, immutable artifacts, checksum verification, OIDC only in the publish job, and post-publish install smoke tests.
+- [x] Configure the TestPyPI workflow path to use OIDC with id-token: write and the testpypi environment.
+- [x] Require a matching version tag reachable from main, use the pypi environment, and rely on owner-configured manual approval.
 - Build once, pass the same immutable artifacts from build to publish, validate metadata/checksums, and avoid rebuilding different artifacts for production.
 - Run full CI, security/dependency/license review, clean install/upgrade tests, and migration checks.
 - Provide the exact workflow filename and values for the Trusted Publisher form.
