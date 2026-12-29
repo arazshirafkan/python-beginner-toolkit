@@ -8,6 +8,18 @@ from dataclasses import dataclass
 from python_toolkit.core.errors import ValidationError
 
 TOOL_API_VERSION = "1.0"
+def is_api_version_compatible(required: str, current: str = TOOL_API_VERSION) -> bool:
+    """Return whether the current API satisfies a minimum MAJOR.MINOR requirement."""
+    pattern = re.compile(r"^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$")
+    required_match = pattern.fullmatch(required)
+    current_match = pattern.fullmatch(current)
+    if required_match is None or current_match is None:
+        return False
+    required_major, required_minor = (int(value) for value in required_match.groups())
+    current_major, current_minor = (int(value) for value in current_match.groups())
+    return required_major == current_major and required_minor <= current_minor
+
+
 SUPPORTED_VALUE_TYPES = frozenset(
     {"string", "integer", "number", "boolean", "object", "array"}
 )
@@ -47,7 +59,7 @@ class ToolContract:
             raise ValidationError("Tool contract key must be a valid identifier.")
         if not re.fullmatch(r"\d+\.\d+\.\d+", self.version):
             raise ValidationError("Tool contract version must use MAJOR.MINOR.PATCH format.")
-        if self.api_version != TOOL_API_VERSION:
+        if not is_api_version_compatible(self.api_version):
             raise ValidationError("Tool contract requires an unsupported API version.")
         if self.result_type not in SUPPORTED_VALUE_TYPES:
             raise ValidationError("Tool contract uses an unsupported result type.")
