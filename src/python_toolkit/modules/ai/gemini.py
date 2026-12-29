@@ -90,10 +90,12 @@ class GeminiProvider:
             method="POST",
         )
         try:
-            with urlopen(\n                outbound, timeout=self.timeout\n            ) as response:  # nosec B310
+            with urlopen(outbound, timeout=self.timeout) as response:  # nosec B310
                 raw = response.read(MAX_GEMINI_RESPONSE_BYTES + 1)
         except HTTPError as error:
-            raise ValidationError(f"Gemini request failed with HTTP status {error.code}.") from None
+            raise ValidationError(
+                f"Gemini request failed with HTTP status {error.code}."
+            ) from None
         except (URLError, TimeoutError, OSError):
             raise ValidationError(
                 "Gemini request failed due to a network or timeout error."
