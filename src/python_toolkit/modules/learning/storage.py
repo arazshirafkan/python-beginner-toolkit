@@ -365,8 +365,8 @@ class ProgressStore:
                         state.ease_factor, None, state.last_quality),
             3,
         )
-        self.set_setting(
-            "adaptive-review:" + state.lesson_id,
+        key = "adaptive-review:" + state.lesson_id
+        encoded = json.dumps(
             {
                 "repetitions": state.repetitions,
                 "interval_days": state.interval_days,
@@ -374,7 +374,27 @@ class ProgressStore:
                 "due_at": state.due_at,
                 "last_quality": state.last_quality,
             },
+            ensure_ascii=False,
+            allow_nan=False,
         )
+        with self._session() as connection:
+            exists = connection.execute(
+                "SELECT 1 FROM settings WHERE key = ?", (key,)
+            ).fetchone() is not None
+            internal_count = int(
+                connection.execute(
+                    "SELECT COUNT(*) FROM settings "
+                    "WHERE key LIKE 'adaptive-review:%' "
+                    "OR key LIKE 'adaptive-performance:%'"
+                ).fetchone()[0]
+            )
+            if not exists and internal_count >= 2 * len(LESSONS):
+                raise ValidationError("Adaptive settings reached their storage limit.")
+            connection.execute(
+                "INSERT INTO settings(key, value_json) VALUES (?, ?) "
+                "ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json",
+                (key, encoded),
+            )
 
     def _get_stored_settings(self) -> dict[str, Any]:
         with self._session() as connection:
@@ -389,7 +409,7 @@ class ProgressStore:
     def set_setting(self, key: str, value: Any) -> None:
         if not isinstance(key, str) or not key or len(key) > 80:
             raise ValidationError("Setting keys must contain 1 to 80 characters.")
-        if key.startswith("adaptive-performance:"):
+        if _is_internal_setting(key):
             raise ValidationError("Setting key uses a reserved internal namespace.")
         try:
             encoded = json.dumps(value, ensure_ascii=False, allow_nan=False)
