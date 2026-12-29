@@ -107,3 +107,12 @@ def test_dependency_lock_audit_cli(tmp_path, capsys):
     assert output["format"] == "uv"
     assert output["dependency_edges"] == 1
     assert output["unresolved_dependencies"] == []
+
+
+def test_dependency_resolver_cli_requires_network_opt_in(tmp_path):
+    (tmp_path / "pyproject.toml").write_text(
+        '[project]\\ndependencies = ["httpx>=0.27"]\\n', encoding="utf-8"
+    )
+    with pytest.raises(SystemExit) as result:
+        main(["dev", "resolve", str(tmp_path)])
+    assert result.value.code == 2
