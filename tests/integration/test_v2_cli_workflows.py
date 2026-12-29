@@ -63,3 +63,32 @@ def test_learning_recommendations_use_persisted_exercise_history(tmp_path, capsy
     ]) == 0
     output = capsys.readouterr().out
     assert '"id": "basics-1"' in output
+
+
+def test_project_submission_cli_round_trip(tmp_path, capsys):
+    database = str(tmp_path / "progress.sqlite3")
+    assert main([
+        "learn", "--database", database, "project-submit", "cli-task-tracker",
+        "tracker-v1", "--summary", "Implemented add and list commands with tests.",
+        "--artifact-reference", "file:///tmp/tracker",
+    ]) == 0
+    submitted = json.loads(capsys.readouterr().out)
+    assert submitted["status"] == "submitted"
+
+    assert main([
+        "learn", "--database", database, "project-review", "tracker-v1",
+        "--feedback", "Add stronger validation.",
+        "--scores", json.dumps({
+            "correctness": 30, "validation": 18, "design": 16,
+            "tests": 14, "documentation": 9,
+        }),
+    ]) == 0
+    reviewed = json.loads(capsys.readouterr().out)
+    assert reviewed["submission"]["status"] == "reviewed"
+    assert reviewed["rubric"]["awarded_points"] == 87
+
+    assert main([
+        "learn", "--database", database, "project-submissions"
+    ]) == 0
+    listed = json.loads(capsys.readouterr().out)
+    assert listed[0]["submission_id"] == "tracker-v1"
