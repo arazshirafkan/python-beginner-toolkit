@@ -228,6 +228,7 @@ class WatchStateStore:
             or type(payload["schema_version"]) is not int
             or payload["schema_version"] != 1
             or not isinstance(payload["root"], str)
+            or not payload["root"]
             or type(payload["truncated"]) is not bool
             or payload["truncated"]
             or not isinstance(payload["entries"], list)
@@ -294,6 +295,7 @@ class WatchStateStore:
             relative_path = PurePosixPath(relative)
             if (
                 not relative
+                or relative in {".", ".."}
                 or "\\" in relative
                 or "\x00" in relative
                 or relative_path.is_absolute()
