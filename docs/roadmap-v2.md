@@ -49,7 +49,8 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 - [x] Add dependency-free terminal color helpers honoring TTY, `NO_COLOR`, `FORCE_COLOR`, and `TERM=dumb`.
 - [x] Wire language and color preferences into the interactive menu using `--language` and `--color`.
 - [x] Move argument parser construction into its own CLI module.
-- [ ] Wire localized messages and color helpers through every direct-command output path.
+- [x] Apply Unicode bidirectional isolation per output line to direct commands when `--language fa` is selected.
+- [ ] Translate every direct-command message/help string and wire consistent color helpers through all output paths.
 - [ ] Add consistent tables, progress output, accessibility/readability checks, and interactive onboarding.
 - [ ] Complete Persian terminal RTL behavior and bilingual smoke tests.
 - [x] Keep rich terminal libraries optional; the new helpers use only the standard library.
