@@ -81,7 +81,7 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 
 ## Phase 3 — Developer Toolkit
 
-**Status: Read-only Python/Git/GitHub inspection, bounded regex, preview-first scaffolding, and dependency inventory implemented; true dependency resolution and further developer utilities remain.**
+**Status: Read-only Python/Git/GitHub inspection, bounded regex, preview-first scaffolding, dependency inventory, offline lockfile auditing, and opt-in binary-only resolver previews implemented; broader ecosystem checks remain.**
 
 - [x] Add AST-based Python source inspection without importing or executing source.
 - [x] Add bounded source-size checks and syntax-error reporting.
@@ -101,8 +101,9 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 - [x] Expose dependency inventory through the CLI.
 - [x] Add offline installed-environment compatibility checks for PEP 440 constraints and Python version requirements, including common Poetry caret/tilde ranges.
 - [x] Add offline lockfile inventory and dependency-graph auditing for uv, Poetry, PDM, and Pipenv lockfiles, including unresolved edges and duplicate normalized package names.
-- [ ] Add full resolver-backed cross-platform dependency graph checks and safe update previews.
-- [ ] Add resolver-backed compatibility checks and safe update previews; no silent package installation or mutation. Any resolver design must avoid executing untrusted third-party build backends.
+- [x] Add an explicit opt-in pip dry-run resolution preview using only the public PyPI index and binary wheels, with strict direct-source/requirements-option rejection, bounded timeout/report size, and no package installation or build-backend execution.
+- [ ] Add broader ecosystem-specific resolver support and cross-platform compatibility matrices; the current preview resolves for the active interpreter/platform only.
+- [ ] Add richer update-difference reports and safe update previews; no silent package installation or mutation.
 
 **Exit gate:** tools operate on explicit paths/repositories, default to read-only, and have tests for malformed inputs, symlinks, permissions, and platform differences.
 
