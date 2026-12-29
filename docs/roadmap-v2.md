@@ -64,9 +64,12 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 - [x] Add prerequisite-aware progression for the new intermediate and advanced lessons.
 - [x] Add regression coverage for advanced lesson assessment and prerequisite gating.
 - [x] Keep answer assessment deterministic and data-only; no submitted source code is executed.
-- [x] Add prerequisite-gated guided project briefs, deliverables, and bounded scoring rubrics.\n- [ ] Add project submission storage, feedback history, and richer project views.
-- [x] Add deterministic SM-2-style spaced review with bounded intervals, lapse reset, due-card selection, and local SQLite-settings persistence.\n- [ ] Add adaptive question selection from item-level performance and mastery signals.
-- [x] Add local learning analytics for completion, attempts, best scores, mastery, and lessons to revisit.\n- [ ] Add optional points, badges, streaks, and richer user-controlled analytics.
+- [x] Add prerequisite-gated guided project briefs, deliverables, and bounded scoring rubrics.
+- [ ] Add project submission storage, feedback history, and richer project views.
+- [x] Add deterministic SM-2-style spaced review with bounded intervals, lapse reset, due-card selection, and local SQLite-settings persistence.
+- [ ] Add adaptive question selection from item-level performance and mastery signals.
+- [x] Add local learning analytics for completion, attempts, best scores, mastery, and lessons to revisit.
+- [ ] Add optional points, badges, streaks, and richer user-controlled analytics.
 - [ ] Add constrained AST-based code exercise evaluation with explicit rubrics.
 - [ ] Complete bilingual lesson content and accessible curriculum navigation.
 - Do not use `eval`, `exec`, unrestricted subprocesses, or in-process execution for submitted code. Any future executable evaluator requires a separately reviewed sandbox design, resource limits, filesystem/network isolation, and an explicit opt-in.
@@ -92,7 +95,9 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 - [x] Add a regex tester with strict input bounds, match limits, and a 50 ms timeout using the optional regex extra.
 - [ ] Add virtual environment discovery and creation; never silently delete or overwrite environments.
 - [ ] Add JSON/YAML/XML inspection and validation; YAML parser remains an optional extra.
-- [x] Add static dependency inventory for PEP 621/Poetry metadata and requirements files, Python constraints, optional groups, lockfile presence, and duplicate declarations.\n- [x] Expose dependency inventory through the CLI.\n- [ ] Add resolver-backed compatibility checks and safe update previews; no silent package installation or mutation.
+- [x] Add static dependency inventory for PEP 621/Poetry metadata and requirements files, Python constraints, optional groups, lockfile presence, and duplicate declarations.
+- [x] Expose dependency inventory through the CLI.
+- [ ] Add resolver-backed compatibility checks and safe update previews; no silent package installation or mutation.
 
 **Exit gate:** tools operate on explicit paths/repositories, default to read-only, and have tests for malformed inputs, symlinks, permissions, and platform differences.
 
@@ -109,9 +114,12 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 - [x] Add restore-archive validation and path-traversal/tamper detection without extraction.
 - [x] Expose CSV profile, rename preview, backup, and backup verification CLI commands.
 - [x] Add explicit batch-rename apply with collision-safe rollback.
-- [x] Add bounded symlink-free folder snapshots and created/modified/deleted change detection; truncated snapshots are rejected.\n- [ ] Add persistent folder rules, event delivery, and restart/recovery orchestration; no always-running background daemon by default.
-- [x] Add a bounded interval schedule calculation primitive that advances without drift.\n- [ ] Add local scheduling adapters with OS-specific documentation and clear ownership of scheduled tasks.
-- [x] Add fixed read-only pipeline steps for file hashing, CSV profiling, and Python AST inspection; arbitrary shell/code execution is rejected.\n- [ ] Add streaming transformation steps and reusable report templates.
+- [x] Add bounded symlink-free folder snapshots and created/modified/deleted change detection; truncated snapshots are rejected.
+- [ ] Add persistent folder rules, event delivery, and restart/recovery orchestration; no always-running background daemon by default.
+- [x] Add a bounded interval schedule calculation primitive that advances without drift.
+- [ ] Add local scheduling adapters with OS-specific documentation and clear ownership of scheduled tasks.
+- [x] Add fixed read-only pipeline steps for file hashing, CSV profiling, and Python AST inspection; arbitrary shell/code execution is rejected.
+- [ ] Add streaming transformation steps and reusable report templates.
 - [x] Add verified restore execution with preflight collision checks, explicit confirmation, streaming checksum verification, no-overwrite publication, and rollback.
 - [ ] Add safe cancellation, logs, and recovery behavior for interrupted operations.
 
@@ -129,7 +137,9 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 - [x] Ensure extension registration never imports or executes third-party code.
 - [x] Add public AST inspection, automation, and AI request/response contracts with compatibility documentation.
 - [x] Add versioned input/output parameter schemas, permission declarations, and standardized success/error result contracts.
-- [x] Add Ed25519 detached-signature verification, local trusted-key allowlist, key revocation, tamper detection, and explicit trust decisions.\n- [x] Add minimum MAJOR.MINOR API compatibility negotiation for tool contracts.\n- [ ] Add deprecation tooling, key lifecycle UX, and full plugin threat-model approval.
+- [x] Add Ed25519 detached-signature verification, local trusted-key allowlist, key revocation, tamper detection, and explicit trust decisions.
+- [x] Add minimum MAJOR.MINOR API compatibility negotiation for tool contracts.
+- [ ] Add deprecation tooling, key lifecycle UX, and full plugin threat-model approval.
 - [ ] Add API compatibility checks across supported Python versions.
 
 **Exit gate:** API compatibility tests, plugin threat model, permission model, and migration policy are approved.
@@ -146,7 +156,8 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 - [x] Add `python-toolkit-gui` and `python -m python_toolkit.gui` launchers.
 - [ ] Add settings, file workflows, full progress analytics, and project views.
 - [ ] Validate Windows/macOS/Linux GUI packaging and Tk availability.
-- [x] Add keyboard shortcuts for primary pages and search, plus a high-contrast mode toggle.\n- [ ] Complete keyboard traversal audit, screen-reader semantics, scalable text, and verified contrast ratios.
+- [x] Add keyboard shortcuts for primary pages and search, plus a high-contrast mode toggle.
+- [ ] Complete keyboard traversal audit, screen-reader semantics, scalable text, and verified contrast ratios.
 - [ ] Complete Persian RTL behavior and mixed-direction code/text handling.
 - [ ] Add automated UI smoke tests and manual accessibility checks.
 - Keep GUI optional so CLI-only installations remain lightweight.
@@ -163,9 +174,12 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 - [x] Require explicit per-request consent before a provider can receive context.
 - [x] Require caller-supplied credentials for each request; the service does not persist credentials.
 - [x] Bound prompt, context, and response sizes and verify provider identity.
-- [x] Implement optional Gemini generateContent adapter using HTTPS, caller-supplied key header, bounded payload/response, timeout, and sanitized diagnostics.\n- [ ] Run a live Gemini smoke test with an owner-supplied credential and validate provider account settings.
-- [x] Expose an exact prompt/context preview API and require explicit consent before network transfer.\n- [ ] Integrate preview and confirmation into GUI before transmission.
-- [x] Add mocked-network adapter tests for success, consent denial, and sanitized network failure.\n- [ ] Add provider rate-limit/backoff handling and sandbox/live contract tests.
+- [x] Implement optional Gemini generateContent adapter using HTTPS, caller-supplied key header, bounded payload/response, timeout, and sanitized diagnostics.
+- [ ] Run a live Gemini smoke test with an owner-supplied credential and validate provider account settings.
+- [x] Expose an exact prompt/context preview API and require explicit consent before network transfer.
+- [ ] Integrate preview and confirmation into GUI before transmission.
+- [x] Add mocked-network adapter tests for success, consent denial, and sanitized network failure.
+- [ ] Add provider rate-limit/backoff handling and sandbox/live contract tests.
 - [ ] Keep AI suggestions advisory; never execute generated code automatically.
 - No provider is mandatory; local/offline workflows remain fully usable.
 
