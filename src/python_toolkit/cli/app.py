@@ -752,6 +752,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                 lock_report = audit_lockfile(args.path, lockfile=args.lockfile)
                 emit(json.dumps(asdict(lock_report), ensure_ascii=False, indent=2))
                 return 0
+            if args.developer_action == "resolve":
+                resolution = resolve_dependencies(
+                    args.path, allow_network=args.network, timeout_seconds=args.timeout
+                )
+                emit(json.dumps(asdict(resolution), ensure_ascii=False, indent=2))
+                return 0
             if args.developer_action == "github":
                 github_report = asdict(inspect_github_repository(args.path))
                 emit(json.dumps(github_report, ensure_ascii=False, indent=2))
