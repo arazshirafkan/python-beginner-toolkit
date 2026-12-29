@@ -31,6 +31,12 @@ def test_translate_output_translates_more_direct_command_labels():
     assert translate_output(output, "fa") == (
         "ردیف‌ها: 12\nستون‌ها: 4\nنسخه پشتیبان ایجاد شد: /tmp/backup.zip\n"
     )
+    assert translate_output("Exercises:\nLesson: basics\nAttempts: 3", "fa") == (
+        "تمرین‌ها:\nدرس: basics\nتعداد تلاش‌ها: 3"
+    )
+    assert translate_output("Imported progress for 4 lesson(s).", "fa") == (
+        "پیشرفت برای 4 lesson(s)."
+    )
 
 
 def test_translate_output_leaves_structured_json_unchanged():
