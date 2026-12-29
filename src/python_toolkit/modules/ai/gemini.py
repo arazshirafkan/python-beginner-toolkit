@@ -90,7 +90,7 @@ class GeminiProvider:
             method="POST",
         )
         try:
-            with urlopen(outbound, timeout=self.timeout) as response:
+            with urlopen(outbound, timeout=self.timeout) as response:  # nosec B310 - fixed HTTPS API endpoint
                 raw = response.read(MAX_GEMINI_RESPONSE_BYTES + 1)
         except HTTPError as error:
             raise ValidationError(f"Gemini request failed with HTTP status {error.code}.") from None
