@@ -51,6 +51,8 @@ from python_toolkit.modules.developer import (
     find_virtual_environments,
     inspect_git_repository,
     inspect_github_repository,
+    create_project_scaffold,
+    preview_project_scaffold,
     inspect_python_file,
     test_regex,
     inspect_xml_file,
@@ -157,6 +159,7 @@ def _interactive_developer() -> None:
     print("Git: dev git <repository-path> (local, read-only; no fetch or network access).")
     print("Regex: dev regex <pattern> <text> (requires the optional [regex] extra).")
     print("GitHub: dev github <repository> (requires the official gh CLI and gh auth login).")
+    print("Scaffolding: dev scaffold-preview <new-directory> --template package|cli|script.")
 
 
 def _interactive_automation() -> None:
@@ -595,6 +598,17 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.developer_action == "github":
                 github_report = asdict(inspect_github_repository(args.path))
                 print(json.dumps(github_report, ensure_ascii=False, indent=2))
+                return 0
+            if args.developer_action == "scaffold-preview":
+                scaffold_preview = asdict(
+                    preview_project_scaffold(args.path, template=args.template)
+                )
+                print(json.dumps(scaffold_preview, ensure_ascii=False, indent=2))
+                return 0
+            if args.developer_action == "scaffold":
+                scaffold_plan = preview_project_scaffold(args.path, template=args.template)
+                created = create_project_scaffold(scaffold_plan, confirm=args.confirm)
+                print(json.dumps({"created": created}, ensure_ascii=False, indent=2))
                 return 0
             pprint(validate_yaml_file(args.path), sort_dicts=False)
             return 0

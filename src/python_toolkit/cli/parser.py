@@ -243,6 +243,15 @@ def build_parser() -> argparse.ArgumentParser:
         "github", help="Read GitHub repository metadata using the official gh CLI."
     )
     github_parser.add_argument("path")
+    for action, description in (
+        ("scaffold-preview", "Preview a fixed Python project template without writing files."),
+        ("scaffold", "Create a reviewed project template after explicit confirmation."),
+    ):
+        scaffold_parser = developer_sub.add_parser(action, help=description)
+        scaffold_parser.add_argument("path")
+        scaffold_parser.add_argument("--template", choices=("script", "package", "cli"), default="package")
+        if action == "scaffold":
+            scaffold_parser.add_argument("--confirm", action="store_true")
 
     automation = subparsers.add_parser("automation", help="Local-first data and file automation.")
     automation_sub = automation.add_subparsers(dest="automation_action", required=True)

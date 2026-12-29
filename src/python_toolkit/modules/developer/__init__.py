@@ -9,6 +9,11 @@ from python_toolkit.modules.developer.git_inspection import (
     GitRepositoryReport,
     inspect_git_repository,
 )
+from python_toolkit.modules.developer.project_scaffold import (
+    ProjectScaffoldPreview,
+    create_project_scaffold,
+    preview_project_scaffold,
+)
 from python_toolkit.modules.developer.regex_tools import RegexMatch, RegexReport, test_regex
 from python_toolkit.modules.developer.python_inspection import (
     ProjectStructureReport,
@@ -34,6 +39,7 @@ __all__ = [
     "GitHubRepositoryReport",
     "GitRepositoryReport",
     "ProjectStructureReport",
+    "ProjectScaffoldPreview",
     "RegexMatch",
     "RegexReport",
     "PythonSourceReport",
@@ -44,6 +50,8 @@ __all__ = [
     "inspect_git_repository",
     "inspect_github_repository",
     "test_regex",
+    "create_project_scaffold",
+    "preview_project_scaffold",
     "inspect_xml",
     "inspect_xml_file",
     "inspect_python_file",
