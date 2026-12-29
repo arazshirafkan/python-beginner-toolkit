@@ -250,6 +250,8 @@ class WatchStateStore:
             if (
                 not isinstance(relative, str)
                 or not relative
+                or relative in {".", ".."}
+                or str(path) != relative
                 or "\\" in relative
                 or "\x00" in relative
                 or path.is_absolute()
