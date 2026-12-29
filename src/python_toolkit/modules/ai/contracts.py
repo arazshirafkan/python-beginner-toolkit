@@ -72,5 +72,7 @@ class AIService:
             raise ValidationError("A provider credential must be supplied for this request.")
         response = self._provider.complete(request, credential)
         if response.provider_id != self._provider.provider_id:
-            raise ValidationError("AI provider response identity does not match the selected provider.")
+            raise ValidationError(
+                "AI provider response identity does not match the selected provider."
+            )
         return response
