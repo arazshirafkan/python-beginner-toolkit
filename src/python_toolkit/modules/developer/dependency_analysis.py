@@ -1,0 +1,120 @@
+"""Read-only dependency inventory and compatibility hints for Python projects.
+
+This module parses project metadata; it never installs, resolves, or executes packages.
+It intentionally reports declared constraints rather than claiming to solve dependency graphs.
+"""
+from __future__ import annotations
+
+import re
+import tomllib
+from dataclasses import dataclass
+from pathlib import Path
+
+from python_toolkit.core.errors import ValidationError
+
+MAX_METADATA_BYTES = 2_000_000
+_LOCKFILES = ("uv.lock", "poetry.lock", "Pipfile.lock", "pdm.lock", "conda-lock.yml")
+_REQUIREMENT = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)(?:\[([^]]+)\])?(.*)$")
+
+
+@dataclass(frozen=True, slots=True)
+class DependencyItem:
+    name: str
+    constraint: str
+    source: str
+    direct_url: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class DependencyReport:
+    project_root: str
+    python_requires: str | None
+    dependencies: tuple[DependencyItem, ...]
+    optional_groups: tuple[str, ...]
+    lockfiles: tuple[str, ...]
+    warnings: tuple[str, ...]
+
+
+def _parse_requirement(value: str, source: str) -> DependencyItem:
+    raw = value.strip()
+    if not raw or raw.startswith("#"):
+        raise ValidationError("Dependency entries must be non-empty requirement strings.")
+    if raw.startswith((".", "/", "git+", "https://", "http://")):
+        return DependencyItem(raw, "", source, True)
+    match = _REQUIREMENT.fullmatch(raw)
+    if match is None:
+        raise ValidationError(f"Unsupported or invalid dependency declaration: {raw!r}")
+    name, extras, tail = match.groups()
+    if any(char in tail for char in (";", "\n", "\r")):
+        # Markers are retained verbatim; multiline entries are not accepted.
+        if "\n" in tail or "\r" in tail:
+            raise ValidationError("Dependency declarations must be single-line values.")
+    return DependencyItem(name, (f"[{extras}]" if extras else "") + tail.strip(), source)
+
+
+def inspect_dependencies(project_root: str | Path) -> DependencyReport:
+    """Inventory dependencies from pyproject.toml and requirements*.txt files."""
+    root = Path(project_root).expanduser()
+    if root.is_symlink() or not root.is_dir():
+        raise ValidationError("Project root must be an existing non-symlink directory.")
+    items: list[DependencyItem] = []
+    python_requires: str | None = None
+    optional_groups: set[str] = set()
+    pyproject = root / "pyproject.toml"
+    if pyproject.exists():
+        if pyproject.is_symlink() or not pyproject.is_file():
+            raise ValidationError("pyproject.toml must be a regular non-symlink file.")
+        try:
+            if pyproject.stat().st_size > MAX_METADATA_BYTES:
+                raise ValidationError("pyproject.toml exceeds the 2 MB inspection limit.")
+            data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, tomllib.TOMLDecodeError) as error:
+            raise ValidationError(f"Unable to parse pyproject.toml: {error}") from error
+        project = data.get("project", {})
+        if isinstance(project, dict):
+            requires = project.get("requires-python")
+            python_requires = requires if isinstance(requires, str) else None
+            dependencies = project.get("dependencies", [])
+            if isinstance(dependencies, list):
+                items.extend(_parse_requirement(entry, "pyproject.toml") for entry in dependencies if isinstance(entry, str))
+            optional = project.get("optional-dependencies", {})
+            if isinstance(optional, dict):
+                for group, values in optional.items():
+                    optional_groups.add(str(group))
+                    if isinstance(values, list):
+                        items.extend(_parse_requirement(entry, f"pyproject.toml:{group}") for entry in values if isinstance(entry, str))
+        tool = data.get("tool", {})
+        poetry = tool.get("poetry", {}) if isinstance(tool, dict) else {}
+        if isinstance(poetry, dict) and not items:
+            python_requires = python_requires or (poetry.get("dependencies", {}).get("python") if isinstance(poetry.get("dependencies"), dict) else None)
+            for name, spec in (poetry.get("dependencies", {}) if isinstance(poetry.get("dependencies"), dict) else {}).items():
+                if name.lower() == "python":
+                    continue
+                constraint = spec if isinstance(spec, str) else str(spec)
+                items.append(_parse_requirement(f"{name}{constraint}", "pyproject.toml:poetry"))
+    for requirements in sorted(root.glob("requirements*.txt")):
+        if requirements.is_symlink() or not requirements.is_file():
+            continue
+        try:
+            if requirements.stat().st_size > MAX_METADATA_BYTES:
+                raise ValidationError(f"{requirements.name} exceeds the 2 MB inspection limit.")
+            for line in requirements.read_text(encoding="utf-8").splitlines():
+                line = line.strip()
+                if not line or line.startswith("#") or line.startswith(("-r ", "--requirement ")):
+                    continue
+                items.append(_parse_requirement(line, requirements.name))
+        except (OSError, UnicodeError) as error:
+            raise ValidationError(f"Unable to read {requirements.name}: {error}") from error
+    lockfiles = tuple(name for name in _LOCKFILES if (root / name).is_file() and not (root / name).is_symlink())
+    warnings: list[str] = []
+    if not pyproject.exists() and not tuple(root.glob("requirements*.txt")):
+        warnings.append("No supported dependency manifest was found.")
+    if items and not lockfiles:
+        warnings.append("No recognized lockfile was found; declared ranges are not a reproducible resolution.")
+    if python_requires is None:
+        warnings.append("No Python version constraint was declared.")
+    names = [item.name.casefold() for item in items]
+    duplicates = sorted({name for name in names if names.count(name) > 1})
+    if duplicates:
+        warnings.append("Dependencies are declared more than once: " + ", ".join(duplicates))
+    return DependencyReport(str(root), python_requires, tuple(items), tuple(sorted(optional_groups)), lockfiles, tuple(warnings))
