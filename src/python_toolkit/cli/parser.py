@@ -205,7 +205,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     learn_sub.add_parser("analytics", help="Show learning completion and revision analytics.")
     learn_sub.add_parser("projects", help="List guided projects unlocked by completed lessons.")
-    submissions = learn_sub.add_parser(
+    learn_sub.add_parser(
         "project-submissions", help="List locally saved guided-project submissions and feedback."
     )
     project_submit = learn_sub.add_parser(
