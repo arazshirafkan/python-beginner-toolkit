@@ -43,6 +43,7 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 - [ ] Modularize CLI command groups without changing command semantics.
 - [x] Fix the interactive Learning Lab menu dispatch defect and add a regression test.
 - [x] Add interactive tool search and help shortcuts.
+- [x] Register Developer and Automation tools in the catalogue and enforce menu dispatch coverage with a regression test.
 - [x] Add dependency-free English/Persian message catalogues with fallback behavior.
 - [x] Add dependency-free terminal color helpers honoring TTY, `NO_COLOR`, `FORCE_COLOR`, and `TERM=dumb`.
 - [x] Wire language and color preferences into the interactive menu using `--language` and `--color`.
@@ -125,7 +126,7 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 - [x] Add metadata-only extension manifests with API-version validation and explicit enablement/permission grants.
 - [x] Ensure extension registration never imports or executes third-party code.
 - [x] Add public AST inspection, automation, and AI request/response contracts with compatibility documentation.
-- [ ] Add versioned input/output schemas and standardized tool result/error contracts.
+- [x] Add versioned input/output parameter schemas, permission declarations, and standardized success/error result contracts.
 - [ ] Add extension provenance, signature/trust policy, compatibility negotiation, and deprecation tooling.
 - [ ] Add API compatibility checks across supported Python versions.
 
