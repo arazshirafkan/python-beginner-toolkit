@@ -54,6 +54,7 @@ from python_toolkit.modules.developer import (
     validate_yaml_file,
 )
 from python_toolkit.modules.automation import (
+    apply_batch_rename,
     create_backup,
     preview_backup_restore,
     preview_batch_rename,
@@ -493,6 +494,19 @@ def main(argv: Sequence[str] | None = None) -> int:
                     suffix=args.suffix,
                     extension=args.extension,
                 )
+            elif args.automation_action == "rename-apply":
+                previews = preview_batch_rename(
+                    args.directory,
+                    prefix=args.prefix,
+                    suffix=args.suffix,
+                    extension=args.extension,
+                )
+                print(json.dumps(
+                    [asdict(item) for item in previews], ensure_ascii=False, indent=2
+                ))
+                applied = apply_batch_rename(previews, confirm=args.confirm)
+                print(json.dumps({"applied": applied}, ensure_ascii=False, indent=2))
+                return 0
             elif args.automation_action == "backup":
                 result = create_backup(args.source, args.destination, confirm=args.confirm)
                 print(f"Backup created: {result}")
