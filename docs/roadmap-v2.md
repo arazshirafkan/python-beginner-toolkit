@@ -99,6 +99,8 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 
 - [x] Add streaming CSV profiling with file-size and row-count limits.
 - [x] Add non-recursive batch-rename previews; preview never mutates files.
+- [x] Add confirmed batch-rename apply with preflight collision checks and rollback.
+- [x] Expose separate preview and explicit-confirmation apply CLI commands.
 - [x] Add ZIP backup creation requiring explicit confirmation.
 - [x] Add backup manifests with SHA-256 checksums and bounded file/size limits.
 - [x] Add restore-archive validation and path-traversal/tamper detection without extraction.
