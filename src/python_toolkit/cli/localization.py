@@ -100,7 +100,11 @@ def translate_output(text: str, language: str = "en") -> str:
     exact = _OUTPUT_EXACT[language]
     prefixes = _OUTPUT_PREFIX.get(language, {})
     translated_lines: list[str] = []
-    for line in text.splitlines():
+    lines = text.split("\n")
+    has_trailing_newline = len(lines) > 1 and lines[-1] == ""
+    if has_trailing_newline:
+        lines = lines[:-1]
+    for line in lines:
         translated = exact.get(line)
         if translated is None:
             translated = line
@@ -109,4 +113,5 @@ def translate_output(text: str, language: str = "en") -> str:
                     translated = target + line[len(source):]
                     break
         translated_lines.append(translated)
-    return "\n".join(translated_lines)
+    result = "\n".join(translated_lines)
+    return result + "\n" if has_trailing_newline else result
