@@ -110,6 +110,13 @@ def main() -> int:
     root.bind("<Control-Key-f>", focus_tool_search)
     visible_tools = list(tool_catalogue)
 
+    def apply_text_direction(widget: tk.Text, selected_language: str) -> None:
+        widget.tag_configure("rtl", justify="right")
+        widget.tag_configure("ltr", justify="left")
+        widget.tag_remove("rtl", "1.0", tk.END)
+        widget.tag_remove("ltr", "1.0", tk.END)
+        widget.tag_add("rtl" if selected_language == "fa" else "ltr", "1.0", tk.END)
+
     def render_tools(_event: object | None = None) -> None:
         query = tool_search.get().strip().casefold()
         nonlocal visible_tools
@@ -169,13 +176,6 @@ def main() -> int:
     answers_input.grid(row=2, column=0, sticky="ew")
     assessment_result = ttk.Label(lesson_panel, text="", wraplength=600)
     assessment_result.grid(row=3, column=0, sticky="w", pady=8)
-    def apply_text_direction(widget: tk.Text, selected_language: str) -> None:
-        widget.tag_configure("rtl", justify="right")
-        widget.tag_configure("ltr", justify="left")
-        widget.tag_remove("rtl", "1.0", tk.END)
-        widget.tag_remove("ltr", "1.0", tk.END)
-        widget.tag_add("rtl" if selected_language == "fa" else "ltr", "1.0", tk.END)
-
     contrast_widgets = (
         tool_search, tool_list, tool_details,
         lesson_list, lesson_content, answers_input,
