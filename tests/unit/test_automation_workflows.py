@@ -41,7 +41,10 @@ def test_folder_watcher_detects_create_modify_delete(tmp_path):
 def test_pipeline_runs_only_fixed_read_only_steps(tmp_path):
     source = tmp_path / "module.py"
     source.write_text("def hello():\n    return 1\n", encoding="utf-8")
-    report = run_pipeline((PipelineStep("file-hash", str(source)), PipelineStep("python-inspect", str(source))))
+    report = run_pipeline((
+        PipelineStep("file-hash", str(source)),
+        PipelineStep("python-inspect", str(source)),
+    ))
     assert report.completed_steps == 2
     assert "functions" in report.results[1][1]
     with pytest.raises(ValidationError, match="Unsupported"):
