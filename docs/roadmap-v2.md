@@ -106,7 +106,7 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 - [x] Add backup manifests with SHA-256 checksums and bounded file/size limits.
 - [x] Add restore-archive validation and path-traversal/tamper detection without extraction.
 - [x] Expose CSV profile, rename preview, backup, and backup verification CLI commands.
-- [ ] Add explicit batch-rename apply with collision-safe rollback.
+- [x] Add explicit batch-rename apply with collision-safe rollback.
 - [ ] Add folder rules and bounded watch operations; no always-running background daemon by default.
 - [ ] Add local scheduling adapters with OS-specific documentation and clear ownership of scheduled tasks.
 - [ ] Add streaming data transformation pipelines and reusable report templates.
@@ -176,7 +176,7 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 - [x] Add focused unit/integration coverage for new learning, presentation, developer, automation, extension, AI-contract, and GUI-import behavior.
 - [ ] Run Ruff, strict mypy, all pytest tests, Bandit, pip-audit, package build, and wheel/sdist clean-install checks on the latest PR head.
 - [x] Inspect first v2 CI attempt and identify/fix its Ruff E501 and unused-import failures.
-- [ ] Re-run CI after the first lint fixes and resolve all remaining lint, type, test, security, and build failures.
+- [ ] Re-run CI after each corrective commit and resolve all remaining lint, type, test, security, and build failures. The latest inspected run exposed five Ruff B009 findings in dynamic optional-parser attribute access; the code has been corrected, but a complete run on the newest head is still pending.
 - [ ] Full Windows, macOS Intel/Apple Silicon where runners are available, and Linux test matrix.
 - [ ] Supported Python-version matrix aligned with actual CI and GUI dependencies.
 - [ ] GUI, accessibility, packaging, and upgrade/migration tests on supported operating systems.
