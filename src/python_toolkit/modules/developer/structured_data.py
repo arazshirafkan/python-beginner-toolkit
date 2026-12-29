@@ -39,7 +39,7 @@ def inspect_xml(text: str) -> XMLSummary:
     """Parse a bounded XML document while rejecting DTD and entity declarations."""
     if len(text.encode("utf-8")) > MAX_DOCUMENT_BYTES:
         raise ValidationError("XML document exceeds the 1 MB inspection limit.")
-    if re.search(r"<!\\s*(DOCTYPE|ENTITY)\\b", text, flags=re.IGNORECASE):
+    if re.search(r"<!\s*(DOCTYPE|ENTITY)\b", text, flags=re.IGNORECASE):
         raise ValidationError("XML DTD and entity declarations are not supported.")
     try:
         root = ET.fromstring(text)
