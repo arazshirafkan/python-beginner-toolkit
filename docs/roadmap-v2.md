@@ -192,10 +192,11 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 
 ## Phase 8 — Quality, security, and v2 release
 
-**Status: Core CI quality gates pass on the current validated head (10/10 jobs, 343 tests); release readiness remains blocked by unfinished product phases, platform/accessibility review, and external PyPI setup.**
+**Status: Earlier baseline passed the full CI matrix (10/10 jobs, 343 tests); latest branch head has not yet passed CI, and release readiness remains blocked by unfinished product phases, platform/accessibility review, and external PyPI setup.**
 
 - [x] Add focused unit/integration coverage for new learning, presentation, developer, automation, extension, AI-contract, and GUI-import behavior.
-- [x] Run Ruff, strict mypy, all pytest tests, Bandit, pip-audit, package build, and wheel/sdist clean-install checks on the latest validated PR head (343 tests passed).
+- [x] Run Ruff, strict mypy, all pytest tests, Bandit, pip-audit, package build, and wheel/sdist clean-install checks on an earlier validated PR head (343 tests passed).
+- [ ] Re-run all quality gates on the final v2 branch head after the latest feature and typing fixes.
 - [x] Inspect first v2 CI attempt and identify/fix its Ruff E501 and unused-import failures.
 - [x] Re-run CI after corrective commits and resolve the discovered Ruff B009 findings and five test-fixture failures (escaped newlines and ANSI escape assertion). The fixes were verified by the successful full run. The local Git inspection addition also passed the full matrix.
 - [x] Full Windows, macOS Intel, and Linux test matrix. Apple Silicon runners are not part of the current matrix.
