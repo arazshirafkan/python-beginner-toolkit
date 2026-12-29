@@ -19,8 +19,21 @@ Review ratings use a 0-5 recall-quality scale. Review cards are stored in the
 local progress database. Quiz results also persist per-exercise correct and
 attempt counts. The `learn recommend` command uses those counts to prioritize
 the weakest exercises deterministically. Guided project briefs unlock only
-after their lesson prerequisites are completed. Rubric scoring is available
-through the `python_toolkit.modules.learning` API.
+after their lesson prerequisites are completed.
+
+Project submissions are local metadata records. The toolkit does not upload,
+open, or execute learner project files. Use a unique lowercase submission ID:
+
+```bash
+python -m python_toolkit learn project-submit cli-task-tracker task-tracker-v1 --summary "Implemented add/list/complete with tests" --artifact-reference "file:///path/to/project"
+python -m python_toolkit learn project-submissions
+python -m python_toolkit learn project-review task-tracker-v1 --feedback "Improve validation" --scores '{"correctness":30,"validation":18,"design":16,"tests":14,"documentation":9}'
+```
+
+Rubric scores must include every criterion for the selected project, with
+integer values within each criterion's maximum. Submission history and review
+feedback are stored in the local progress database and included in progress
+exports.
 
 ## Developer tools
 
