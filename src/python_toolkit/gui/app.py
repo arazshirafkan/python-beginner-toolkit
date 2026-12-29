@@ -7,7 +7,7 @@ import json
 from python_toolkit.cli.localization import translate
 from python_toolkit.core.errors import ToolkitError
 from python_toolkit.core.registry import create_default_registry
-from python_toolkit.modules.learning.learning import get_lesson, list_lessons, assess_answers
+from python_toolkit.modules.learning.learning import list_lessons, assess_answers
 from python_toolkit.modules.learning.storage import ProgressStore, default_database_path
 
 
