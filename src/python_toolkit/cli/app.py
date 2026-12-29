@@ -56,6 +56,7 @@ from python_toolkit.modules.learning.projects import (
 )
 from python_toolkit.modules.developer import (
     audit_lockfile,
+    resolve_dependencies,
     check_installed_compatibility,
     inspect_dependencies,
     analyze_project,
