@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import hashlib
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from python_toolkit.core.errors import ValidationError
@@ -76,11 +76,11 @@ def next_schedule(schedule: Schedule, *, now: datetime | None = None) -> Schedul
         raise ValidationError("Schedule time must be an ISO-8601 timestamp.") from error
     if due.tzinfo is None:
         raise ValidationError("Schedule time must include a timezone.")
-    current = now or datetime.now(timezone.utc)
+    current = now or datetime.now(UTC)
     if current.tzinfo is None:
         raise ValidationError("Schedule clock must include a timezone.")
-    due = due.astimezone(timezone.utc)
-    current = current.astimezone(timezone.utc)
+    due = due.astimezone(UTC)
+    current = current.astimezone(UTC)
     if type(schedule.enabled) is not bool:
         raise ValidationError("Schedule enabled flag must be a boolean.")
     if not schedule.enabled:
