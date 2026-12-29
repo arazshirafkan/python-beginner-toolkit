@@ -9,7 +9,7 @@ import base64
 import binascii
 import json
 from dataclasses import dataclass
-from typing import Mapping
+from collections.abc import Mapping
 
 from python_toolkit.core.errors import ValidationError
 from python_toolkit.core.extensions import ExtensionManifest, SUPPORTED_EXTENSION_API
