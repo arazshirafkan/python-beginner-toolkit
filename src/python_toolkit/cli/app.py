@@ -53,6 +53,7 @@ from python_toolkit.modules.learning.storage import ProgressStore
 from python_toolkit.modules.developer import (
     analyze_project,
     inspect_dependencies,
+    check_installed_compatibility,
     find_virtual_environments,
     inspect_git_repository,
     inspect_github_repository,
@@ -710,6 +711,11 @@ Exercises:")
             if args.developer_action == "dependencies":
                 dependency_report = asdict(inspect_dependencies(args.path))
                 emit(json.dumps(dependency_report, ensure_ascii=False, indent=2))
+                return 0
+            if args.developer_action == "compatibility":
+                inventory = inspect_dependencies(args.path)
+                compatibility = check_installed_compatibility(inventory)
+                emit(json.dumps(asdict(compatibility), ensure_ascii=False, indent=2))
                 return 0
             if args.developer_action == "github":
                 github_report = asdict(inspect_github_repository(args.path))
