@@ -22,11 +22,11 @@ prerequisites are completed. Rubric scoring is available through the
 ## Developer tools
 
 ```bash
-python -m python_toolkit dev dependencies .
+python -m python_toolkit dev dependencies .\npython -m python_toolkit dev compatibility .
 python -m python_toolkit dev inspect src/example.py
 ```
 
-Dependency inspection is static metadata inventory, not a package resolver.
+Dependency inventory is static metadata inspection. Compatibility checks compare declared PEP 440 constraints\nwith the currently installed environment without network access or package mutation. They are not a\nresolver and do not prove compatibility on other operating systems or Python versions.
 
 ## Automation
 
