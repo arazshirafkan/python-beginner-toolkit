@@ -40,4 +40,4 @@ def test_regex_rejects_invalid_expression():
 
 def test_regex_interrupts_catastrophic_backtracking():
     with pytest.raises(ValidationError, match="50 ms"):
-        run_regex_test(r"(a+)+$", "a" * 20_000 + "!")
+        run_regex_test(r"(a+)+$", "a" * 19_999 + "!")
