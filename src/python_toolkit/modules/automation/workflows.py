@@ -5,9 +5,12 @@ No daemon is installed, no arbitrary command is run, and folder watching is poll
 from __future__ import annotations
 
 import hashlib
+import json
+import os
+import tempfile
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from python_toolkit.core.errors import ValidationError
 
@@ -187,3 +190,133 @@ def run_pipeline(steps: tuple[PipelineStep, ...]) -> PipelineReport:
             value = f"{report.function_count} functions; {report.class_count} classes"
         results.append((step.step_type, value))
     return PipelineReport(len(results), tuple(results))
+
+
+
+class WatchStateStore:
+    """Persist polling snapshots atomically so a watcher can resume after restart."""
+
+    MAX_STATE_BYTES = 2_000_000
+
+    def __init__(self, state_file: str | Path) -> None:
+        self.path = Path(state_file).expanduser()
+        if self.path.is_symlink():
+            raise ValidationError("Watch state path must not be a symbolic link.")
+        if self.path.parent.is_symlink():
+            raise ValidationError("Watch state directory must not be a symbolic link.")
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+
+    def load(self, *, expected_root: str | Path | None = None) -> WatchSnapshot | None:
+        """Load a bounded, validated snapshot; return None when no state exists yet."""
+        if self.path.is_symlink():
+            raise ValidationError("Watch state path must not be a symbolic link.")
+        if not self.path.exists():
+            return None
+        if not self.path.is_file() or self.path.stat().st_size > self.MAX_STATE_BYTES:
+            raise ValidationError("Watch state must be a regular file no larger than 2 MB.")
+        try:
+            raw = self.path.read_text(encoding="utf-8")
+            payload = json.loads(raw)
+        except (OSError, UnicodeError, json.JSONDecodeError, RecursionError) as error:
+            raise ValidationError("Watch state file is not valid UTF-8 JSON.") from error
+        if (
+            not isinstance(payload, dict)
+            or set(payload) != {"schema_version", "root", "entries", "truncated"}
+            or type(payload["schema_version"]) is not int
+            or payload["schema_version"] != 1
+            or not isinstance(payload["root"], str)
+            or type(payload["truncated"]) is not bool
+            or payload["truncated"]
+            or not isinstance(payload["entries"], list)
+            or len(payload["entries"]) > MAX_WATCH_FILES
+        ):
+            raise ValidationError("Watch state schema or bounds are invalid.")
+        entries: list[WatchEntry] = []
+        seen: set[str] = set()
+        for item in payload["entries"]:
+            if not isinstance(item, dict) or set(item) != {
+                "relative_path", "size", "modified_ns", "sha256"
+            }:
+                raise ValidationError("Watch state contains an invalid entry.")
+            relative = item["relative_path"]
+            size = item["size"]
+            modified_ns = item["modified_ns"]
+            digest = item["sha256"]
+            path = PurePosixPath(relative) if isinstance(relative, str) else PurePosixPath(".")
+            if (
+                not isinstance(relative, str)
+                or not relative
+                or "\\" in relative
+                or "\x00" in relative
+                or path.is_absolute()
+                or any(part in {"", ".", ".."} for part in path.parts)
+                or relative in seen
+                or type(size) is not int
+                or not 0 <= size <= MAX_WATCH_BYTES
+                or type(modified_ns) is not int
+                or modified_ns < 0
+                or not isinstance(digest, str)
+                or len(digest) != 64
+                or any(character not in "0123456789abcdef" for character in digest)
+            ):
+                raise ValidationError("Watch state entry is outside allowed bounds.")
+            seen.add(relative)
+            entries.append(WatchEntry(relative, size, modified_ns, digest))
+        snapshot = WatchSnapshot(payload["root"], tuple(entries), False)
+        if expected_root is not None:
+            if Path(snapshot.root).resolve() != Path(expected_root).expanduser().resolve():
+                raise ValidationError("Stored watch state belongs to a different folder.")
+        return snapshot
+
+    def save(self, snapshot: WatchSnapshot) -> Path:
+        """Atomically replace the saved state; truncated snapshots are never persisted."""
+        if not isinstance(snapshot, WatchSnapshot) or snapshot.truncated:
+            raise ValidationError("Only complete folder snapshots can be persisted.")
+        if len(snapshot.entries) > MAX_WATCH_FILES:
+            raise ValidationError("Watch state exceeds the maximum file count.")
+        # Reuse the strict loader's structural rules before writing.
+        payload = {
+            "schema_version": 1,
+            "root": snapshot.root,
+            "entries": [
+                {
+                    "relative_path": item.relative_path,
+                    "size": item.size,
+                    "modified_ns": item.modified_ns,
+                    "sha256": item.sha256,
+                }
+                for item in snapshot.entries
+            ],
+            "truncated": False,
+        }
+        encoded = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        if len(encoded.encode("utf-8")) > self.MAX_STATE_BYTES:
+            raise ValidationError("Watch state exceeds the 2 MB persistence limit.")
+        if self.path.is_symlink():
+            raise ValidationError("Watch state path must not be a symbolic link.")
+        temporary_name: str | None = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                "w", encoding="utf-8", dir=self.path.parent,
+                prefix=f".{self.path.name}.", suffix=".tmp", delete=False,
+            ) as temporary:
+                temporary.write(encoded)
+                temporary.flush()
+                os.fsync(temporary.fileno())
+                temporary_name = temporary.name
+            os.replace(temporary_name, self.path)
+        except OSError as error:
+            raise ValidationError(f"Unable to persist watch state: {error}") from error
+        finally:
+            if temporary_name and os.path.exists(temporary_name):
+                os.unlink(temporary_name)
+        # Read-after-write validation prevents accepting malformed persisted state.
+        self.load(expected_root=snapshot.root)
+        return self.path
+
+    def update(self, snapshot: WatchSnapshot) -> tuple[WatchEvent, ...]:
+        """Compare with the last saved snapshot, persist the new one, and return changes."""
+        previous = self.load(expected_root=snapshot.root)
+        events = compare_snapshots(previous, snapshot) if previous is not None else ()
+        self.save(snapshot)
+        return events
