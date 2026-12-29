@@ -39,7 +39,7 @@ from python_toolkit.modules.math_tools.ratios import simplify_ratio, split_total
 from python_toolkit.modules.text_tools.csv_tools import inspect_csv, select_csv_columns
 from python_toolkit.modules.text_tools.json_tools import format_json, validate_json
 from python_toolkit.modules.system_tools.system import collect_system_report
-from python_toolkit.modules.learning.learning import (
+from python_toolkit.modules.learning.adaptive import (\n    ReviewState, analyze_learning, due_reviews, list_guided_projects, schedule_review,\n)\nfrom python_toolkit.modules.learning.learning import (
     assess_answers,
     available_lessons,
     get_lesson,
@@ -452,6 +452,28 @@ def main(argv: Sequence[str] | None = None) -> int:
                 else:
                     print(f"Next lesson: {next_lesson.id} - {next_lesson.title}")
                     print(f"Read it with: python -m python_toolkit learn lesson {next_lesson.id}")
+                return 0
+            if args.learn_action == "analytics":
+                report = analyze_learning(ProgressStore(args.database).load_progress())
+                print(json.dumps(asdict(report), ensure_ascii=False, indent=2))
+                return 0
+            if args.learn_action == "projects":
+                projects = list_guided_projects(ProgressStore(args.database).load_progress())
+                print(json.dumps([asdict(item) for item in projects], ensure_ascii=False, indent=2))
+                return 0
+            if args.learn_action == "review":
+                due = due_reviews(ProgressStore(args.database).load_review_states())
+                print(json.dumps([asdict(item) for item in due], ensure_ascii=False, indent=2))
+                return 0
+            if args.learn_action == "review-rate":
+                store = ProgressStore(args.database)
+                previous = next(
+                    (item for item in store.load_review_states() if item.lesson_id == args.lesson_id),
+                    ReviewState(args.lesson_id),
+                )
+                updated = schedule_review(previous, args.quality)
+                store.save_review_state(updated)
+                print(json.dumps(asdict(updated), ensure_ascii=False, indent=2))
                 return 0
             if args.learn_action == "export":
                 destination = ProgressStore(args.database).export_json(
