@@ -44,7 +44,8 @@ def test_regex(
     """Find bounded regex matches; each search is interrupted on timeout."""
     if regex_engine is None:
         raise ValidationError(
-            "Regex testing requires the optional dependency. Install python-beginner-toolkit[regex]."
+            "Regex testing requires the optional dependency. "
+            "Install python-beginner-toolkit[regex]."
         )
     if not isinstance(pattern, str) or not pattern or len(pattern) > MAX_PATTERN_LENGTH:
         raise ValidationError("Pattern must contain between 1 and 256 characters.")

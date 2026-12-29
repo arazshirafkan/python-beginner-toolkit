@@ -3,11 +3,11 @@
 import pytest
 
 from python_toolkit.core.errors import ValidationError
-from python_toolkit.modules.developer.regex_tools import test_regex
+from python_toolkit.modules.developer.regex_tools import test_regex as run_regex_test
 
 
 def test_regex_returns_bounded_match_details():
-    report = test_regex(r"([a-z]+)-(\d+)", "item-12 other-34", max_matches=1)
+    report = run_regex_test(r"([a-z]+)-(\d+)", "item-12 other-34", max_matches=1)
     assert report.match_count == 1
     assert report.truncated is True
     assert report.matches[0].text == "item-12"
@@ -15,7 +15,7 @@ def test_regex_returns_bounded_match_details():
 
 
 def test_regex_supports_case_insensitive_matching():
-    report = test_regex("hello", "HELLO", ignore_case=True)
+    report = run_regex_test("hello", "HELLO", ignore_case=True)
     assert report.match_count == 1
 
 
@@ -30,14 +30,14 @@ def test_regex_supports_case_insensitive_matching():
 )
 def test_regex_rejects_unbounded_inputs(pattern, text, max_matches):
     with pytest.raises(ValidationError):
-        test_regex(pattern, text, max_matches=max_matches)
+        run_regex_test(pattern, text, max_matches=max_matches)
 
 
 def test_regex_rejects_invalid_expression():
     with pytest.raises(ValidationError, match="Invalid regular expression"):
-        test_regex("(", "text")
+        run_regex_test("(", "text")
 
 
 def test_regex_interrupts_catastrophic_backtracking():
     with pytest.raises(ValidationError, match="50 ms"):
-        test_regex(r"(a+)+$", "a" * 20_000 + "!")
+        run_regex_test(r"(a+)+$", "a" * 20_000 + "!")
