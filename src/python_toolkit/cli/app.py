@@ -51,6 +51,9 @@ from python_toolkit.modules.learning.learning import (
     list_lessons,
 )
 from python_toolkit.modules.learning.storage import ProgressStore
+from python_toolkit.modules.learning.projects import (
+    list_submissions, review_submission, submit_project,
+)
 from python_toolkit.modules.developer import (
     check_installed_compatibility,
     inspect_dependencies,
@@ -476,6 +479,32 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.learn_action == "projects":
                 projects = list_guided_projects(ProgressStore(args.database).load_progress())
                 emit(json.dumps([asdict(item) for item in projects], ensure_ascii=False, indent=2))
+                return 0
+            if args.learn_action == "project-submissions":
+                submissions = list_submissions(ProgressStore(args.database))
+                emit(json.dumps([asdict(item) for item in submissions], ensure_ascii=False, indent=2))
+                return 0
+            if args.learn_action == "project-submit":
+                submission = submit_project(
+                    ProgressStore(args.database), args.project_id, args.submission_id,
+                    args.summary, args.artifact_reference,
+                )
+                emit(json.dumps(asdict(submission), ensure_ascii=False, indent=2))
+                return 0
+            if args.learn_action == "project-review":
+                try:
+                    scores = json.loads(args.scores)
+                except json.JSONDecodeError as error:
+                    raise ValidationError("Project rubric scores must be valid JSON.") from error
+                if not isinstance(scores, dict):
+                    raise ValidationError("Project rubric scores must be a JSON object.")
+                submission, rubric = review_submission(
+                    ProgressStore(args.database), args.submission_id, args.feedback, scores
+                )
+                emit(json.dumps(
+                    {"submission": asdict(submission), "rubric": asdict(rubric)},
+                    ensure_ascii=False, indent=2,
+                ))
                 return 0
             if args.learn_action == "review":
                 due = due_reviews(ProgressStore(args.database).load_review_states())
