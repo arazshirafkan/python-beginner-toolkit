@@ -66,7 +66,7 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 - [x] Add regression coverage for advanced lesson assessment and prerequisite gating.
 - [x] Keep answer assessment deterministic and data-only; no submitted source code is executed.
 - [x] Add prerequisite-gated guided project briefs, deliverables, and bounded scoring rubrics.
-- [ ] Add project submission storage, feedback history, and richer project views.
+- [x] Add bounded local project submission storage, feedback history, and rubric-reviewed submission records (metadata only; no source execution or upload).\n- [ ] Add richer project views and learner-facing project feedback navigation.
 - [x] Add deterministic SM-2-style spaced review with bounded intervals, lapse reset, due-card selection, and local SQLite-settings persistence.
 - [x] Add deterministic mastery-weighted exercise selection from caller-supplied per-exercise performance counts.
 - [x] Persist per-exercise performance history in local settings and feed it into deterministic CLI/API recommendations.
