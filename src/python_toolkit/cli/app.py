@@ -500,7 +500,10 @@ Size: {group.size_bytes}")
             if args.learn_action == "review-rate":
                 store = ProgressStore(args.database)
                 previous = next(
-                    (item for item in store.load_review_states() if item.lesson_id == args.lesson_id),
+                    (
+                        item for item in store.load_review_states()
+                        if item.lesson_id == args.lesson_id
+                    ),
                     ReviewState(args.lesson_id),
                 )
                 updated = schedule_review(previous, args.quality)
@@ -632,13 +635,20 @@ Exercises:")
                     config = json.loads(Path(args.config).read_text(encoding="utf-8"))
                 except (OSError, UnicodeError, json.JSONDecodeError) as error:
                     raise ValidationError(f"Unable to read pipeline JSON: {error}") from error
-                if not isinstance(config, list) or any(not isinstance(item, dict) for item in config):
+                if not isinstance(config, list) or any(
+                    not isinstance(item, dict) for item in config
+                ):
                     raise ValidationError("Pipeline config must be a JSON array of step objects.")
                 try:
                     steps = tuple(PipelineStep(item["step_type"], item["path"]) for item in config)
                 except (KeyError, TypeError) as error:
-                    raise ValidationError("Each pipeline step needs step_type and path strings.") from error
-                if any(not isinstance(step.step_type, str) or not isinstance(step.path, str) for step in steps):
+                    raise ValidationError(
+                        "Each pipeline step needs step_type and path strings."
+                    ) from error
+                if any(
+                    not isinstance(step.step_type, str) or not isinstance(step.path, str)
+                    for step in steps
+                ):
                     raise ValidationError("Pipeline step fields must be strings.")
                 emit(json.dumps(asdict(run_pipeline(steps)), ensure_ascii=False, indent=2))
                 return 0
