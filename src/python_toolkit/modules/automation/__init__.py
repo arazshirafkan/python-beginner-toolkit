@@ -2,7 +2,7 @@
 
 from python_toolkit.modules.automation.workflows import (
     PipelineReport, PipelineStep, Schedule, WatchEntry, WatchEvent, WatchSnapshot,
-    compare_snapshots, next_schedule, run_pipeline, snapshot_folder,
+    WatchStateStore, compare_snapshots, next_schedule, run_pipeline, snapshot_folder,
 )
 from python_toolkit.modules.automation.automation import (
     BackupPreview,
@@ -19,7 +19,7 @@ from python_toolkit.modules.automation.automation import (
 
 __all__ = [
     "PipelineReport", "PipelineStep", "Schedule", "WatchEntry", "WatchEvent", "WatchSnapshot",
-    "compare_snapshots", "next_schedule", "run_pipeline", "snapshot_folder",
+    "WatchStateStore", "compare_snapshots", "next_schedule", "run_pipeline", "snapshot_folder",
     "BackupPreview",
     "CSVProfile",
     "NumericColumnSummary",
