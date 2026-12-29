@@ -1,0 +1,99 @@
+"""Tests for local CSV profiling, batch rename previews, and backup integrity."""
+
+import json
+import zipfile
+
+import pytest
+
+from python_toolkit.core.errors import ValidationError
+from python_toolkit.modules.automation import (
+    create_backup,
+    preview_backup_restore,
+    preview_batch_rename,
+    profile_csv,
+)
+
+
+def test_profile_csv_streams_rows_and_summarizes_numeric_columns(tmp_path) -> None:
+    source = tmp_path / "metrics.csv"
+    source.write_text("name,score,comment\nA,10,ok\nB,20,good\n", encoding="utf-8")
+    report = profile_csv(source)
+    assert report.row_count == 2
+    assert report.columns == ("name", "score", "comment")
+    assert report.numeric_columns[0].name == "score"
+    assert report.numeric_columns[0].mean == 15
+
+
+def test_profile_csv_rejects_duplicate_headers(tmp_path) -> None:
+    source = tmp_path / "duplicate.csv"
+    source.write_text("name,name\na,b\n", encoding="utf-8")
+    with pytest.raises(ValidationError, match="unique"):
+        profile_csv(source)
+
+
+def test_profile_csv_enforces_row_limit(tmp_path) -> None:
+    source = tmp_path / "large.csv"
+    source.write_text("value\n1\n2\n3\n", encoding="utf-8")
+    with pytest.raises(ValidationError, match="row profiling limit"):
+        profile_csv(source, max_rows=2)
+
+
+def test_batch_rename_is_preview_only_and_skips_symlinks(tmp_path) -> None:
+    (tmp_path / "one.txt").write_text("one", encoding="utf-8")
+    (tmp_path / "two.csv").write_text("two", encoding="utf-8")
+    preview = preview_batch_rename(tmp_path, prefix="new-", extension=".txt")
+    assert len(preview) == 1
+    assert preview[0].destination.endswith("new-one.txt")
+    assert (tmp_path / "one.txt").exists()
+    assert not (tmp_path / "new-one.txt").exists()
+
+
+def test_batch_rename_rejects_existing_destination(tmp_path) -> None:
+    (tmp_path / "one.txt").write_text("one", encoding="utf-8")
+    (tmp_path / "new-one.txt").write_text("keep", encoding="utf-8")
+    with pytest.raises(ValidationError, match="already exists"):
+        preview_batch_rename(tmp_path, prefix="new-")
+
+
+def test_backup_requires_explicit_confirmation(tmp_path) -> None:
+    source = tmp_path / "source"
+    source.mkdir()
+    with pytest.raises(ValidationError, match="confirmation"):
+        create_backup(source, tmp_path / "backup.zip")
+
+
+def test_backup_round_trip_integrity_preview(tmp_path) -> None:
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "notes.txt").write_text("important notes", encoding="utf-8")
+    nested = source / "data"
+    nested.mkdir()
+    (nested / "values.csv").write_text("x\n1\n", encoding="utf-8")
+    archive = create_backup(source, tmp_path / "backup.zip", confirm=True)
+    preview = preview_backup_restore(archive)
+    assert preview.file_count == 2
+    assert preview.paths == ("data/values.csv", "notes.txt")
+
+
+def test_restore_preview_rejects_path_traversal(tmp_path) -> None:
+    archive_path = tmp_path / "unsafe.zip"
+    manifest = {
+        "format_version": 1,
+        "files": [{"path": "../outside.txt", "size": 1, "sha256": "x"}],
+    }
+    with zipfile.ZipFile(archive_path, "w") as archive:
+        archive.writestr("../outside.txt", "x")
+        archive.writestr("python-toolkit-backup-manifest.json", json.dumps(manifest))
+    with pytest.raises(ValidationError, match="unsafe path"):
+        preview_backup_restore(archive_path)
+
+
+def test_restore_preview_rejects_tampered_content(tmp_path) -> None:
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "file.txt").write_text("original", encoding="utf-8")
+    archive_path = create_backup(source, tmp_path / "backup.zip", confirm=True)
+    with zipfile.ZipFile(archive_path, "a") as archive:
+        archive.writestr("file.txt", "tampered")
+    with pytest.raises(ValidationError):
+        preview_backup_restore(archive_path)
