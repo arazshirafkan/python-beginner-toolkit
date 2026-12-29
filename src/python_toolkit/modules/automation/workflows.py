@@ -1,0 +1,157 @@
+"""Safe local automation primitives: due schedules, folder snapshots, and fixed pipelines.
+
+No daemon is installed, no arbitrary command is run, and folder watching is polling-based.
+"""
+from __future__ import annotations
+
+import hashlib
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from python_toolkit.core.errors import ValidationError
+
+MAX_WATCH_FILES = 5_000
+MAX_PIPELINE_STEPS = 20
+_ALLOWED_STEP_TYPES = frozenset({"file-hash", "csv-profile", "python-inspect"})
+
+
+@dataclass(frozen=True, slots=True)
+class Schedule:
+    schedule_id: str
+    interval_seconds: int
+    next_run_at: str
+    enabled: bool = True
+
+
+@dataclass(frozen=True, slots=True)
+class WatchEntry:
+    relative_path: str
+    size: int
+    modified_ns: int
+    sha256: str
+
+
+@dataclass(frozen=True, slots=True)
+class WatchSnapshot:
+    root: str
+    entries: tuple[WatchEntry, ...]
+    truncated: bool
+
+
+@dataclass(frozen=True, slots=True)
+class WatchEvent:
+    kind: str
+    relative_path: str
+    previous_sha256: str | None
+    current_sha256: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class PipelineStep:
+    step_type: str
+    path: str
+
+
+@dataclass(frozen=True, slots=True)
+class PipelineReport:
+    completed_steps: int
+    results: tuple[tuple[str, str], ...]
+
+
+def next_schedule(schedule: Schedule, *, now: datetime | None = None) -> Schedule:
+    """Advance a bounded interval schedule from its previous due time, avoiding drift."""
+    if not schedule.schedule_id.strip() or len(schedule.schedule_id) > 80:
+        raise ValidationError("Schedule ID must contain 1-80 characters.")
+    if type(schedule.interval_seconds) is not int or not 60 <= schedule.interval_seconds <= 31_536_000:
+        raise ValidationError("Schedule interval must be between 60 seconds and one year.")
+    try:
+        due = datetime.fromisoformat(schedule.next_run_at)
+    except ValueError as error:
+        raise ValidationError("Schedule time must be an ISO-8601 timestamp.") from error
+    if due.tzinfo is None:
+        raise ValidationError("Schedule time must include a timezone.")
+    current = now or datetime.now(timezone.utc)
+    if current.tzinfo is None:
+        raise ValidationError("Schedule clock must include a timezone.")
+    due = due.astimezone(timezone.utc)
+    current = current.astimezone(timezone.utc)
+    interval = timedelta(seconds=schedule.interval_seconds)
+    while due <= current:
+        due += interval
+    return Schedule(schedule.schedule_id, schedule.interval_seconds, due.isoformat(), schedule.enabled)
+
+
+def snapshot_folder(root: str | Path, *, max_files: int = MAX_WATCH_FILES) -> WatchSnapshot:
+    """Create a bounded, symlink-free folder snapshot using file content hashes."""
+    target = Path(root).expanduser()
+    if target.is_symlink() or not target.is_dir():
+        raise ValidationError("Watch root must be an existing non-symlink directory.")
+    if type(max_files) is not int or not 1 <= max_files <= MAX_WATCH_FILES:
+        raise ValidationError(f"max_files must be between 1 and {MAX_WATCH_FILES}.")
+    entries: list[WatchEntry] = []
+    truncated = False
+    for path in sorted(target.rglob("*")):
+        if path.is_symlink() or not path.is_file():
+            continue
+        if len(entries) >= max_files:
+            truncated = True
+            break
+        try:
+            resolved = path.resolve(strict=True)
+            resolved.relative_to(target.resolve())
+            stat = path.stat()
+            digest = hashlib.sha256()
+            with path.open("rb") as handle:
+                for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                    digest.update(chunk)
+        except (OSError, ValueError) as error:
+            raise ValidationError(f"Unable to snapshot watched file '{path.name}': {error}") from error
+        entries.append(WatchEntry(path.relative_to(target).as_posix(), stat.st_size, stat.st_mtime_ns, digest.hexdigest()))
+    return WatchSnapshot(str(target), tuple(entries), truncated)
+
+
+def compare_snapshots(previous: WatchSnapshot, current: WatchSnapshot) -> tuple[WatchEvent, ...]:
+    """Report created, changed, and deleted files between two snapshots."""
+    if Path(previous.root).resolve() != Path(current.root).resolve():
+        raise ValidationError("Folder snapshots must refer to the same root.")
+    old = {item.relative_path: item for item in previous.entries}
+    new = {item.relative_path: item for item in current.entries}
+    events: list[WatchEvent] = []
+    for name in sorted(new.keys() - old.keys()):
+        events.append(WatchEvent("created", name, None, new[name].sha256))
+    for name in sorted(old.keys() & new.keys()):
+        if old[name].sha256 != new[name].sha256:
+            events.append(WatchEvent("modified", name, old[name].sha256, new[name].sha256))
+    for name in sorted(old.keys() - new.keys()):
+        events.append(WatchEvent("deleted", name, old[name].sha256, None))
+    return tuple(events)
+
+
+def run_pipeline(steps: tuple[PipelineStep, ...]) -> PipelineReport:
+    """Run only the built-in, read-only inspection steps in a fixed sequence."""
+    if not steps or len(steps) > MAX_PIPELINE_STEPS:
+        raise ValidationError(f"Pipeline must contain 1-{MAX_PIPELINE_STEPS} steps.")
+    results: list[tuple[str, str]] = []
+    for step in steps:
+        if step.step_type not in _ALLOWED_STEP_TYPES:
+            raise ValidationError(f"Unsupported pipeline step '{step.step_type}'.")
+        path = Path(step.path).expanduser()
+        if path.is_symlink() or not path.is_file():
+            raise ValidationError(f"Pipeline input must be an existing regular file: {step.path}")
+        if step.step_type == "file-hash":
+            digest = hashlib.sha256()
+            with path.open("rb") as handle:
+                for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                    digest.update(chunk)
+            value = digest.hexdigest()
+        elif step.step_type == "csv-profile":
+            from python_toolkit.modules.automation.automation import profile_csv
+            report = profile_csv(path)
+            value = f"{report.row_count} rows; {len(report.columns)} columns"
+        else:
+            from python_toolkit.modules.developer.python_inspection import inspect_python_file
+            report = inspect_python_file(path)
+            value = f"{report.function_count} functions; {report.class_count} classes"
+        results.append((step.step_type, value))
+    return PipelineReport(len(results), tuple(results))
