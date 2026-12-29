@@ -12,7 +12,17 @@ from python_toolkit.core.registry import (
 
 def test_default_registry_contains_existing_tools_in_menu_order() -> None:
     keys = [tool.key for tool in create_default_registry().list_tools()]
-    assert keys == ["calc", "temperature", "age", "random", "learn", "system", "math"]
+    assert keys == [
+        "calc",
+        "temperature",
+        "age",
+        "random",
+        "learn",
+        "system",
+        "math",
+        "dev",
+        "automation",
+    ]
 
 
 def test_register_and_get_tool() -> None:
@@ -45,3 +55,11 @@ def test_tool_definition_validates_metadata(
 ) -> None:
     with pytest.raises(ValidationError):
         ToolDefinition(key, name, description)
+
+
+
+def test_interactive_actions_cover_every_registered_tool() -> None:
+    from python_toolkit.cli.app import _interactive_actions
+
+    registered = {tool.key for tool in create_default_registry().list_tools()}
+    assert set(_interactive_actions()) == registered

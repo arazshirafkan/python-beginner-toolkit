@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime
 import math
 import os
 import sqlite3
@@ -14,11 +15,14 @@ from pathlib import Path
 from typing import Any
 
 from python_toolkit.core.errors import ValidationError
+from python_toolkit.modules.learning.adaptive import ReviewState
 from python_toolkit.modules.learning.learning import (
     LESSONS,
+    AssessmentItem,
     AssessmentResult,
     LearningProgress,
     LessonProgress,
+    get_lesson,
 )
 
 EXPORT_VERSION = 2
@@ -27,6 +31,11 @@ MAX_SETTING_BYTES = 16_384
 MAX_SETTINGS = 100
 _LESSON_IDS = {lesson.id for lesson in LESSONS}
 DEFAULT_SETTINGS: dict[str, Any] = {"language": "en", "show_hints": True}
+_INTERNAL_SETTING_PREFIXES = ("adaptive-review:", "adaptive-performance:")
+
+
+def _is_internal_setting(key: str) -> bool:
+    return key.startswith(_INTERNAL_SETTING_PREFIXES)
 
 
 def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -145,6 +154,27 @@ class ProgressStore:
             or not 0 <= result.correct_count <= result.total_count
         ):
             raise ValidationError("Assessment counts are invalid.")
+        lesson = get_lesson(result.lesson_id)
+        exercise_ids = {exercise.id for exercise in lesson.exercises}
+        if (
+            not isinstance(result.items, tuple)
+            or len(result.items) != len(exercise_ids)
+            or any(
+                not isinstance(item, AssessmentItem)
+                or not isinstance(item.exercise_id, str)
+                or item.exercise_id not in exercise_ids
+                or type(item.is_correct) is not bool
+                for item in result.items
+            )
+            or {item.exercise_id for item in result.items} != exercise_ids
+        ):
+            raise ValidationError("Assessment exercise results are incomplete or invalid.")
+        item_correct_count = sum(item.is_correct for item in result.items)
+        if (
+            result.total_count != len(exercise_ids)
+            or result.correct_count != item_correct_count
+        ):
+            raise ValidationError("Assessment totals do not match exercise-level results.")
         score = float(result.score_percent)
         expected_score = result.correct_count / result.total_count * 100
         if (
@@ -186,7 +216,187 @@ class ProgressStore:
                     int(result.passed),
                 ),
             )
+            performance_key = "adaptive-performance:" + result.lesson_id
+            stored = connection.execute(
+                "SELECT value_json FROM settings WHERE key = ?", (performance_key,)
+            ).fetchone()
+            if stored is None:
+                correct_counts = {exercise_id: 0 for exercise_id in exercise_ids}
+                attempt_counts = {exercise_id: 0 for exercise_id in exercise_ids}
+            else:
+                try:
+                    performance = json.loads(stored["value_json"])
+                    correct_counts = performance["correct_counts"]
+                    attempt_counts = performance["attempt_counts"]
+                except (json.JSONDecodeError, KeyError, TypeError) as error:
+                    raise ValidationError(
+                        "Stored adaptive exercise performance is invalid."
+                    ) from error
+                if (
+                    not isinstance(correct_counts, dict)
+                    or not isinstance(attempt_counts, dict)
+                    or set(correct_counts) != exercise_ids
+                    or set(attempt_counts) != exercise_ids
+                    or any(
+                        type(attempt_counts[key]) is not int
+                        or not 0 <= attempt_counts[key] <= 1_000_000
+                        or type(correct_counts[key]) is not int
+                        or not 0 <= correct_counts[key] <= attempt_counts[key]
+                        for key in exercise_ids
+                    )
+                ):
+                    raise ValidationError(
+                        "Stored adaptive exercise performance is outside allowed bounds."
+                    )
+            for item in result.items:
+                attempt_counts[item.exercise_id] += 1
+                if item.is_correct:
+                    correct_counts[item.exercise_id] += 1
+            encoded_performance = json.dumps(
+                {"correct_counts": correct_counts, "attempt_counts": attempt_counts},
+                ensure_ascii=False,
+                allow_nan=False,
+            )
+            if len(encoded_performance.encode("utf-8")) > MAX_SETTING_BYTES:
+                raise ValidationError("Adaptive exercise performance exceeds the setting limit.")
+            if stored is None:
+                internal_count = int(
+                    connection.execute(
+                        "SELECT COUNT(*) FROM settings WHERE key LIKE 'adaptive-performance:%'"
+                    ).fetchone()[0]
+                )
+                if internal_count >= len(LESSONS):
+                    raise ValidationError("Adaptive performance storage reached its lesson limit.")
+            connection.execute(
+                "INSERT INTO settings(key, value_json) VALUES (?, ?) "
+                "ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json",
+                (performance_key, encoded_performance),
+            )
         return self.load_progress()
+
+    def load_exercise_performance(
+        self, lesson_id: str
+    ) -> tuple[dict[str, int], dict[str, int]]:
+        """Return persisted correct/attempt counts for each exercise in a lesson."""
+        lesson = get_lesson(lesson_id)
+        exercise_ids = {exercise.id for exercise in lesson.exercises}
+        key = "adaptive-performance:" + lesson_id
+        settings = self._get_stored_settings()
+        value = settings.get(key)
+        if value is None:
+            empty = {exercise_id: 0 for exercise_id in exercise_ids}
+            return empty.copy(), empty
+        if not isinstance(value, dict):
+            raise ValidationError("Stored adaptive exercise performance is invalid.")
+        correct = value.get("correct_counts")
+        attempts = value.get("attempt_counts")
+        if (
+            not isinstance(correct, dict)
+            or not isinstance(attempts, dict)
+            or set(correct) != exercise_ids
+            or set(attempts) != exercise_ids
+            or any(
+                type(attempts[item]) is not int
+                or not 0 <= attempts[item] <= 1_000_000
+                or type(correct[item]) is not int
+                or not 0 <= correct[item] <= attempts[item]
+                for item in exercise_ids
+            )
+        ):
+            raise ValidationError("Stored adaptive exercise performance is outside allowed bounds.")
+        return dict(correct), dict(attempts)
+
+    def load_review_states(self) -> tuple[ReviewState, ...]:
+        """Load validated adaptive-review cards from local settings storage."""
+
+        settings = self._get_stored_settings()
+        states = []
+        for key, value in settings.items():
+            if not key.startswith("adaptive-review:"):
+                continue
+            if not isinstance(value, dict):
+                raise ValidationError("Stored adaptive review state is invalid.")
+            lesson_id = key.removeprefix("adaptive-review:")
+            try:
+                state = ReviewState(
+                    lesson_id=lesson_id,
+                    repetitions=value["repetitions"],
+                    interval_days=value["interval_days"],
+                    ease_factor=value["ease_factor"],
+                    due_at=value["due_at"],
+                    last_quality=value["last_quality"],
+                )
+            except (KeyError, TypeError) as error:
+                raise ValidationError("Stored adaptive review state is invalid.") from error
+            if (
+                type(state.repetitions) is not int or state.repetitions < 0
+                or type(state.interval_days) is not int or not 0 <= state.interval_days <= 365
+                or isinstance(state.ease_factor, bool)
+                or not isinstance(state.ease_factor, (int, float))
+                or not math.isfinite(float(state.ease_factor))
+                or not 1.3 <= state.ease_factor <= 3.0
+                or (state.last_quality is not None and (
+                    type(state.last_quality) is not int or not 0 <= state.last_quality <= 5
+                ))
+                or (state.due_at is not None and not isinstance(state.due_at, str))
+            ):
+                raise ValidationError("Stored adaptive review state is outside allowed bounds.")
+            states.append(state)
+        return tuple(sorted(states, key=lambda item: item.lesson_id))
+
+    def save_review_state(self, state: Any) -> None:
+        """Persist one validated adaptive-review card without a schema migration."""
+        from python_toolkit.modules.learning.adaptive import ReviewState, schedule_review
+
+        if not isinstance(state, ReviewState):
+            raise ValidationError("Review state must be a ReviewState value.")
+        if state.due_at is not None:
+            if not isinstance(state.due_at, str):
+                raise ValidationError("Review due date must be an ISO-8601 timestamp.")
+            try:
+                due_at = datetime.fromisoformat(state.due_at)
+            except ValueError as error:
+                raise ValidationError("Review due date must be an ISO-8601 timestamp.") from error
+            if due_at.tzinfo is None:
+                raise ValidationError("Review due date must include a timezone.")
+        # schedule_review performs domain and timestamp-independent range validation.
+        schedule_review(
+            ReviewState(state.lesson_id, state.repetitions, state.interval_days,
+                        state.ease_factor, None, state.last_quality),
+            3,
+        )
+        key = "adaptive-review:" + state.lesson_id
+        encoded = json.dumps(
+            {
+                "repetitions": state.repetitions,
+                "interval_days": state.interval_days,
+                "ease_factor": state.ease_factor,
+                "due_at": state.due_at,
+                "last_quality": state.last_quality,
+            },
+            ensure_ascii=False,
+            allow_nan=False,
+        )
+        if len(encoded.encode("utf-8")) > MAX_SETTING_BYTES:
+            raise ValidationError("Adaptive review state exceeds the setting limit.")
+        with self._session() as connection:
+            exists = connection.execute(
+                "SELECT 1 FROM settings WHERE key = ?", (key,)
+            ).fetchone() is not None
+            internal_count = int(
+                connection.execute(
+                    "SELECT COUNT(*) FROM settings "
+                    "WHERE key LIKE 'adaptive-review:%' "
+                    "OR key LIKE 'adaptive-performance:%'"
+                ).fetchone()[0]
+            )
+            if not exists and internal_count >= 2 * len(LESSONS):
+                raise ValidationError("Adaptive settings reached their storage limit.")
+            connection.execute(
+                "INSERT INTO settings(key, value_json) VALUES (?, ?) "
+                "ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json",
+                (key, encoded),
+            )
 
     def _get_stored_settings(self) -> dict[str, Any]:
         with self._session() as connection:
@@ -195,12 +405,18 @@ class ProgressStore:
 
     def get_settings(self) -> dict[str, Any]:
         settings = DEFAULT_SETTINGS.copy()
-        settings.update(self._get_stored_settings())
+        settings.update({
+            key: value
+            for key, value in self._get_stored_settings().items()
+            if not _is_internal_setting(key)
+        })
         return settings
 
     def set_setting(self, key: str, value: Any) -> None:
         if not isinstance(key, str) or not key or len(key) > 80:
             raise ValidationError("Setting keys must contain 1 to 80 characters.")
+        if _is_internal_setting(key):
+            raise ValidationError("Setting key uses a reserved internal namespace.")
         try:
             encoded = json.dumps(value, ensure_ascii=False, allow_nan=False)
         except (TypeError, ValueError) as error:
@@ -209,7 +425,9 @@ class ProgressStore:
             raise ValidationError("Setting value exceeds the 16 KiB limit.")
         with self._session() as connection:
             setting_count = int(connection.execute(
-                "SELECT COUNT(*) FROM settings"
+                "SELECT COUNT(*) FROM settings "
+                "WHERE key NOT LIKE 'adaptive-review:%' "
+                "AND key NOT LIKE 'adaptive-performance:%'"
             ).fetchone()[0])
             exists = connection.execute(
                 "SELECT 1 FROM settings WHERE key = ?", (key,)
@@ -419,8 +637,17 @@ class ProgressStore:
             existing_setting_keys = {
                 row["key"] for row in connection.execute("SELECT key FROM settings").fetchall()
             }
-            if len(existing_setting_keys | set(settings)) > MAX_SETTINGS:
+            merged_setting_keys = existing_setting_keys | set(settings)
+            user_setting_count = sum(
+                not _is_internal_setting(key) for key in merged_setting_keys
+            )
+            internal_setting_count = sum(
+                _is_internal_setting(key) for key in merged_setting_keys
+            )
+            if user_setting_count > MAX_SETTINGS:
                 raise ValidationError("Import would exceed the 100-setting limit.")
+            if internal_setting_count > 2 * len(LESSONS):
+                raise ValidationError("Import would exceed the adaptive setting limit.")
             for key, value in settings.items():
                 encoded = json.dumps(value, ensure_ascii=False, allow_nan=False)
                 connection.execute(
@@ -447,8 +674,16 @@ def _validate_export(
         raise ValidationError("Export progress must be a bounded list.")
     if not isinstance(attempt_data, list) or len(attempt_data) > 10_000:
         raise ValidationError("Export attempts must be a bounded list of at most 10,000 entries.")
-    if not isinstance(settings, dict) or len(settings) > MAX_SETTINGS:
-        raise ValidationError("Export settings must be an object with at most 100 entries.")
+    if not isinstance(settings, dict):
+        raise ValidationError("Export settings must be an object.")
+    user_setting_count = sum(
+        isinstance(key, str) and not _is_internal_setting(key) for key in settings
+    )
+    internal_setting_count = sum(
+        isinstance(key, str) and _is_internal_setting(key) for key in settings
+    )
+    if user_setting_count > MAX_SETTINGS or internal_setting_count > 2 * len(LESSONS):
+        raise ValidationError("Export settings exceed the local setting limits.")
 
     validated_progress: list[dict[str, Any]] = []
     seen_lessons: set[str] = set()

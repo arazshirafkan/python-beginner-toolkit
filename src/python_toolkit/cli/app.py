@@ -1,13 +1,12 @@
 """Command-line interface and interactive menu."""
 
-import argparse
 import json
-from dataclasses import asdict
-from pprint import pprint
+import sys
 from pathlib import Path
+from dataclasses import asdict
+from pprint import pformat
 from collections.abc import Callable, Sequence
 
-from python_toolkit.core.config import DEFAULT_CONFIG
 from python_toolkit.core.errors import ToolkitError, ValidationError
 from python_toolkit.core.registry import create_default_registry
 from python_toolkit.modules.conversion.converter import convert_units, list_units
@@ -41,13 +40,49 @@ from python_toolkit.modules.math_tools.ratios import simplify_ratio, split_total
 from python_toolkit.modules.text_tools.csv_tools import inspect_csv, select_csv_columns
 from python_toolkit.modules.text_tools.json_tools import format_json, validate_json
 from python_toolkit.modules.system_tools.system import collect_system_report
+from python_toolkit.modules.learning.adaptive import (
+    ReviewState, analyze_learning, due_reviews, list_guided_projects,
+    schedule_review, select_adaptive_exercises,
+)
 from python_toolkit.modules.learning.learning import (
     assess_answers,
     available_lessons,
     get_lesson,
     list_lessons,
 )
-from python_toolkit.modules.learning.storage import ProgressStore, default_database_path
+from python_toolkit.modules.learning.storage import ProgressStore
+from python_toolkit.modules.learning.projects import (
+    list_submissions, review_submission, submit_project,
+)
+from python_toolkit.modules.developer import (
+    audit_lockfile,
+    resolve_dependencies,
+    check_installed_compatibility,
+    inspect_dependencies,
+    analyze_project,
+    find_virtual_environments,
+    inspect_git_repository,
+    inspect_github_repository,
+    create_project_scaffold,
+    preview_project_scaffold,
+    inspect_python_file,
+    test_regex,
+    inspect_xml_file,
+    validate_yaml_file,
+)
+from python_toolkit.modules.automation import (
+    PipelineStep, Schedule, WatchEntry, WatchSnapshot,
+    compare_snapshots, next_schedule, run_pipeline, snapshot_folder,
+    apply_batch_rename,
+    create_backup,
+    preview_backup_restore,
+    preview_batch_rename,
+    restore_backup,
+    profile_csv,
+)
+from python_toolkit.cli.parser import build_parser as _build_parser
+from python_toolkit.cli.localization import translate, translate_output
+from python_toolkit.cli.presentation import color_enabled, directional_text, style_text
 from python_toolkit.modules.file_tools.files import (
     execute_file_operation,
     find_duplicates,
@@ -74,201 +109,6 @@ from python_toolkit.modules.math_tools.statistics import (
 
 
 TOOL_REGISTRY = create_default_registry()
-
-
-def _build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog=DEFAULT_CONFIG.command_name,
-        description=DEFAULT_CONFIG.description,
-    )
-    parser.add_argument("--version", action="version", version=f"%(prog)s {DEFAULT_CONFIG.version}")
-    subparsers = parser.add_subparsers(dest="command")
-
-    calc = subparsers.add_parser("calc", help="Calculate an arithmetic operation.")
-    calc.add_argument("first", type=float)
-    calc.add_argument("operator", choices=("+", "-", "*", "/"))
-    calc.add_argument("second", type=float)
-
-    power_parser = subparsers.add_parser("power", help="Raise a number to a power.")
-    power_parser.add_argument("base", type=float)
-    power_parser.add_argument("exponent", type=float)
-
-    root_parser = subparsers.add_parser("root", help="Calculate a real nth root.")
-    root_parser.add_argument("value", type=float)
-    root_parser.add_argument("--degree", type=int, default=2)
-
-    percent = subparsers.add_parser("percent", help="Percentage calculations.")
-    percent_sub = percent.add_subparsers(dest="percent_action", required=True)
-    percent_of_parser = percent_sub.add_parser("of", help="Calculate a percentage of a value.")
-    percent_of_parser.add_argument("value", type=float)
-    percent_of_parser.add_argument("rate", type=float)
-    percent_change_parser = percent_sub.add_parser("change", help="Calculate percentage change.")
-    percent_change_parser.add_argument("original", type=float)
-    percent_change_parser.add_argument("new", type=float)
-    percent_add_parser = percent_sub.add_parser("add", help="Increase a value by a percentage.")
-    percent_add_parser.add_argument("value", type=float)
-    percent_add_parser.add_argument("rate", type=float)
-
-    ratio = subparsers.add_parser("ratio", help="Simplify or split a ratio.")
-    ratio_sub = ratio.add_subparsers(dest="ratio_action", required=True)
-    simplify = ratio_sub.add_parser("simplify", help="Simplify an integer ratio.")
-    simplify.add_argument("first", type=int)
-    simplify.add_argument("second", type=int)
-    split = ratio_sub.add_parser("split", help="Split a total by a ratio.")
-    split.add_argument("first", type=float)
-    split.add_argument("second", type=float)
-    split.add_argument("total", type=float)
-
-    stats = subparsers.add_parser("stats", help="Calculate descriptive statistics.")
-    stats.add_argument("metric", choices=("mean", "median", "mode", "variance", "stddev"))
-    stats.add_argument("values", nargs="+", type=float)
-    stats.add_argument("--sample", action="store_true", help="Use sample variance or deviation.")
-
-    geometry = subparsers.add_parser("geometry", help="Calculate common geometry measurements.")
-    geometry.add_argument(
-        "shape",
-        choices=(
-            "square-area", "square-perimeter", "rectangle-area", "rectangle-perimeter",
-            "circle-area", "circle-circumference", "triangle-area", "triangle-perimeter",
-            "cuboid-volume",
-            "cuboid-surface", "sphere-volume", "sphere-surface", "cylinder-volume",
-            "cylinder-surface",
-        ),
-    )
-    geometry.add_argument("dimensions", nargs="+", type=float)
-
-    conversion = subparsers.add_parser("convert", help="Convert between supported units offline.")
-    conversion.add_argument("value", type=float)
-    conversion.add_argument("source_unit")
-    conversion.add_argument("target_unit")
-    unit_list = subparsers.add_parser("units", help="List supported conversion units.")
-    unit_list.add_argument("category", nargs="?")
-
-    text_parser = subparsers.add_parser("text", help="Text statistics and transformations.")
-    text_sub = text_parser.add_subparsers(dest="text_action", required=True)
-    text_stats = text_sub.add_parser("stats", help="Show text statistics.")
-    text_stats.add_argument("text")
-    text_normalize = text_sub.add_parser("normalize", help="Normalize Unicode text.")
-    text_normalize.add_argument("text")
-    text_normalize.add_argument("--form", choices=("NFC", "NFD", "NFKC", "NFKD"), default="NFC")
-    text_normalize.add_argument("--casefold", action="store_true")
-    text_normalize.add_argument("--collapse-whitespace", action="store_true")
-    text_search = text_sub.add_parser("search", help="Find literal text occurrences.")
-    text_search.add_argument("text")
-    text_search.add_argument("needle")
-    text_search.add_argument("--ignore-case", action="store_true")
-    text_replace = text_sub.add_parser("replace", help="Replace literal text.")
-    text_replace.add_argument("text")
-    text_replace.add_argument("old")
-    text_replace.add_argument("new")
-    text_replace.add_argument("--ignore-case", action="store_true")
-    text_replace.add_argument("--count", type=int, default=-1)
-    text_diff = text_sub.add_parser("diff", help="Compare two text values.")
-    text_diff.add_argument("first")
-    text_diff.add_argument("second")
-
-    json_parser = subparsers.add_parser("json", help="Validate and format JSON.")
-    json_sub = json_parser.add_subparsers(dest="json_action", required=True)
-    json_validate = json_sub.add_parser("validate", help="Validate strict JSON.")
-    json_validate.add_argument("text")
-    json_format = json_sub.add_parser("format", help="Pretty-print JSON.")
-    json_format.add_argument("text")
-    json_format.add_argument("--indent", type=int, default=2)
-    json_format.add_argument("--sort-keys", action="store_true")
-
-    csv_parser = subparsers.add_parser("csv", help="Inspect and transform CSV text.")
-    csv_sub = csv_parser.add_subparsers(dest="csv_action", required=True)
-    csv_inspect = csv_sub.add_parser("inspect", help="Inspect CSV dimensions.")
-    csv_inspect.add_argument("text")
-    csv_inspect.add_argument("--delimiter", default=",")
-    csv_select = csv_sub.add_parser("select", help="Select and reorder CSV columns.")
-    csv_select.add_argument("text")
-    csv_select.add_argument("columns", nargs="+")
-    csv_select.add_argument("--delimiter", default=",")
-
-    temperature = subparsers.add_parser("temperature", help="Convert Celsius to Fahrenheit.")
-    temperature.add_argument("celsius", type=float)
-    age = subparsers.add_parser("age", help="Estimate age from a birth year.")
-    age.add_argument("birth_year", type=int)
-    random_parser = subparsers.add_parser("random", help="Generate a random integer.")
-    random_parser.add_argument("start", type=int)
-    random_parser.add_argument("end", type=int)
-    file_parser = subparsers.add_parser("file", help="Inspect and safely organize files.")
-    file_sub = file_parser.add_subparsers(dest="file_action", required=True)
-    file_inspect = file_sub.add_parser("inspect", help="Inspect a file or directory.")
-    file_inspect.add_argument("path")
-    file_inspect.add_argument("--shallow", action="store_true")
-    file_search = file_sub.add_parser("search", help="Search files by name, extension, and size.")
-    file_search.add_argument("path")
-    file_search.add_argument("--pattern", default="*")
-    file_search.add_argument("--extension", action="append", default=[])
-    file_search.add_argument("--min-size", type=int)
-    file_search.add_argument("--max-size", type=int)
-    file_search.add_argument("--shallow", action="store_true")
-    file_duplicates = file_sub.add_parser("duplicates", help="Find identical files by SHA-256.")
-    file_duplicates.add_argument("path")
-    for action, help_text in (
-        ("rename-preview", "Preview a file rename without changing anything."),
-        ("rename", "Rename a file after explicit confirmation."),
-    ):
-        command = file_sub.add_parser(action, help=help_text)
-        command.add_argument("source")
-        command.add_argument("new_name")
-        if action == "rename":
-            command.add_argument("--confirm", action="store_true")
-    for action, help_text in (
-        ("move-preview", "Preview moving a file into a directory."),
-        ("move", "Move a file after explicit confirmation."),
-    ):
-        command = file_sub.add_parser(action, help=help_text)
-        command.add_argument("source")
-        command.add_argument("destination_directory")
-        if action == "move":
-            command.add_argument("--confirm", action="store_true")
-
-    system = subparsers.add_parser("system", help="Show read-only system diagnostics.")
-    system.add_argument(
-        "--section",
-        choices=("all", "os", "cpu", "memory", "disk", "network"),
-        default="all",
-    )
-    system.add_argument("--json", action="store_true", help="Print machine-readable JSON.")
-
-    learn = subparsers.add_parser("learn", help="Explore structured Python lessons and quizzes.")
-    learn.add_argument("--database", type=Path, default=default_database_path(),
-                       help="Local SQLite database path for progress and settings.")
-    learn_sub = learn.add_subparsers(dest="learn_action", required=True)
-    learn_sub.add_parser("list", help="List the learning curriculum.")
-    learn_sub.add_parser("progress", help="Show saved learning progress.")
-    learn_sub.add_parser("next", help="Find the next lesson based on saved progress.")
-    export_parser = learn_sub.add_parser("export", help="Export progress and settings to JSON.")
-    export_parser.add_argument("destination")
-    export_parser.add_argument("--overwrite", action="store_true")
-    import_parser = learn_sub.add_parser("import", help="Import progress and settings from JSON.")
-    import_parser.add_argument("source")
-    import_parser.add_argument("--replace", action="store_true",
-                               help="Replace saved progress and settings instead of merging.")
-    settings_parser = learn_sub.add_parser("settings", help="Read or update local preferences.")
-    settings_sub = settings_parser.add_subparsers(dest="settings_action", required=True)
-    settings_sub.add_parser("list", help="List saved preferences.")
-    setting_set = settings_sub.add_parser("set", help="Set a JSON-compatible preference.")
-    setting_set.add_argument("key")
-    setting_set.add_argument("value", help="JSON value such as \"dark\" or false.")
-    lesson_parser = learn_sub.add_parser("lesson", help="Read a lesson and its exercises.")
-    lesson_parser.add_argument("lesson_id")
-    quiz_parser = learn_sub.add_parser(
-        "quiz", help="Check answers without executing submitted code."
-    )
-    quiz_parser.add_argument("lesson_id")
-    quiz_parser.add_argument(
-        "--answers", required=True, help="JSON object mapping exercise IDs to answers."
-    )
-
-    tools_parser = subparsers.add_parser("tools", help="Search or list registered tools.")
-    tools_parser.add_argument(
-        "--search", help="Filter tools by keyword in their key, name, or description."
-    )
-    return parser
 
 
 def _geometry_result(shape: str, dimensions: list[float]) -> float:
@@ -322,34 +162,94 @@ def _interactive_math() -> None:
     print("Run 'python -m python_toolkit --help' to see their arguments.")
 
 
-def _run_interactive() -> int:
-    actions: dict[str, Callable[[], None]] = {
+def _interactive_learn() -> None:
+    print("Use direct commands: learn list, learn lesson <id>, learn quiz <id> --answers '<json>'.")
+    print("Run 'python -m python_toolkit learn --help' for the complete learning command guide.")
+
+
+def _interactive_developer() -> None:
+    print("Use: dev inspect <file>, dev tree <directory>, dev venvs <directory>.")
+    print("Structured data: dev xml <file> and dev yaml <file> (optional yaml extra).")
+    print("Git: dev git <repository-path> (local, read-only; no fetch or network access).")
+    print("Regex: dev regex <pattern> <text> (requires the optional [regex] extra).")
+    print("GitHub: dev github <repository> (requires the official gh CLI and gh auth login).")
+    print("Scaffolding: dev scaffold-preview <new-directory> --template package|cli|script.")
+
+
+def _interactive_automation() -> None:
+    print("Use: automation csv-profile <file>, automation rename-preview <directory>.")
+    print("For changes, review the preview first, then use rename-apply --confirm.")
+    print("Backups require automation backup <source> <archive> --confirm.")
+    print("Restore: automation restore <archive> <existing-destination> --confirm.")
+
+
+def _interactive_actions() -> dict[str, Callable[[], None]]:
+    return {
         "calc": _interactive_calculator,
         "temperature": _interactive_temperature,
         "age": _interactive_age,
         "random": _interactive_random,
-        "math": _interactive_math,
+        "learn": _interactive_learn,
         "system": lambda: print(collect_system_report()),
+        "math": _interactive_math,
+        "dev": _interactive_developer,
+        "automation": _interactive_automation,
     }
+
+
+def _run_interactive(language: str = "en", color_mode: str = "auto") -> int:
+    use_color = (
+        color_mode == "always"
+        if color_mode != "auto"
+        else color_enabled(sys.stdout)
+    )
+
+    def present(value: str, style: str = "bold") -> str:
+        return style_text(value, style, enabled=use_color)
+
+    actions = _interactive_actions()
     tools = TOOL_REGISTRY.list_tools()
     while True:
-        print(f"\n{DEFAULT_CONFIG.name}")
+        print()
+        print(present(translate("welcome", language)))
         for index, tool in enumerate(tools, start=1):
             print(f"{index}. {tool.name}")
         exit_option = len(tools) + 1
-        print(f"{exit_option}. Exit")
+        print(f"{exit_option}. {translate('exit', language)}")
+        print("Type 's' to search tools or 'h' for help.")
         try:
-            choice = input(f"Choose an option (1-{exit_option}): ").strip()
+            choice = input(f"{translate('choose_tool', language)} (1-{exit_option}): ").strip()
         except (EOFError, KeyboardInterrupt):
-            print("\nGoodbye!")
+            print()
+            print(translate("goodbye", language))
             return 0
         if choice == str(exit_option):
-            print("Goodbye!")
+            print(translate("goodbye", language))
             return 0
+        if choice.casefold() == "h":
+            print(translate("menu_help", language))
+            continue
+        if choice.casefold() == "s":
+            query = input(f"{translate('search_tools', language)}: ").strip().casefold()
+            matches = tuple(
+                tool
+                for tool in tools
+                if query in tool.key.casefold()
+                or query in tool.name.casefold()
+                or query in tool.description.casefold()
+            )
+            if matches:
+                for tool in matches:
+                    print(f"{tool.key}: {tool.name} - {tool.description}")
+            else:
+                print(translate("no_matches", language))
+            continue
         try:
             selected_index = int(choice) - 1
         except ValueError:
-            print(f"Invalid choice. Please choose a number from 1 to {exit_option}.")
+            print(translate(
+                "invalid_choice", language, values={"maximum": exit_option}
+            ))
             continue
         if not 0 <= selected_index < len(tools):
             print(f"Invalid choice. Please choose a number from 1 to {exit_option}.")
@@ -359,15 +259,20 @@ def _run_interactive() -> int:
         except ToolkitError as error:
             print(f"Error: {error}")
         except (ValueError, OverflowError):
-            print("Please enter a valid value.")
+            print(translate("enter_valid_value", language))
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the interactive menu or a direct command."""
     parser = _build_parser()
     args = parser.parse_args(argv)
+
+    def emit(*values: object, sep: str = " ", end: str = "\n") -> None:
+        rendered = translate_output(sep.join(str(value) for value in values), args.language)
+        rendered = directional_text(rendered, args.language)
+        sys.stdout.write(rendered + end)
     if args.command is None:
-        return _run_interactive()
+        return _run_interactive(args.language, args.color)
     result: object
     try:
         if args.command == "calc":
@@ -408,12 +313,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         elif args.command == "units":
             definitions = list_units(args.category)
             for unit in definitions:
-                print(f"{unit.category}: {unit.symbol} - {unit.name}")
+                emit(f"{unit.category}: {unit.symbol} - {unit.name}")
             return 0
         elif args.command == "text":
             if args.text_action == "stats":
                 result = text_statistics(args.text)
-                print(
+                emit(
                     f"Characters: {result.character_count}\n"
                     f"Non-whitespace characters: {result.characters_without_whitespace}\n"
                     f"Words: {result.word_count}\n"
@@ -445,13 +350,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         elif args.command == "json":
             if args.json_action == "validate":
                 validate_json(args.text)
-                print("Valid JSON")
+                emit("Valid JSON")
                 return 0
             result = format_json(args.text, indent=args.indent, sort_keys=args.sort_keys)
         elif args.command == "csv":
             if args.csv_action == "inspect":
                 summary = inspect_csv(args.text, delimiter=args.delimiter)
-                print(
+                emit(
                     f"Rows: {summary.row_count}\n"
                     f"Columns: {summary.column_count}\n"
                     f"Headers: {', '.join(summary.headers)}"
@@ -465,13 +370,13 @@ def main(argv: Sequence[str] | None = None) -> int:
                 info = inspect_path(args.path)
                 if info.is_directory:
                     report = inspect_directory(args.path, recursive=not args.shallow)
-                    print(
+                    emit(
                         f"Directory: {report.path}\nFiles: {report.file_count}\n"
                         f"Directories: {report.directory_count}\n"
                         f"Total bytes: {report.total_size_bytes}"
                     )
                 else:
-                    print(
+                    emit(
                         f"Path: {info.path}\nFile: {info.is_file}\n"
                         f"Directory: {info.is_directory}\nSymlink: {info.is_symlink}\n"
                         f"Size bytes: {info.size_bytes}\nExtension: {info.suffix}"
@@ -487,38 +392,38 @@ def main(argv: Sequence[str] | None = None) -> int:
                     recursive=not args.shallow,
                 )
                 for item in matches:
-                    print(f"{item.size_bytes}\t{item.path}")
-                print(f"Matches: {len(matches)}")
+                    emit(f"{item.size_bytes}\t{item.path}")
+                emit(f"Matches: {len(matches)}")
                 return 0
             if args.file_action == "duplicates":
                 groups = find_duplicates(args.path)
                 for group in groups:
-                    print(f"SHA-256: {group.sha256}\nSize: {group.size_bytes}")
+                    emit(f"SHA-256: {group.sha256}\nSize: {group.size_bytes}")
                     for duplicate_path in group.paths:
-                        print(f"  {duplicate_path}")
+                        emit(f"  {duplicate_path}")
                 if not groups:
-                    print("No duplicates found.")
+                    emit("No duplicates found.")
                 return 0
             if args.file_action in {"rename-preview", "rename"}:
                 preview = preview_rename(args.source, args.new_name)
                 if args.file_action == "rename-preview":
-                    print(
+                    emit(
                         f"PREVIEW {preview.operation}: "
                         f"{preview.source} -> {preview.destination}"
                     )
                     return 0
                 operation_result = execute_file_operation(preview, confirm=args.confirm)
-                print(f"Completed: {operation_result}")
+                emit(f"Completed: {operation_result}")
                 return 0
             preview = preview_move(args.source, args.destination_directory)
             if args.file_action == "move-preview":
-                print(
+                emit(
                     f"PREVIEW {preview.operation}: "
                     f"{preview.source} -> {preview.destination}"
                 )
                 return 0
             operation_result = execute_file_operation(preview, confirm=args.confirm)
-            print(f"Completed: {operation_result}")
+            emit(f"Completed: {operation_result}")
             return 0
         elif args.command == "system":
             system_report = collect_system_report()
@@ -527,23 +432,23 @@ def main(argv: Sequence[str] | None = None) -> int:
             else:
                 selected = asdict(system_report)[args.section]
             if args.json:
-                print(json.dumps(selected, ensure_ascii=False, indent=2))
+                emit(json.dumps(selected, ensure_ascii=False, indent=2))
             else:
-                pprint(selected, sort_dicts=False)
+                emit(pformat(selected, sort_dicts=False))
             return 0
         elif args.command == "learn":
             if args.learn_action == "list":
                 for lesson in list_lessons():
-                    print(f"{lesson.id}: {lesson.title} [{lesson.level}]")
-                    print(f"  {lesson.summary}")
+                    emit(f"{lesson.id}: {lesson.title} [{lesson.level}]")
+                    emit(f"  {lesson.summary}")
                 return 0
             if args.learn_action == "progress":
                 progress = ProgressStore(args.database).load_progress()
                 if not progress.lessons:
-                    print("No saved learning progress yet.")
+                    emit("No saved learning progress yet.")
                 for progress_item in progress.lessons:
                     completed = "yes" if progress_item.completed else "no"
-                    print(f"{progress_item.lesson_id}: "
+                    emit(f"{progress_item.lesson_id}: "
                           f"attempts={progress_item.attempts}, "
                           f"best={progress_item.best_score_percent:.1f}%, "
                           f"completed={completed}")
@@ -562,47 +467,118 @@ def main(argv: Sequence[str] | None = None) -> int:
                     None,
                 )
                 if next_lesson is None:
-                    print("All available lessons are completed.")
+                    emit("All available lessons are completed.")
                 else:
-                    print(f"Next lesson: {next_lesson.id} - {next_lesson.title}")
-                    print(f"Read it with: python -m python_toolkit learn lesson {next_lesson.id}")
+                    emit(f"Next lesson: {next_lesson.id} - {next_lesson.title}")
+                    emit(f"Read it with: python -m python_toolkit learn lesson {next_lesson.id}")
+                return 0
+            if args.learn_action == "analytics":
+                analytics_report = analyze_learning(
+                    ProgressStore(args.database).load_progress()
+                )
+                emit(json.dumps(asdict(analytics_report), ensure_ascii=False, indent=2))
+                return 0
+            if args.learn_action == "projects":
+                projects = list_guided_projects(ProgressStore(args.database).load_progress())
+                emit(json.dumps([asdict(item) for item in projects], ensure_ascii=False, indent=2))
+                return 0
+            if args.learn_action == "project-submissions":
+                submissions = list_submissions(ProgressStore(args.database))
+                emit(json.dumps(
+                    [asdict(item) for item in submissions],
+                    ensure_ascii=False,
+                    indent=2,
+                ))
+                return 0
+            if args.learn_action == "project-submit":
+                submission = submit_project(
+                    ProgressStore(args.database), args.project_id, args.submission_id,
+                    args.summary, args.artifact_reference,
+                )
+                emit(json.dumps(asdict(submission), ensure_ascii=False, indent=2))
+                return 0
+            if args.learn_action == "project-review":
+                try:
+                    scores = json.loads(args.scores)
+                except json.JSONDecodeError as error:
+                    raise ValidationError("Project rubric scores must be valid JSON.") from error
+                if not isinstance(scores, dict):
+                    raise ValidationError("Project rubric scores must be a JSON object.")
+                submission, rubric = review_submission(
+                    ProgressStore(args.database), args.submission_id, args.feedback, scores
+                )
+                emit(json.dumps(
+                    {"submission": asdict(submission), "rubric": asdict(rubric)},
+                    ensure_ascii=False, indent=2,
+                ))
+                return 0
+            if args.learn_action == "review":
+                due = due_reviews(ProgressStore(args.database).load_review_states())
+                emit(json.dumps([asdict(item) for item in due], ensure_ascii=False, indent=2))
+                return 0
+            if args.learn_action == "recommend":
+                store = ProgressStore(args.database)
+                correct_counts, attempt_counts = store.load_exercise_performance(
+                    args.lesson_id
+                )
+                recommendations = select_adaptive_exercises(
+                    args.lesson_id, correct_counts, attempt_counts, limit=args.limit
+                )
+                emit(json.dumps(
+                    [asdict(item) for item in recommendations],
+                    ensure_ascii=False,
+                    indent=2,
+                ))
+                return 0
+            if args.learn_action == "review-rate":
+                store = ProgressStore(args.database)
+                previous_review = next(
+                    (
+                        item for item in store.load_review_states()
+                        if item.lesson_id == args.lesson_id
+                    ),
+                    ReviewState(args.lesson_id),
+                )
+                updated = schedule_review(previous_review, args.quality)
+                store.save_review_state(updated)
+                emit(json.dumps(asdict(updated), ensure_ascii=False, indent=2))
                 return 0
             if args.learn_action == "export":
                 destination = ProgressStore(args.database).export_json(
                     args.destination, overwrite=args.overwrite
                 )
-                print(f"Exported progress to {destination}")
+                emit(f"Exported progress to {destination}")
                 return 0
             if args.learn_action == "import":
                 progress = ProgressStore(args.database).import_json(
                     args.source, replace=args.replace
                 )
-                print(f"Imported progress for {len(progress.lessons)} lesson(s).")
+                emit(f"Imported progress for {len(progress.lessons)} lesson(s).")
                 return 0
             if args.learn_action == "settings":
                 store = ProgressStore(args.database)
                 if args.settings_action == "list":
-                    print(json.dumps(store.get_settings(), ensure_ascii=False, indent=2))
+                    emit(json.dumps(store.get_settings(), ensure_ascii=False, indent=2))
                 else:
                     try:
                         value = json.loads(args.value)
                     except json.JSONDecodeError as error:
                         raise ValidationError("Setting value must be valid JSON.") from error
                     store.set_setting(args.key, value)
-                    print(f"Saved setting: {args.key}")
+                    emit(f"Saved setting: {args.key}")
                 return 0
             lesson = get_lesson(args.lesson_id)
             if args.learn_action == "lesson":
-                print(f"{lesson.title} ({lesson.level})")
-                print(f"\n{lesson.summary}\n")
+                emit(f"{lesson.title} ({lesson.level})")
+                emit(f"\n{lesson.summary}\n")
                 for index, section in enumerate(lesson.sections, start=1):
-                    print(f"{index}. {section.heading}")
-                    print(f"   {section.content}")
-                print("\nExercises:")
+                    emit(f"{index}. {section.heading}")
+                    emit(f"   {section.content}")
+                emit("\nExercises:")
                 for exercise in lesson.exercises:
-                    print(f"- {exercise.id}: {exercise.prompt}")
+                    emit(f"- {exercise.id}: {exercise.prompt}")
                     for choice_key, choice_text in exercise.choices:
-                        print(f"    {choice_key}) {choice_text}")
+                        emit(f"    {choice_key}) {choice_text}")
                 return 0
             try:
                 answers = json.loads(args.answers)
@@ -610,14 +586,14 @@ def main(argv: Sequence[str] | None = None) -> int:
                 raise ValidationError("Answers must be a valid JSON object.") from error
             assessment = assess_answers(lesson.id, answers)
             progress = ProgressStore(args.database).record_assessment(assessment)
-            print(f"Score: {assessment.score_percent:.1f}%")
-            print(f"Correct: {assessment.correct_count}/{assessment.total_count}")
+            emit(f"Score: {assessment.score_percent:.1f}%")
+            emit(f"Correct: {assessment.correct_count}/{assessment.total_count}")
             for assessment_item in assessment.items:
                 status = "correct" if assessment_item.is_correct else "incorrect"
-                print(f"- {assessment_item.exercise_id}: {status}")
-            print("Lesson completed." if assessment.passed else "Review the lesson and try again.")
+                emit(f"- {assessment_item.exercise_id}: {status}")
+            emit("Lesson completed." if assessment.passed else "Review the lesson and try again.")
             saved = next(item for item in progress.lessons if item.lesson_id == lesson.id)
-            print(f"Saved progress: {saved.attempts} attempt(s), "
+            emit(f"Saved progress: {saved.attempts} attempt(s), "
                   f"best {saved.best_score_percent:.1f}%.")
             return 0
         elif args.command == "temperature":
@@ -626,6 +602,179 @@ def main(argv: Sequence[str] | None = None) -> int:
             result = estimate_age(args.birth_year)
         elif args.command == "random":
             result = random_integer(args.start, args.end)
+        elif args.command == "automation":
+            if args.automation_action == "csv-profile":
+                csv_report = profile_csv(args.path)
+                emit(json.dumps(asdict(csv_report), ensure_ascii=False, indent=2))
+                return 0
+            if args.automation_action == "rename-preview":
+                rename_report = preview_batch_rename(
+                    args.directory,
+                    prefix=args.prefix,
+                    suffix=args.suffix,
+                    extension=args.extension,
+                )
+                emit(json.dumps(
+                    [asdict(item) for item in rename_report], ensure_ascii=False, indent=2
+                ))
+                return 0
+            if args.automation_action == "rename-apply":
+                previews = preview_batch_rename(
+                    args.directory,
+                    prefix=args.prefix,
+                    suffix=args.suffix,
+                    extension=args.extension,
+                )
+                emit(json.dumps(
+                    [asdict(item) for item in previews], ensure_ascii=False, indent=2
+                ))
+                applied = apply_batch_rename(previews, confirm=args.confirm)
+                emit(json.dumps({"applied": applied}, ensure_ascii=False, indent=2))
+                return 0
+            if args.automation_action == "schedule-next":
+                schedule = next_schedule(
+                    Schedule(args.schedule_id, args.interval_seconds, args.next_run_at)
+                )
+                emit(json.dumps(asdict(schedule), ensure_ascii=False, indent=2))
+                return 0
+            if args.automation_action == "watch-snapshot":
+                snapshot = snapshot_folder(args.directory, max_files=args.max_files)
+                emit(json.dumps(asdict(snapshot), ensure_ascii=False, indent=2))
+                return 0
+            if args.automation_action == "watch-diff":
+                try:
+                    previous_data = json.loads(Path(args.previous).read_text(encoding="utf-8"))
+                    current_data = json.loads(Path(args.current).read_text(encoding="utf-8"))
+                    previous_snapshot = WatchSnapshot(
+                        previous_data["root"],
+                        tuple(WatchEntry(**item) for item in previous_data["entries"]),
+                        previous_data["truncated"],
+                    )
+                    current = WatchSnapshot(
+                        current_data["root"],
+                        tuple(WatchEntry(**item) for item in current_data["entries"]),
+                        current_data["truncated"],
+                    )
+                except (OSError, UnicodeError, json.JSONDecodeError, KeyError, TypeError) as error:
+                    raise ValidationError(f"Unable to read valid snapshot JSON: {error}") from error
+                events = compare_snapshots(previous_snapshot, current)
+                emit(json.dumps([asdict(item) for item in events], ensure_ascii=False, indent=2))
+                return 0
+            if args.automation_action == "pipeline":
+                try:
+                    config = json.loads(Path(args.config).read_text(encoding="utf-8"))
+                except (OSError, UnicodeError, json.JSONDecodeError) as error:
+                    raise ValidationError(f"Unable to read pipeline JSON: {error}") from error
+                if not isinstance(config, list) or any(
+                    not isinstance(item, dict) for item in config
+                ):
+                    raise ValidationError("Pipeline config must be a JSON array of step objects.")
+                try:
+                    steps = tuple(
+                        PipelineStep(item["step_type"], item["path"]) for item in config
+                    )
+                except (KeyError, TypeError) as error:
+                    raise ValidationError(
+                        "Each pipeline step needs step_type and path strings."
+                    ) from error
+                if any(
+                    not isinstance(step.step_type, str) or not isinstance(step.path, str)
+                    for step in steps
+                ):
+                    raise ValidationError("Pipeline step fields must be strings.")
+                emit(json.dumps(asdict(run_pipeline(steps)), ensure_ascii=False, indent=2))
+                return 0
+            if args.automation_action == "backup":
+                backup_path = create_backup(
+                    args.source, args.destination, confirm=args.confirm
+                )
+                emit(f"Backup created: {backup_path}")
+                return 0
+            if args.automation_action == "backup-verify":
+                backup_report = preview_backup_restore(args.archive)
+                emit(json.dumps(asdict(backup_report), ensure_ascii=False, indent=2))
+                return 0
+            restored = restore_backup(
+                args.archive, args.destination, confirm=args.confirm
+            )
+            emit(json.dumps({"restored": restored}, ensure_ascii=False, indent=2))
+            return 0
+        elif args.command == "dev":
+            if args.developer_action == "inspect":
+                inspection = asdict(inspect_python_file(args.path))
+                emit(json.dumps(inspection, ensure_ascii=False, indent=2))
+                return 0
+            if args.developer_action == "tree":
+                project_report = asdict(
+                    analyze_project(args.path, max_files=args.max_files)
+                )
+                emit(json.dumps(project_report, ensure_ascii=False, indent=2))
+                return 0
+            if args.developer_action == "venvs":
+                environments = [
+                    asdict(item) for item in find_virtual_environments(
+                        args.path, max_depth=args.max_depth
+                    )
+                ]
+                emit(json.dumps(environments, ensure_ascii=False, indent=2))
+                return 0
+            if args.developer_action == "xml":
+                xml_report = asdict(inspect_xml_file(args.path))
+                emit(json.dumps(xml_report, ensure_ascii=False, indent=2))
+                return 0
+            if args.developer_action == "git":
+                git_report = asdict(
+                    inspect_git_repository(args.path, max_commits=args.max_commits)
+                )
+                emit(json.dumps(git_report, ensure_ascii=False, indent=2))
+                return 0
+            if args.developer_action == "regex":
+                regex_report = asdict(
+                    test_regex(
+                        args.pattern,
+                        args.text,
+                        ignore_case=args.ignore_case,
+                        max_matches=args.max_matches,
+                    )
+                )
+                emit(json.dumps(regex_report, ensure_ascii=False, indent=2))
+                return 0
+            if args.developer_action == "dependencies":
+                dependency_report = asdict(inspect_dependencies(args.path))
+                emit(json.dumps(dependency_report, ensure_ascii=False, indent=2))
+                return 0
+            if args.developer_action == "compatibility":
+                inventory = inspect_dependencies(args.path)
+                compatibility = check_installed_compatibility(inventory)
+                emit(json.dumps(asdict(compatibility), ensure_ascii=False, indent=2))
+                return 0
+            if args.developer_action == "lock-audit":
+                lock_report = audit_lockfile(args.path, lockfile=args.lockfile)
+                emit(json.dumps(asdict(lock_report), ensure_ascii=False, indent=2))
+                return 0
+            if args.developer_action == "resolve":
+                resolution = resolve_dependencies(
+                    args.path, allow_network=args.network, timeout_seconds=args.timeout
+                )
+                emit(json.dumps(asdict(resolution), ensure_ascii=False, indent=2))
+                return 0
+            if args.developer_action == "github":
+                github_report = asdict(inspect_github_repository(args.path))
+                emit(json.dumps(github_report, ensure_ascii=False, indent=2))
+                return 0
+            if args.developer_action == "scaffold-preview":
+                scaffold_preview = asdict(
+                    preview_project_scaffold(args.path, template=args.template)
+                )
+                emit(json.dumps(scaffold_preview, ensure_ascii=False, indent=2))
+                return 0
+            if args.developer_action == "scaffold":
+                scaffold_plan = preview_project_scaffold(args.path, template=args.template)
+                created = create_project_scaffold(scaffold_plan, confirm=args.confirm)
+                emit(json.dumps({"created": created}, ensure_ascii=False, indent=2))
+                return 0
+            emit(pformat(validate_yaml_file(args.path), sort_dicts=False))
+            return 0
         elif args.command == "tools":
             tools = TOOL_REGISTRY.list_tools()
             if args.search:
@@ -638,17 +787,17 @@ def main(argv: Sequence[str] | None = None) -> int:
                     or query in tool.description.casefold()
                 )
             if not tools:
-                print("No matching tools found.")
+                emit("No matching tools found.")
                 return 0
             for tool in tools:
-                print(f"{tool.key}: {tool.name} - {tool.description}")
+                emit(f"{tool.key}: {tool.name} - {tool.description}")
             return 0
         else:
             return 0
         if isinstance(result, str) and result.endswith("\n"):
-            print(result, end="")
+            emit(result, end="")
         else:
-            print(result)
+            emit(result)
     except ToolkitError as error:
         parser.exit(2, f"Error: {error}\n")
     return 0

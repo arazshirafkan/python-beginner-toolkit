@@ -1,5 +1,6 @@
 """Explicit in-process registry for discoverable toolkit commands."""
 
+import re
 from dataclasses import dataclass
 
 from python_toolkit.core.errors import ValidationError
@@ -12,12 +13,30 @@ class ToolDefinition:
     key: str
     name: str
     description: str
+    version: str = "1.0.0"
+    category: str = "general"
+    capabilities: tuple[str, ...] = ()
+    permissions: tuple[str, ...] = ()
+    requires_confirmation: bool = False
 
     def __post_init__(self) -> None:
         if not self.key or not self.key.isidentifier():
             raise ValidationError("Tool keys must be non-empty Python identifiers.")
         if not self.name.strip() or not self.description.strip():
             raise ValidationError("Tool names and descriptions cannot be empty.")
+        if not re.fullmatch(r"\d+\.\d+\.\d+", self.version):
+            raise ValidationError("Tool version must use MAJOR.MINOR.PATCH format.")
+        if not re.fullmatch(r"[a-z][a-z0-9-]*", self.category):
+            raise ValidationError("Tool category must be a lowercase identifier.")
+        if any(not item or not re.fullmatch(r"[a-z][a-z0-9-]*", item)
+               for item in self.capabilities + self.permissions):
+            raise ValidationError("Capabilities and permissions must be lowercase identifiers.")
+        if len(set(self.capabilities)) != len(self.capabilities):
+            raise ValidationError("Tool capabilities must be unique.")
+        if len(set(self.permissions)) != len(self.permissions):
+            raise ValidationError("Tool permissions must be unique.")
+        if type(self.requires_confirmation) is not bool:
+            raise ValidationError("requires_confirmation must be a boolean.")
 
 
 class ToolRegistry:
@@ -72,6 +91,27 @@ def create_default_registry() -> ToolRegistry:
             "math",
             "Math Toolkit",
             "Powers, percentages, ratios, statistics, and geometry.",
+        )
+    )
+    registry.register(
+        ToolDefinition(
+            "dev",
+            "Developer Toolkit",
+            "Inspect Python source, project structure, virtual environments, and data formats.",
+            category="developer",
+            capabilities=("read-files",),
+            permissions=("read-files",),
+        )
+    )
+    registry.register(
+        ToolDefinition(
+            "automation",
+            "Automation Toolkit",
+            "Profile CSV data, preview file changes, and create verified backups.",
+            category="automation",
+            capabilities=("read-files", "write-files"),
+            permissions=("read-files", "write-files"),
+            requires_confirmation=True,
         )
     )
     return registry

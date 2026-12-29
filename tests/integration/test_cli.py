@@ -42,7 +42,7 @@ def test_version_command(capsys: pytest.CaptureFixture[str]) -> None:
 def test_interactive_exit(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setattr("builtins.input", lambda _prompt: "8")
+    monkeypatch.setattr("builtins.input", lambda _prompt: "10")
     assert main([]) == 0
     assert "Goodbye!" in capsys.readouterr().out
 
@@ -50,7 +50,7 @@ def test_interactive_exit(
 def test_invalid_menu_choices(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    answers = iter(["invalid", "0", "8"])
+    answers = iter(["invalid", "0", "10"])
     monkeypatch.setattr("builtins.input", lambda _prompt: next(answers))
     assert main([]) == 0
     assert capsys.readouterr().out.count("Invalid choice") == 2
@@ -171,3 +171,171 @@ def test_tools_command_reports_no_search_matches(
     assert main(["tools", "--search", "not-a-tool"]) == 0
     assert capsys.readouterr().out.strip() == "No matching tools found."
 
+
+
+def test_interactive_learning_menu_item_is_handled(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    answers = iter(["5", "10"])
+    monkeypatch.setattr("builtins.input", lambda _prompt: next(answers))
+
+    assert main([]) == 0
+    output = capsys.readouterr().out
+    assert "learn list" in output
+    assert "Goodbye!" in output
+
+
+def test_interactive_menu_searches_tools(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    answers = iter(["s", "MEMORY", "10"])
+    monkeypatch.setattr("builtins.input", lambda _prompt: next(answers))
+
+    assert main([]) == 0
+    output = capsys.readouterr().out
+    assert "system: System diagnostics" in output
+    assert "calc: Calculator" not in output
+    assert "Goodbye!" in output
+
+
+def test_interactive_menu_help(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    answers = iter(["h", "10"])
+    monkeypatch.setattr("builtins.input", lambda _prompt: next(answers))
+
+    assert main([]) == 0
+    output = capsys.readouterr().out
+    assert "Type 's' to search" in output
+    assert "Goodbye!" in output
+
+
+def test_dev_inspect_command_reports_python_structure(
+    tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = tmp_path / "example.py"
+    source.write_text("def greet(name):\n    return name\n", encoding="utf-8")
+    assert main(["dev", "inspect", str(source)]) == 0
+    output = capsys.readouterr().out
+    assert '"function_names": [' in output
+    assert '"greet"' in output
+
+
+def test_dev_tree_command_skips_generated_directories(
+    tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "app.py").write_text("value = 1\n", encoding="utf-8")
+    (tmp_path / ".venv").mkdir()
+    (tmp_path / ".venv" / "ignored.py").write_text("value = 2\n", encoding="utf-8")
+    assert main(["dev", "tree", str(tmp_path)]) == 0
+    output = capsys.readouterr().out
+    assert "src/app.py" in output
+    assert "ignored.py" not in output
+
+
+def test_automation_csv_profile_command(tmp_path, capsys: pytest.CaptureFixture[str]) -> None:
+    source = tmp_path / "numbers.csv"
+    source.write_text("label,value\na,4\nb,8\n", encoding="utf-8")
+    assert main(["automation", "csv-profile", str(source)]) == 0
+    output = capsys.readouterr().out
+    assert '"row_count": 2' in output
+    assert '"mean": 6.0' in output
+
+
+def test_automation_rename_preview_does_not_mutate_files(
+    tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = tmp_path / "notes.txt"
+    source.write_text("keep", encoding="utf-8")
+    assert main(["automation", "rename-preview", str(tmp_path), "--prefix", "new-"]) == 0
+    output = capsys.readouterr().out
+    assert "new-notes.txt" in output
+    assert source.exists()
+    assert not (tmp_path / "new-notes.txt").exists()
+
+
+def test_automation_backup_requires_confirmation(
+    tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = tmp_path / "source"
+    source.mkdir()
+    with pytest.raises(SystemExit) as result:
+        main(["automation", "backup", str(source), str(tmp_path / "backup.zip")])
+    assert result.value.code == 2
+    assert "explicit confirmation" in capsys.readouterr().err
+
+
+def test_interactive_menu_supports_persian_language(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr("builtins.input", lambda _prompt: "10")
+    assert main(["--language", "fa", "--color", "never"]) == 0
+    output = capsys.readouterr().out
+    assert "پایتون" in output
+    assert "خروج" in output
+    assert "خدانگهدار" in output
+
+
+def test_interactive_menu_can_force_ansi_color(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr("builtins.input", lambda _prompt: "10")
+    assert main(["--color", "always"]) == 0
+    assert "\x1b[1m" in capsys.readouterr().out
+
+
+def test_dev_venvs_command_lists_virtual_environment_metadata(
+    tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    environment = tmp_path / ".venv"
+    environment.mkdir()
+    (environment / "pyvenv.cfg").write_text("version = 3.13.0\n", encoding="utf-8")
+    assert main(["dev", "venvs", str(tmp_path)]) == 0
+    output = capsys.readouterr().out
+    assert ".venv" in output
+    assert '"version": "3.13.0"' in output
+
+
+def test_dev_xml_command_validates_file(tmp_path, capsys: pytest.CaptureFixture[str]) -> None:
+    source = tmp_path / "document.xml"
+    source.write_text("<root><item/></root>", encoding="utf-8")
+    assert main(["dev", "xml", str(source)]) == 0
+    output = capsys.readouterr().out
+    assert '"element_count": 2' in output
+
+
+def test_dev_yaml_command_reports_optional_dependency_requirement(
+    tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    pytest.importorskip("yaml")
+    source = tmp_path / "document.yaml"
+    source.write_text("name: toolkit\n", encoding="utf-8")
+    assert main(["dev", "yaml", str(source)]) == 0
+    assert "toolkit" in capsys.readouterr().out
+
+
+def test_automation_rename_apply_requires_confirmed_flag(
+    tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = tmp_path / "draft.txt"
+    source.write_text("draft", encoding="utf-8")
+    with pytest.raises(SystemExit) as result:
+        main(["automation", "rename-apply", str(tmp_path), "--prefix", "final-"])
+    assert result.value.code == 2
+    assert source.exists()
+    assert "explicit confirmation" in capsys.readouterr().err
+
+
+def test_automation_rename_apply_changes_files_after_confirmation(
+    tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = tmp_path / "draft.txt"
+    source.write_text("draft", encoding="utf-8")
+    assert main([
+        "automation", "rename-apply", str(tmp_path), "--prefix", "final-", "--confirm"
+    ]) == 0
+    output = capsys.readouterr().out
+    assert "final-draft.txt" in output
+    assert not source.exists()
+    assert (tmp_path / "final-draft.txt").read_text(encoding="utf-8") == "draft"
