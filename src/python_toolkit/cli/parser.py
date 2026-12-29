@@ -214,6 +214,19 @@ def build_parser() -> argparse.ArgumentParser:
     )
     tree_parser.add_argument("path")
     tree_parser.add_argument("--max-files", type=int, default=1000)
+    venv_parser = developer_sub.add_parser(
+        "venvs", help="Find local Python virtual environments without modifying them."
+    )
+    venv_parser.add_argument("path")
+    venv_parser.add_argument("--max-depth", type=int, default=6)
+    xml_parser = developer_sub.add_parser(
+        "xml", help="Validate and summarize a bounded XML file."
+    )
+    xml_parser.add_argument("path")
+    yaml_parser = developer_sub.add_parser(
+        "yaml", help="Safely parse a YAML file using the optional yaml extra."
+    )
+    yaml_parser.add_argument("path")
 
     automation = subparsers.add_parser("automation", help="Local-first data and file automation.")
     automation_sub = automation.add_subparsers(dest="automation_action", required=True)
