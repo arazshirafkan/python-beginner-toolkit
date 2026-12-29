@@ -377,6 +377,8 @@ class ProgressStore:
             ensure_ascii=False,
             allow_nan=False,
         )
+        if len(encoded.encode("utf-8")) > MAX_SETTING_BYTES:
+            raise ValidationError("Adaptive review state exceeds the setting limit.")
         with self._session() as connection:
             exists = connection.execute(
                 "SELECT 1 FROM settings WHERE key = ?", (key,)
