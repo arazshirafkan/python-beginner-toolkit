@@ -143,7 +143,8 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 - [x] Add versioned input/output parameter schemas, permission declarations, and standardized success/error result contracts.
 - [x] Add Ed25519 detached-signature verification, local trusted-key allowlist, key revocation, tamper detection, and explicit trust decisions.
 - [x] Add minimum MAJOR.MINOR API compatibility negotiation for tool contracts.
-- [ ] Add deprecation tooling, key lifecycle UX, and full plugin threat-model approval.
+- [x] Add tool deprecation/removal metadata and version-aware notices without automatic removal.
+- [ ] Add key lifecycle UX and full plugin threat-model approval.
 - [ ] Add API compatibility checks across supported Python versions.
 
 **Exit gate:** API compatibility tests, plugin threat model, permission model, and migration policy are approved.
