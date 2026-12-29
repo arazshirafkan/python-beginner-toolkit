@@ -9,7 +9,9 @@ import platform
 import re
 import tomllib
 from dataclasses import dataclass
+from collections.abc import AbstractSet, Mapping
 from pathlib import Path
+from typing import cast
 
 from python_toolkit.core.errors import ValidationError
 
@@ -269,7 +271,9 @@ def check_installed_compatibility(
                 "Direct URL dependency was not resolved.",
             ))
             continue
-        if requirement.marker is not None and not requirement.marker.evaluate(dict(environment)):
+        if requirement.marker is not None and not requirement.marker.evaluate(
+            cast(Mapping[str, str | AbstractSet[str]], environment)
+        ):
             checked.append(DependencyCompatibility(
                 dependency.name, dependency.constraint, None, None,
                 "Environment marker does not apply to this interpreter.",
