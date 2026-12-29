@@ -62,3 +62,40 @@ def test_contract_registry_rejects_duplicate_keys() -> None:
     registry.register(contract)
     with pytest.raises(ValidationError, match="already registered"):
         registry.register(contract)
+
+
+
+def test_tool_deprecation_notice_tracks_warning_and_removal_versions() -> None:
+    contract = ToolContract(
+        "legacy_reader",
+        "1.2.0",
+        TOOL_API_VERSION,
+        (),
+        "object",
+        deprecated_since="2.1.0",
+        removal_in="3.0.0",
+        replacement="modern_reader",
+    )
+    assert contract.deprecation_notice("2.0.9") is None
+    warning = contract.deprecation_notice("2.1.0")
+    assert warning is not None
+    assert warning.replacement == "modern_reader"
+    assert warning.removal_due is False
+    removal = contract.deprecation_notice("3.0.0")
+    assert removal is not None and removal.removal_due is True
+
+
+def test_tool_deprecation_metadata_rejects_incomplete_or_invalid_lifecycle() -> None:
+    with pytest.raises(ValidationError, match="requires both"):
+        ToolContract(
+            "legacy_reader", "1.0.0", TOOL_API_VERSION, (), "object",
+            deprecated_since="2.0.0",
+        )
+    with pytest.raises(ValidationError, match="later"):
+        ToolContract(
+            "legacy_reader", "1.0.0", TOOL_API_VERSION, (), "object",
+            deprecated_since="2.0.0", removal_in="2.0.0",
+        )
+    contract = ToolContract("stable", "1.0.0", TOOL_API_VERSION, (), "object")
+    with pytest.raises(ValidationError, match="MAJOR.MINOR.PATCH"):
+        contract.deprecation_notice("2.0")
