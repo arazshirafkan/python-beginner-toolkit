@@ -286,6 +286,8 @@ class WatchStateStore:
             if not isinstance(item, WatchEntry):
                 raise ValidationError("Watch snapshot contains an invalid entry.")
             relative = item.relative_path
+            if not isinstance(relative, str):
+                raise ValidationError("Watch snapshot entry path must be text.")
             relative_path = PurePosixPath(relative)
             if (
                 not relative
