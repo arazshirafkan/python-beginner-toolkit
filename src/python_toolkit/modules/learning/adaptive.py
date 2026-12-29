@@ -5,7 +5,7 @@ Scheduling is local and data-only. No learner code is executed or uploaded.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from python_toolkit.core.errors import ValidationError
 from python_toolkit.modules.learning.learning import (
@@ -100,10 +100,10 @@ def schedule_review(
         raise ValidationError("Review interval is outside the supported range.")
     if not 1.3 <= previous.ease_factor <= 3.0:
         raise ValidationError("Review ease factor must be between 1.3 and 3.0.")
-    current = now or datetime.now(timezone.utc)
+    current = now or datetime.now(UTC)
     if current.tzinfo is None:
         raise ValidationError("Review scheduling requires a timezone-aware datetime.")
-    current = current.astimezone(timezone.utc)
+    current = current.astimezone(UTC)
     if quality < 3:
         repetitions, interval = 0, 1
     else:
@@ -127,7 +127,7 @@ def due_reviews(
     states: tuple[ReviewState, ...], *, now: datetime | None = None
 ) -> tuple[ReviewState, ...]:
     """Return due cards in stable due-date order."""
-    current = now or datetime.now(timezone.utc)
+    current = now or datetime.now(UTC)
     if current.tzinfo is None:
         raise ValidationError("Review queries require a timezone-aware datetime.")
     due: list[ReviewState] = []
