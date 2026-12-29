@@ -203,6 +203,13 @@ def build_parser() -> argparse.ArgumentParser:
         "--answers", required=True, help="JSON object mapping exercise IDs to answers."
     )
 
+    learn_sub.add_parser("analytics", help="Show learning completion and revision analytics.")
+    learn_sub.add_parser("projects", help="List guided projects unlocked by completed lessons.")
+    learn_sub.add_parser("review", help="List adaptive-review cards that are due.")
+    review_rate = learn_sub.add_parser("review-rate", help="Rate recall quality from 0 to 5 and schedule the next review.")
+    review_rate.add_argument("lesson_id")
+    review_rate.add_argument("quality", type=int, choices=range(0, 6))
+
     developer = subparsers.add_parser("dev", help="Read-only developer inspection tools.")
     developer_sub = developer.add_subparsers(dest="developer_action", required=True)
     inspect_parser = developer_sub.add_parser(
