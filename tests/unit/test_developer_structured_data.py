@@ -1,5 +1,7 @@
 """Tests for virtual environment discovery and safe structured-data parsing."""
 
+from importlib.util import find_spec
+
 import pytest
 
 from python_toolkit.core.errors import ValidationError
@@ -55,9 +57,7 @@ def test_xml_inspection_rejects_malformed_documents() -> None:
 
 
 def test_yaml_validation_uses_safe_loader_when_available() -> None:
-    try:
-        import yaml
-    except ImportError:
+    if find_spec("yaml") is None:
         with pytest.raises(ValidationError, match="optional 'yaml' extra"):
             validate_yaml("name: toolkit")
     else:
