@@ -241,6 +241,14 @@ def build_parser() -> argparse.ArgumentParser:
     rename_preview.add_argument("--prefix", default="")
     rename_preview.add_argument("--suffix", default="")
     rename_preview.add_argument("--extension")
+    rename_apply = automation_sub.add_parser(
+        "rename-apply", help="Apply a reviewed batch rename plan with --confirm."
+    )
+    rename_apply.add_argument("directory")
+    rename_apply.add_argument("--prefix", default="")
+    rename_apply.add_argument("--suffix", default="")
+    rename_apply.add_argument("--extension")
+    rename_apply.add_argument("--confirm", action="store_true")
     backup = automation_sub.add_parser(
         "backup", help="Create a checksummed ZIP backup after explicit confirmation."
     )
