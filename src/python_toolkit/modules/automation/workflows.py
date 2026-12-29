@@ -276,7 +276,9 @@ class WatchStateStore:
             or not isinstance(snapshot.root, str)
             or not snapshot.root
         ):
-            raise ValidationError("Only complete folder snapshots with a valid root can be persisted.")
+            raise ValidationError(
+                "Only complete folder snapshots with a valid root can be persisted."
+            )
         if len(snapshot.entries) > MAX_WATCH_FILES:
             raise ValidationError("Watch state exceeds the maximum file count.")
         seen_paths: set[str] = set()
@@ -302,7 +304,6 @@ class WatchStateStore:
             ):
                 raise ValidationError("Watch snapshot entry is outside allowed bounds.")
             seen_paths.add(relative)
-        # Reuse the strict loader's structural rules before writing.
         payload = {
             "schema_version": 1,
             "root": snapshot.root,
