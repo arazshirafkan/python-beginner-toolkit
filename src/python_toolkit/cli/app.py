@@ -483,7 +483,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                 return 0
             if args.learn_action == "project-submissions":
                 submissions = list_submissions(ProgressStore(args.database))
-                emit(json.dumps(\n                    [asdict(item) for item in submissions], ensure_ascii=False, indent=2\n                ))
+                emit(json.dumps(
+                    [asdict(item) for item in submissions],
+                    ensure_ascii=False,
+                    indent=2,
+                ))
                 return 0
             if args.learn_action == "project-submit":
                 submission = submit_project(
