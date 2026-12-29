@@ -2,6 +2,7 @@
 
 import json
 import sys
+from pathlib import Path
 from dataclasses import asdict
 from pprint import pprint
 from collections.abc import Callable, Sequence
@@ -69,6 +70,14 @@ from python_toolkit.modules.automation import (
     preview_batch_rename,
     restore_backup,
     profile_csv,
+    PipelineStep,
+    Schedule,
+    WatchEntry,
+    WatchSnapshot,
+    compare_snapshots,
+    next_schedule,
+    run_pipeline,
+    snapshot_folder,
 )
 from python_toolkit.cli.parser import build_parser as _build_parser
 from python_toolkit.cli.localization import translate
