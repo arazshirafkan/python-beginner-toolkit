@@ -171,14 +171,14 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 
 ## Phase 8 — Quality, security, and v2 release
 
-**Status: Not release-ready. CI and full platform validation are still required.**
+**Status: Core CI quality gates pass on the current validated head; release readiness remains blocked by unfinished product phases, platform/accessibility review, and external PyPI setup.**
 
 - [x] Add focused unit/integration coverage for new learning, presentation, developer, automation, extension, AI-contract, and GUI-import behavior.
-- [ ] Run Ruff, strict mypy, all pytest tests, Bandit, pip-audit, package build, and wheel/sdist clean-install checks on the latest PR head.
+- [x] Run Ruff, strict mypy, all pytest tests, Bandit, pip-audit, package build, and wheel/sdist clean-install checks on the latest validated PR head (317 tests passed).
 - [x] Inspect first v2 CI attempt and identify/fix its Ruff E501 and unused-import failures.
-- [ ] Re-run CI after each corrective commit and resolve all remaining lint, type, test, security, and build failures. The latest inspected run exposed five Ruff B009 findings in dynamic optional-parser attribute access; the code has been corrected, but a complete run on the newest head is still pending.
-- [ ] Full Windows, macOS Intel/Apple Silicon where runners are available, and Linux test matrix.
-- [ ] Supported Python-version matrix aligned with actual CI and GUI dependencies.
+- [x] Re-run CI after corrective commits and resolve the discovered Ruff B009 findings and five test-fixture failures (escaped newlines and ANSI escape assertion). The fixes were verified by the successful full run.
+- [x] Full Windows, macOS Intel, and Linux test matrix. Apple Silicon runners are not part of the current matrix.
+- [x] Supported Python 3.11–3.14 matrix aligned with actual CI; the GUI import smoke test passes, while GUI runtime/accessibility validation remains open.
 - [ ] GUI, accessibility, packaging, and upgrade/migration tests on supported operating systems.
 - [ ] Security review for file operations, plugins, GitHub tokens, local scheduling, backups, AI data flows, and learner submissions.
 - [ ] Dependency/license audit and reproducible release build.
