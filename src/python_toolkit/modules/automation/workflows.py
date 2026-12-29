@@ -182,12 +182,15 @@ def run_pipeline(steps: tuple[PipelineStep, ...]) -> PipelineReport:
             value = digest.hexdigest()
         elif step.step_type == "csv-profile":
             from python_toolkit.modules.automation.automation import profile_csv
-            report = profile_csv(path)
-            value = f"{report.row_count} rows; {len(report.columns)} columns"
+            csv_report = profile_csv(path)
+            value = f"{csv_report.row_count} rows; {len(csv_report.columns)} columns"
         else:
             from python_toolkit.modules.developer.python_inspection import inspect_python_file
-            report = inspect_python_file(path)
-            value = f"{report.function_count} functions; {report.class_count} classes"
+            python_report = inspect_python_file(path)
+            value = (
+                f"{python_report.function_count} functions; "
+                f"{python_report.class_count} classes"
+            )
         results.append((step.step_type, value))
     return PipelineReport(len(results), tuple(results))
 
