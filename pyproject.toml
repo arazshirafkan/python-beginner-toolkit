@@ -40,6 +40,7 @@ python-toolkit-gui = "python_toolkit.gui.app:main"
 [project.optional-dependencies]
 dev = ["mypy>=1.13", "pytest>=8.3", "ruff>=0.8"]
 yaml = ["PyYAML>=6.0"]
+xml = ["defusedxml>=0.7.1"]
 
 [tool.setuptools.dynamic]
 version = { attr = "python_toolkit.__version__" }
