@@ -283,3 +283,33 @@ def test_interactive_menu_can_force_ansi_color(
     monkeypatch.setattr("builtins.input", lambda _prompt: "8")
     assert main(["--color", "always"]) == 0
     assert "\\x1b[1m" in capsys.readouterr().out
+
+
+def test_dev_venvs_command_lists_virtual_environment_metadata(
+    tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    environment = tmp_path / ".venv"
+    environment.mkdir()
+    (environment / "pyvenv.cfg").write_text("version = 3.13.0\\n", encoding="utf-8")
+    assert main(["dev", "venvs", str(tmp_path)]) == 0
+    output = capsys.readouterr().out
+    assert '".venv"' in output
+    assert '"version": "3.13.0"' in output
+
+
+def test_dev_xml_command_validates_file(tmp_path, capsys: pytest.CaptureFixture[str]) -> None:
+    source = tmp_path / "document.xml"
+    source.write_text("<root><item/></root>", encoding="utf-8")
+    assert main(["dev", "xml", str(source)]) == 0
+    output = capsys.readouterr().out
+    assert '"element_count": 2' in output
+
+
+def test_dev_yaml_command_reports_optional_dependency_requirement(
+    tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    pytest.importorskip("yaml")
+    source = tmp_path / "document.yaml"
+    source.write_text("name: toolkit\\n", encoding="utf-8")
+    assert main(["dev", "yaml", str(source)]) == 0
+    assert "toolkit" in capsys.readouterr().out
