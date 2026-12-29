@@ -297,6 +297,26 @@ def build_parser() -> argparse.ArgumentParser:
         "backup-verify", help="Validate a backup archive without extracting it."
     )
     backup_verify.add_argument("archive")
+    schedule_next = automation_sub.add_parser(
+        "schedule-next", help="Calculate the next run time for a bounded interval schedule."
+    )
+    schedule_next.add_argument("schedule_id")
+    schedule_next.add_argument("interval_seconds", type=int)
+    schedule_next.add_argument("next_run_at")
+    watch_snapshot = automation_sub.add_parser(
+        "watch-snapshot", help="Create a bounded folder snapshot with content hashes."
+    )
+    watch_snapshot.add_argument("directory")
+    watch_snapshot.add_argument("--max-files", type=int, default=5000)
+    watch_diff = automation_sub.add_parser(
+        "watch-diff", help="Compare two previously saved folder snapshot JSON files."
+    )
+    watch_diff.add_argument("previous")
+    watch_diff.add_argument("current")
+    pipeline = automation_sub.add_parser(
+        "pipeline", help="Run fixed read-only pipeline steps from a JSON configuration."
+    )
+    pipeline.add_argument("config")
     backup_restore = automation_sub.add_parser(
         "restore", help="Restore a verified backup after explicit confirmation."
     )
