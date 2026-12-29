@@ -12,7 +12,7 @@ TOOL_API_VERSION = "1.0"
 
 def is_api_version_compatible(required: str, current: str = TOOL_API_VERSION) -> bool:
     """Return whether the current API satisfies a minimum MAJOR.MINOR requirement."""
-    pattern = re.compile(r"^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$")
+    pattern = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)$")
     required_match = pattern.fullmatch(required)
     current_match = pattern.fullmatch(current)
     if required_match is None or current_match is None:
