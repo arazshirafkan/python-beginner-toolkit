@@ -205,6 +205,24 @@ def build_parser() -> argparse.ArgumentParser:
 
     learn_sub.add_parser("analytics", help="Show learning completion and revision analytics.")
     learn_sub.add_parser("projects", help="List guided projects unlocked by completed lessons.")
+    submissions = learn_sub.add_parser(
+        "project-submissions", help="List locally saved guided-project submissions and feedback."
+    )
+    project_submit = learn_sub.add_parser(
+        "project-submit", help="Save a project summary and optional artifact reference locally."
+    )
+    project_submit.add_argument("project_id")
+    project_submit.add_argument("submission_id")
+    project_submit.add_argument("--summary", required=True)
+    project_submit.add_argument("--artifact-reference", default="")
+    project_review = learn_sub.add_parser(
+        "project-review", help="Attach rubric scores and feedback to a saved submission."
+    )
+    project_review.add_argument("submission_id")
+    project_review.add_argument("--feedback", default="")
+    project_review.add_argument(
+        "--scores", required=True, help="JSON object mapping rubric criteria to integer scores."
+    )
     learn_sub.add_parser("review", help="List adaptive-review cards that are due.")
     review_rate = learn_sub.add_parser(
         "review-rate", help="Rate recall quality from 0 to 5 and schedule the next review."
