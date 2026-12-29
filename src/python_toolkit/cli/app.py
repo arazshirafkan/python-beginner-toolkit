@@ -344,6 +344,7 @@ def _run_interactive() -> int:
             print(f"{index}. {tool.name}")
         exit_option = len(tools) + 1
         print(f"{exit_option}. Exit")
+        print("Type 's' to search tools or 'h' for help.")
         try:
             choice = input(f"Choose an option (1-{exit_option}): ").strip()
         except (EOFError, KeyboardInterrupt):
@@ -352,6 +353,25 @@ def _run_interactive() -> int:
         if choice == str(exit_option):
             print("Goodbye!")
             return 0
+        if choice.casefold() == "h":
+            print("Select a numbered tool, type 's' to search, or choose Exit.")
+            print("For all commands and options, run 'python -m python_toolkit --help'.")
+            continue
+        if choice.casefold() == "s":
+            query = input("Search tools: ").strip().casefold()
+            matches = tuple(
+                tool
+                for tool in tools
+                if query in tool.key.casefold()
+                or query in tool.name.casefold()
+                or query in tool.description.casefold()
+            )
+            if matches:
+                for tool in matches:
+                    print(f"{tool.key}: {tool.name} - {tool.description}")
+            else:
+                print("No matching tools found.")
+            continue
         try:
             selected_index = int(choice) - 1
         except ValueError:
