@@ -16,6 +16,8 @@ from pathlib import Path
 from typing import Any
 
 from python_toolkit.core.errors import ValidationError
+import tomllib
+
 from python_toolkit.modules.developer.dependency_analysis import inspect_dependencies
 
 MAX_REPORT_BYTES = 10_000_000
@@ -41,6 +43,25 @@ class DependencyResolutionReport:
 
 
 def _validate_requirement_inputs(root: Path) -> tuple[str, ...]:
+    pyproject = root / "pyproject.toml"
+    if pyproject.is_file() and not pyproject.is_symlink():
+        try:
+            if pyproject.stat().st_size > 2_000_000:
+                raise ValidationError("pyproject.toml exceeds the 2 MB inspection limit.")
+            metadata = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, tomllib.TOMLDecodeError) as error:
+            raise ValidationError("Unable to parse pyproject.toml for resolution.") from error
+        tool = metadata.get("tool", {})
+        poetry = tool.get("poetry", {}) if isinstance(tool, dict) else {}
+        poetry_dependencies = poetry.get("dependencies", {}) if isinstance(poetry, dict) else {}
+        if isinstance(poetry_dependencies, dict):
+            for name, spec in poetry_dependencies.items():
+                if isinstance(spec, dict) and any(
+                    key in spec for key in ("url", "git", "path", "file")
+                ):
+                    raise ValidationError(
+                        f"Resolver preview refuses Poetry URL/VCS/local dependency '{name}'."
+                    )
     inventory = inspect_dependencies(root)
     if not inventory.dependencies:
         raise ValidationError("No supported dependencies were found to resolve.")
