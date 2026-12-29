@@ -77,8 +77,10 @@ def next_schedule(schedule: Schedule, *, now: datetime | None = None) -> Schedul
     due = due.astimezone(timezone.utc)
     current = current.astimezone(timezone.utc)
     interval = timedelta(seconds=schedule.interval_seconds)
-    while due <= current:
-        due += interval
+    if due <= current:
+        elapsed = (current - due).total_seconds()
+        steps = int(elapsed // schedule.interval_seconds) + 1
+        due += interval * steps
     return Schedule(schedule.schedule_id, schedule.interval_seconds, due.isoformat(), schedule.enabled)
 
 
@@ -115,6 +117,8 @@ def compare_snapshots(previous: WatchSnapshot, current: WatchSnapshot) -> tuple[
     """Report created, changed, and deleted files between two snapshots."""
     if Path(previous.root).resolve() != Path(current.root).resolve():
         raise ValidationError("Folder snapshots must refer to the same root.")
+    if previous.truncated or current.truncated:
+        raise ValidationError("Cannot compare truncated folder snapshots reliably.")
     old = {item.relative_path: item for item in previous.entries}
     new = {item.relative_path: item for item in current.entries}
     events: list[WatchEvent] = []
