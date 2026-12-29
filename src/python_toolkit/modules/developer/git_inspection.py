@@ -42,7 +42,10 @@ def _git(root: Path, *arguments: str) -> str:
     environment["PAGER"] = "cat"
     try:
         completed = subprocess.run(
-            ["git", "--no-optional-locks", "-c", "core.fsmonitor=false", "-C", str(root), *arguments],
+            [
+                "git", "--no-optional-locks", "-c", "core.fsmonitor=false",
+                "-C", str(root), *arguments,
+            ],
             check=True,
             capture_output=True,
             text=True,

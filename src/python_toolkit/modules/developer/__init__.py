@@ -5,6 +5,7 @@ from python_toolkit.modules.developer.git_inspection import (
     GitRepositoryReport,
     inspect_git_repository,
 )
+from python_toolkit.modules.developer.regex_tools import RegexMatch, RegexReport, test_regex
 from python_toolkit.modules.developer.python_inspection import (
     ProjectStructureReport,
     PythonSourceReport,
@@ -28,12 +29,15 @@ __all__ = [
     "GitCommitSummary",
     "GitRepositoryReport",
     "ProjectStructureReport",
+    "RegexMatch",
+    "RegexReport",
     "PythonSourceReport",
     "VirtualEnvironmentInfo",
     "XMLSummary",
     "analyze_project",
     "find_virtual_environments",
     "inspect_git_repository",
+    "test_regex",
     "inspect_xml",
     "inspect_xml_file",
     "inspect_python_file",

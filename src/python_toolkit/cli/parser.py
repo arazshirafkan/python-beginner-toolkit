@@ -232,6 +232,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     git_parser.add_argument("path")
     git_parser.add_argument("--max-commits", type=int, default=10)
+    regex_parser = developer_sub.add_parser(
+        "regex", help="Test a regular expression with a strict execution timeout."
+    )
+    regex_parser.add_argument("pattern")
+    regex_parser.add_argument("text")
+    regex_parser.add_argument("--ignore-case", action="store_true")
+    regex_parser.add_argument("--max-matches", type=int, default=100)
 
     automation = subparsers.add_parser("automation", help="Local-first data and file automation.")
     automation_sub = automation.add_subparsers(dest="automation_action", required=True)
