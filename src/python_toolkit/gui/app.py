@@ -92,12 +92,21 @@ def main() -> int:
     tool_catalogue = create_default_registry().list_tools()
 
     def focus_tool_search(_event: object) -> None:
-        notebook.select(tools_page)
+        notebook.select(tools_page)  # type: ignore[no-untyped-call]
         tool_search.focus_set()
 
-    root.bind("<Control-Key-1>", lambda _event: notebook.select(dashboard))
-    root.bind("<Control-Key-2>", lambda _event: notebook.select(tools_page))
-    root.bind("<Control-Key-3>", lambda _event: notebook.select(learning_page))
+    root.bind(
+        "<Control-Key-1>",
+        lambda _event: notebook.select(dashboard),  # type: ignore[no-untyped-call]
+    )
+    root.bind(
+        "<Control-Key-2>",
+        lambda _event: notebook.select(tools_page),  # type: ignore[no-untyped-call]
+    )
+    root.bind(
+        "<Control-Key-3>",
+        lambda _event: notebook.select(learning_page),  # type: ignore[no-untyped-call]
+    )
     root.bind("<Control-Key-f>", focus_tool_search)
     visible_tools = list(tool_catalogue)
 
@@ -130,6 +139,7 @@ def main() -> int:
             f"Command: python -m python_toolkit {selected.key}\n"
             f"Category: {selected.category}\nVersion: {selected.version}",
         )
+        apply_text_direction(tool_details, language.get())
         tool_details.configure(state="disabled")
 
     tool_search.bind("<KeyRelease>", render_tools)
@@ -159,6 +169,13 @@ def main() -> int:
     answers_input.grid(row=2, column=0, sticky="ew")
     assessment_result = ttk.Label(lesson_panel, text="", wraplength=600)
     assessment_result.grid(row=3, column=0, sticky="w", pady=8)
+    def apply_text_direction(widget: tk.Text, selected_language: str) -> None:
+        widget.tag_configure("rtl", justify="right")
+        widget.tag_configure("ltr", justify="left")
+        widget.tag_remove("rtl", "1.0", tk.END)
+        widget.tag_remove("ltr", "1.0", tk.END)
+        widget.tag_add("rtl" if selected_language == "fa" else "ltr", "1.0", tk.END)
+
     contrast_widgets = (
         tool_search, tool_list, tool_details,
         lesson_list, lesson_content, answers_input,
@@ -185,11 +202,13 @@ def main() -> int:
             )
             style.map("TNotebook.Tab", background=[("selected", "#333333")])
             for widget in contrast_widgets:
-                widget.configure(
-                    background="#000000", foreground="#ffffff",
-                    insertbackground="#ffffff", selectbackground="#444444",
-                    selectforeground="#ffffff",
-                )
+                widget.configure(background="#000000", foreground="#ffffff")
+                if isinstance(widget, (tk.Entry, tk.Text)):
+                    widget.configure(insertbackground="#ffffff")
+                if isinstance(widget, (tk.Listbox, tk.Text)):
+                    widget.configure(
+                        selectbackground="#444444", selectforeground="#ffffff"
+                    )
         else:
             for widget, colors in original_widget_colors.items():
                 widget.configure(**colors)
@@ -238,6 +257,7 @@ def main() -> int:
         lesson_content.configure(state="normal")
         lesson_content.delete("1.0", tk.END)
         lesson_content.insert(tk.END, "\n".join(parts))
+        apply_text_direction(lesson_content, language.get())
         lesson_content.configure(state="disabled")
         assessment_result.configure(text="")
 
@@ -272,8 +292,8 @@ def main() -> int:
             root.tk.call("tk", "scaling", 1.15)
             tool_search.configure(justify="right")
             answers_input.configure(justify="right")
-            tool_details.configure(justify="right")
-            lesson_content.configure(justify="right")
+            apply_text_direction(tool_details, selected)
+            apply_text_direction(lesson_content, selected)
             title_label.configure(anchor="e")
             description_label.configure(anchor="e", justify="right")
             metrics.configure(anchor="e")
@@ -281,8 +301,8 @@ def main() -> int:
             root.tk.call("tk", "scaling", 1.0)
             tool_search.configure(justify="left")
             answers_input.configure(justify="left")
-            tool_details.configure(justify="left")
-            lesson_content.configure(justify="left")
+            apply_text_direction(tool_details, selected)
+            apply_text_direction(lesson_content, selected)
             title_label.configure(anchor="w")
             description_label.configure(anchor="w", justify="left")
             metrics.configure(anchor="w")
