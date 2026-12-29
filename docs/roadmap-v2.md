@@ -100,8 +100,9 @@ This roadmap is separate from the historical v1 roadmap. Do not rewrite v1 compl
 - [x] Add static dependency inventory for PEP 621/Poetry metadata and requirements files, Python constraints, optional groups, lockfile presence, and duplicate declarations.
 - [x] Expose dependency inventory through the CLI.
 - [x] Add offline installed-environment compatibility checks for PEP 440 constraints and Python version requirements, including common Poetry caret/tilde ranges.
+- [x] Add offline lockfile inventory and dependency-graph auditing for uv, Poetry, PDM, and Pipenv lockfiles, including unresolved edges and duplicate normalized package names.
 - [ ] Add full resolver-backed cross-platform dependency graph checks and safe update previews.
-- [ ] Add resolver-backed compatibility checks and safe update previews; no silent package installation or mutation.
+- [ ] Add resolver-backed compatibility checks and safe update previews; no silent package installation or mutation. Any resolver design must avoid executing untrusted third-party build backends.
 
 **Exit gate:** tools operate on explicit paths/repositories, default to read-only, and have tests for malformed inputs, symlinks, permissions, and platform differences.
 
